@@ -22,7 +22,8 @@ export interface ParsedCommand {
  */
 export function parseCommand(line: string): ParsedCommand {
   const raw = line.trim()
-  const match = /^([A-Za-z@]+)[:/]?(.*)$/.exec(raw)
+  // 动词允许 $ 前缀（如 $$OPEN 进入系统）；# 留在参数侧（如 JCS# 预留座位）。
+  const match = /^([$@A-Za-z0-9]+)[:/]?(.*)$/.exec(raw)
   const verb = (match?.[1] ?? raw).toUpperCase()
   const body = (match?.[2] ?? '').trim()
   const args = body.length === 0 ? [] : body.split(/[\s,]+/).filter((token) => token.length > 0)
