@@ -1,16 +1,21 @@
 /**
- * 皮肤系统：内置主题 + 跟随 DSH/系统联动（design.md §7）。
+ * 皮肤系统：内置主题 + 跟随 DSH / 系统联动。
  *
- * 联动策略：`follow-dsh` 读 DSH 主题（ThemeRuntime 的 active.colorScheme），
- * `follow-system` 读系统 prefers-color-scheme，其余为指定主题。
+ * - follow-dsh：读取 DSH design token 的真实计算值（body 上定义），
+ *   背景用「代码块」表面色（--dsw-alias-markdown-code-block），浅色 / 深色自动适配；
+ * - follow-system：用 prefers-color-scheme 判断系统明暗，不依赖 DSH 偏好；
+ * - 其余为固定 ETERM 黑屏皮肤。
  */
 
 import type { SkyTermTheme, SkinMode } from '../types.ts'
 
+const ANSI_DARK: readonly string[] = ['#484f58', '#ff7b72', '#3fb950', '#d29922', '#58a6ff', '#bc8cff', '#39c5cf', '#b1bac4']
+const ANSI_LIGHT: readonly string[] = ['#1f2328', '#cf222e', '#1a7f37', '#9a6700', '#0969da', '#8250df', '#1b7c83', '#6e7781']
+
 export const BUILTIN_THEMES: Readonly<Record<SkinMode, SkyTermTheme>> = {
   'follow-dsh': {
-    id: 'follow-dsh', name: '跟随 DSH', background: '#0d1117', foreground: '#e6edf3', cursor: '#2f81f7', selection: '#1f6feb',
-    ansi: ['#21262d', '#f85149', '#3fb950', '#d29922', '#58a6ff', '#bc8cff', '#39c5cf', '#c9d1d9'],
+    id: 'follow-dsh', name: '跟随 DSH', background: '#f6f8fa', foreground: '#1f2328', cursor: '#4d6bfe', selection: '#4d6bfe',
+    ansi: ANSI_LIGHT,
   },
   'follow-system': {
     id: 'follow-system', name: '跟随系统', background: '#000000', foreground: '#cccccc', cursor: '#ffffff', selection: '#264f78',
@@ -19,12 +24,10 @@ export const BUILTIN_THEMES: Readonly<Record<SkinMode, SkyTermTheme>> = {
   'classic-green': {
     id: 'classic-green', name: '经典绿', background: '#001400', foreground: '#33ff33', cursor: '#33ff33', selection: '#003d00',
     ansi: ['#001400', '#00aa00', '#33ff33', '#aaffaa', '#00e05c', '#55ff55', '#00ffd0', '#d0ffd0'],
-    fontFamily: '"JetBrains Mono", "SFMono-Regular", Menlo, monospace',
   },
   amber: {
     id: 'amber', name: '琥珀', background: '#1a0f00', foreground: '#ffb000', cursor: '#ffb000', selection: '#3d2500',
     ansi: ['#1a0f00', '#cc5500', '#ffb000', '#ffd080', '#ffa000', '#ff8c00', '#ffc040', '#fff0d0'],
-    fontFamily: '"JetBrains Mono", "SFMono-Regular", Menlo, monospace',
   },
   paper: {
     id: 'paper', name: '白底', background: '#fdfdf6', foreground: '#1a1a1a', cursor: '#1a1a1a', selection: '#cfe3ff',
@@ -40,40 +43,60 @@ export const BUILTIN_THEMES: Readonly<Record<SkinMode, SkyTermTheme>> = {
   },
 }
 
-/** 读取 DSH design token 的实际颜色值（用于终端皮肤联动）。 */
+/** 读取 DSH token 的实际计算颜色（token 定义在 body 上）。 */
 function readCssVar(name: string, fallback: string): string {
   if (typeof document === 'undefined') return fallback
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const value = getComputedStyle(document.body).getPropertyValue(name).trim()
   return value.length > 0 ? value : fallback
 }
 
-/** 把联动策略解析为具体主题（深色/浅色由调用方给出）。 */
+function systemScheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark'
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+/** 把联动策略解析为具体终端主题。 */
 export function resolveTheme(mode: SkinMode, scheme: 'light' | 'dark'): SkyTermTheme {
   if (mode === 'follow-dsh') {
-    // 真正跟随 DSH：读 design token 的实际颜色。
-    const background = readCssVar('--dsw-alias-bg-base', scheme === 'dark' ? '#0d1117' : '#fdfdf6')
-    const foreground = readCssVar('--dsw-alias-label-primary', scheme === 'dark' ? '#e6edf3' : '#1a1a1a')
-    const accent = readCssVar('--dsw-alias-brand-primary', '#2f81f7')
+    const dark = scheme === 'dark'
+    const background = readCssVar('--dsw-alias-markdown-code-block', dark ? '#1b1b1c' : '#f6f8fa')
+    const foreground = readCssVar('--dsw-alias-label-primary', dark ? '#f7f8fa' : '#1f2328')
+    const accent = readCssVar('--dsw-alias-brand-primary', dark ? '#f7f8fa' : '#1f2328')
+    const selection = readCssVar('--dsw-alias-button-info-fill', '#4d6bfe')
     return {
-      id: 'follow-dsh', name: '跟随 DSH',
-      background, foreground, cursor: accent, selection: accent,
-      ansi: ['#21262d', '#f85149', '#3fb950', '#d29922', '#58a6ff', '#bc8cff', '#39c5cf', '#c9d1d9'],
+      id: 'follow-dsh',
+      name: '跟随 DSH',
+      background,
+      foreground,
+      cursor: accent,
+      selection,
+      ansi: dark ? ANSI_DARK : ANSI_LIGHT,
     }
   }
   if (mode === 'follow-system') {
-    return scheme === 'dark' ? BUILTIN_THEMES['follow-system'] : BUILTIN_THEMES.paper
+    const dark = systemScheme() === 'dark'
+    return {
+      id: 'follow-system',
+      name: '跟随系统',
+      background: dark ? '#0c0c0d' : '#ffffff',
+      foreground: dark ? '#e6e6e6' : '#1f2328',
+      cursor: dark ? '#ffffff' : '#1f2328',
+      selection: '#4d6bfe',
+      ansi: dark ? ANSI_DARK : ANSI_LIGHT,
+    }
   }
   return BUILTIN_THEMES[mode]
 }
 
 /** 转成 xterm.js theme 对象。 */
 export function toXtermTheme(theme: SkyTermTheme): Record<string, string> {
-  return {
+  const result: Record<string, string> = {
     background: theme.background,
     foreground: theme.foreground,
     cursor: theme.cursor,
     cursorAccent: theme.background,
     selectionBackground: theme.selection,
-    ...Object.fromEntries(theme.ansi.map((c, i) => [`ansi${i}`, c])),
   }
+  theme.ansi.forEach((color, index) => { result[`ansi${index}`] = color })
+  return result
 }

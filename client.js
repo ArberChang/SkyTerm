@@ -6136,315 +6136,6 @@ var require_addon_fit = __commonJS({
   }
 });
 
-// node_modules/@xterm/addon-search/lib/addon-search.js
-var require_addon_search = __commonJS({
-  "node_modules/@xterm/addon-search/lib/addon-search.js"(exports, module2) {
-    !(function(e, t) {
-      "object" == typeof exports && "object" == typeof module2 ? module2.exports = t() : "function" == typeof define && define.amd ? define([], t) : "object" == typeof exports ? exports.SearchAddon = t() : e.SearchAddon = t();
-    })(self, (() => (() => {
-      "use strict";
-      var e = { 345: (e2, t2) => {
-        Object.defineProperty(t2, "__esModule", { value: true }), t2.runAndSubscribe = t2.forwardEvent = t2.EventEmitter = void 0, t2.EventEmitter = class {
-          constructor() {
-            this._listeners = [], this._disposed = false;
-          }
-          get event() {
-            return this._event || (this._event = (e3) => (this._listeners.push(e3), { dispose: () => {
-              if (!this._disposed) {
-                for (let t3 = 0; t3 < this._listeners.length; t3++) if (this._listeners[t3] === e3) return void this._listeners.splice(t3, 1);
-              }
-            } })), this._event;
-          }
-          fire(e3, t3) {
-            const i2 = [];
-            for (let e4 = 0; e4 < this._listeners.length; e4++) i2.push(this._listeners[e4]);
-            for (let s2 = 0; s2 < i2.length; s2++) i2[s2].call(void 0, e3, t3);
-          }
-          dispose() {
-            this.clearListeners(), this._disposed = true;
-          }
-          clearListeners() {
-            this._listeners && (this._listeners.length = 0);
-          }
-        }, t2.forwardEvent = function(e3, t3) {
-          return e3(((e4) => t3.fire(e4)));
-        }, t2.runAndSubscribe = function(e3, t3) {
-          return t3(void 0), e3(((e4) => t3(e4)));
-        };
-      }, 859: (e2, t2) => {
-        function i2(e3) {
-          for (const t3 of e3) t3.dispose();
-          e3.length = 0;
-        }
-        Object.defineProperty(t2, "__esModule", { value: true }), t2.getDisposeArrayDisposable = t2.disposeArray = t2.toDisposable = t2.MutableDisposable = t2.Disposable = void 0, t2.Disposable = class {
-          constructor() {
-            this._disposables = [], this._isDisposed = false;
-          }
-          dispose() {
-            this._isDisposed = true;
-            for (const e3 of this._disposables) e3.dispose();
-            this._disposables.length = 0;
-          }
-          register(e3) {
-            return this._disposables.push(e3), e3;
-          }
-          unregister(e3) {
-            const t3 = this._disposables.indexOf(e3);
-            -1 !== t3 && this._disposables.splice(t3, 1);
-          }
-        }, t2.MutableDisposable = class {
-          constructor() {
-            this._isDisposed = false;
-          }
-          get value() {
-            return this._isDisposed ? void 0 : this._value;
-          }
-          set value(e3) {
-            this._isDisposed || e3 === this._value || (this._value?.dispose(), this._value = e3);
-          }
-          clear() {
-            this.value = void 0;
-          }
-          dispose() {
-            this._isDisposed = true, this._value?.dispose(), this._value = void 0;
-          }
-        }, t2.toDisposable = function(e3) {
-          return { dispose: e3 };
-        }, t2.disposeArray = i2, t2.getDisposeArrayDisposable = function(e3) {
-          return { dispose: () => i2(e3) };
-        };
-      } }, t = {};
-      function i(s2) {
-        var r = t[s2];
-        if (void 0 !== r) return r.exports;
-        var o = t[s2] = { exports: {} };
-        return e[s2](o, o.exports, i), o.exports;
-      }
-      var s = {};
-      return (() => {
-        var e2 = s;
-        Object.defineProperty(e2, "__esModule", { value: true }), e2.SearchAddon = void 0;
-        const t2 = i(345), r = i(859), o = " ~!@#$%^&*()+`-=[]{}|\\;:\"',./<>?";
-        class n extends r.Disposable {
-          constructor(e3) {
-            super(), this._highlightedLines = /* @__PURE__ */ new Set(), this._highlightDecorations = [], this._selectedDecoration = this.register(new r.MutableDisposable()), this._linesCacheTimeoutId = 0, this._linesCacheDisposables = new r.MutableDisposable(), this._onDidChangeResults = this.register(new t2.EventEmitter()), this.onDidChangeResults = this._onDidChangeResults.event, this._highlightLimit = e3?.highlightLimit ?? 1e3;
-          }
-          activate(e3) {
-            this._terminal = e3, this.register(this._terminal.onWriteParsed((() => this._updateMatches()))), this.register(this._terminal.onResize((() => this._updateMatches()))), this.register((0, r.toDisposable)((() => this.clearDecorations())));
-          }
-          _updateMatches() {
-            this._highlightTimeout && window.clearTimeout(this._highlightTimeout), this._cachedSearchTerm && this._lastSearchOptions?.decorations && (this._highlightTimeout = setTimeout((() => {
-              const e3 = this._cachedSearchTerm;
-              this._cachedSearchTerm = void 0, this.findPrevious(e3, { ...this._lastSearchOptions, incremental: true, noScroll: true });
-            }), 200));
-          }
-          clearDecorations(e3) {
-            this._selectedDecoration.clear(), (0, r.disposeArray)(this._highlightDecorations), this._highlightDecorations = [], this._highlightedLines.clear(), e3 || (this._cachedSearchTerm = void 0);
-          }
-          clearActiveDecoration() {
-            this._selectedDecoration.clear();
-          }
-          findNext(e3, t3) {
-            if (!this._terminal) throw new Error("Cannot use addon until it has been loaded");
-            const i2 = !this._lastSearchOptions || this._didOptionsChange(this._lastSearchOptions, t3);
-            this._lastSearchOptions = t3, t3?.decorations && (void 0 === this._cachedSearchTerm || e3 !== this._cachedSearchTerm || i2) && this._highlightAllMatches(e3, t3);
-            const s2 = this._findNextAndSelect(e3, t3);
-            return this._fireResults(t3), this._cachedSearchTerm = e3, s2;
-          }
-          _highlightAllMatches(e3, t3) {
-            if (!this._terminal) throw new Error("Cannot use addon until it has been loaded");
-            if (!e3 || 0 === e3.length) return void this.clearDecorations();
-            t3 = t3 || {}, this.clearDecorations(true);
-            const i2 = [];
-            let s2, r2 = this._find(e3, 0, 0, t3);
-            for (; r2 && (s2?.row !== r2.row || s2?.col !== r2.col) && !(i2.length >= this._highlightLimit); ) s2 = r2, i2.push(s2), r2 = this._find(e3, s2.col + s2.term.length >= this._terminal.cols ? s2.row + 1 : s2.row, s2.col + s2.term.length >= this._terminal.cols ? 0 : s2.col + 1, t3);
-            for (const e4 of i2) {
-              const i3 = this._createResultDecoration(e4, t3.decorations);
-              i3 && (this._highlightedLines.add(i3.marker.line), this._highlightDecorations.push({ decoration: i3, match: e4, dispose() {
-                i3.dispose();
-              } }));
-            }
-          }
-          _find(e3, t3, i2, s2) {
-            if (!this._terminal || !e3 || 0 === e3.length) return this._terminal?.clearSelection(), void this.clearDecorations();
-            if (i2 > this._terminal.cols) throw new Error(`Invalid col: ${i2} to search in terminal of ${this._terminal.cols} cols`);
-            let r2;
-            this._initLinesCache();
-            const o2 = { startRow: t3, startCol: i2 };
-            if (r2 = this._findInLine(e3, o2, s2), !r2) for (let i3 = t3 + 1; i3 < this._terminal.buffer.active.baseY + this._terminal.rows && (o2.startRow = i3, o2.startCol = 0, r2 = this._findInLine(e3, o2, s2), !r2); i3++) ;
-            return r2;
-          }
-          _findNextAndSelect(e3, t3) {
-            if (!this._terminal || !e3 || 0 === e3.length) return this._terminal?.clearSelection(), this.clearDecorations(), false;
-            const i2 = this._terminal.getSelectionPosition();
-            this._terminal.clearSelection();
-            let s2 = 0, r2 = 0;
-            i2 && (this._cachedSearchTerm === e3 ? (s2 = i2.end.x, r2 = i2.end.y) : (s2 = i2.start.x, r2 = i2.start.y)), this._initLinesCache();
-            const o2 = { startRow: r2, startCol: s2 };
-            let n2 = this._findInLine(e3, o2, t3);
-            if (!n2) for (let i3 = r2 + 1; i3 < this._terminal.buffer.active.baseY + this._terminal.rows && (o2.startRow = i3, o2.startCol = 0, n2 = this._findInLine(e3, o2, t3), !n2); i3++) ;
-            if (!n2 && 0 !== r2) for (let i3 = 0; i3 < r2 && (o2.startRow = i3, o2.startCol = 0, n2 = this._findInLine(e3, o2, t3), !n2); i3++) ;
-            return !n2 && i2 && (o2.startRow = i2.start.y, o2.startCol = 0, n2 = this._findInLine(e3, o2, t3)), this._selectResult(n2, t3?.decorations, t3?.noScroll);
-          }
-          findPrevious(e3, t3) {
-            if (!this._terminal) throw new Error("Cannot use addon until it has been loaded");
-            const i2 = !this._lastSearchOptions || this._didOptionsChange(this._lastSearchOptions, t3);
-            this._lastSearchOptions = t3, t3?.decorations && (void 0 === this._cachedSearchTerm || e3 !== this._cachedSearchTerm || i2) && this._highlightAllMatches(e3, t3);
-            const s2 = this._findPreviousAndSelect(e3, t3);
-            return this._fireResults(t3), this._cachedSearchTerm = e3, s2;
-          }
-          _didOptionsChange(e3, t3) {
-            return !!t3 && (e3.caseSensitive !== t3.caseSensitive || e3.regex !== t3.regex || e3.wholeWord !== t3.wholeWord);
-          }
-          _fireResults(e3) {
-            if (e3?.decorations) {
-              let e4 = -1;
-              if (this._selectedDecoration.value) {
-                const t3 = this._selectedDecoration.value.match;
-                for (let i2 = 0; i2 < this._highlightDecorations.length; i2++) {
-                  const s2 = this._highlightDecorations[i2].match;
-                  if (s2.row === t3.row && s2.col === t3.col && s2.size === t3.size) {
-                    e4 = i2;
-                    break;
-                  }
-                }
-              }
-              this._onDidChangeResults.fire({ resultIndex: e4, resultCount: this._highlightDecorations.length });
-            }
-          }
-          _findPreviousAndSelect(e3, t3) {
-            if (!this._terminal) throw new Error("Cannot use addon until it has been loaded");
-            if (!this._terminal || !e3 || 0 === e3.length) return this._terminal?.clearSelection(), this.clearDecorations(), false;
-            const i2 = this._terminal.getSelectionPosition();
-            this._terminal.clearSelection();
-            let s2 = this._terminal.buffer.active.baseY + this._terminal.rows - 1, r2 = this._terminal.cols;
-            const o2 = true;
-            this._initLinesCache();
-            const n2 = { startRow: s2, startCol: r2 };
-            let h;
-            if (i2 && (n2.startRow = s2 = i2.start.y, n2.startCol = r2 = i2.start.x, this._cachedSearchTerm !== e3 && (h = this._findInLine(e3, n2, t3, false), h || (n2.startRow = s2 = i2.end.y, n2.startCol = r2 = i2.end.x))), h || (h = this._findInLine(e3, n2, t3, o2)), !h) {
-              n2.startCol = Math.max(n2.startCol, this._terminal.cols);
-              for (let i3 = s2 - 1; i3 >= 0 && (n2.startRow = i3, h = this._findInLine(e3, n2, t3, o2), !h); i3--) ;
-            }
-            if (!h && s2 !== this._terminal.buffer.active.baseY + this._terminal.rows - 1) for (let i3 = this._terminal.buffer.active.baseY + this._terminal.rows - 1; i3 >= s2 && (n2.startRow = i3, h = this._findInLine(e3, n2, t3, o2), !h); i3--) ;
-            return this._selectResult(h, t3?.decorations, t3?.noScroll);
-          }
-          _initLinesCache() {
-            const e3 = this._terminal;
-            this._linesCache || (this._linesCache = new Array(e3.buffer.active.length), this._linesCacheDisposables.value = (0, r.getDisposeArrayDisposable)([e3.onLineFeed((() => this._destroyLinesCache())), e3.onCursorMove((() => this._destroyLinesCache())), e3.onResize((() => this._destroyLinesCache()))])), window.clearTimeout(this._linesCacheTimeoutId), this._linesCacheTimeoutId = window.setTimeout((() => this._destroyLinesCache()), 15e3);
-          }
-          _destroyLinesCache() {
-            this._linesCache = void 0, this._linesCacheDisposables.clear(), this._linesCacheTimeoutId && (window.clearTimeout(this._linesCacheTimeoutId), this._linesCacheTimeoutId = 0);
-          }
-          _isWholeWord(e3, t3, i2) {
-            return (0 === e3 || o.includes(t3[e3 - 1])) && (e3 + i2.length === t3.length || o.includes(t3[e3 + i2.length]));
-          }
-          _findInLine(e3, t3, i2 = {}, s2 = false) {
-            const r2 = this._terminal, o2 = t3.startRow, n2 = t3.startCol, h = r2.buffer.active.getLine(o2);
-            if (h?.isWrapped) return s2 ? void (t3.startCol += r2.cols) : (t3.startRow--, t3.startCol += r2.cols, this._findInLine(e3, t3, i2));
-            let a = this._linesCache?.[o2];
-            a || (a = this._translateBufferLineToStringWithWrap(o2, true), this._linesCache && (this._linesCache[o2] = a));
-            const [l, c] = a, d = this._bufferColsToStringOffset(o2, n2), _ = i2.caseSensitive ? e3 : e3.toLowerCase(), u = i2.caseSensitive ? l : l.toLowerCase();
-            let f = -1;
-            if (i2.regex) {
-              const t4 = RegExp(_, "g");
-              let i3;
-              if (s2) for (; i3 = t4.exec(u.slice(0, d)); ) f = t4.lastIndex - i3[0].length, e3 = i3[0], t4.lastIndex -= e3.length - 1;
-              else i3 = t4.exec(u.slice(d)), i3 && i3[0].length > 0 && (f = d + (t4.lastIndex - i3[0].length), e3 = i3[0]);
-            } else s2 ? d - _.length >= 0 && (f = u.lastIndexOf(_, d - _.length)) : f = u.indexOf(_, d);
-            if (f >= 0) {
-              if (i2.wholeWord && !this._isWholeWord(f, u, e3)) return;
-              let t4 = 0;
-              for (; t4 < c.length - 1 && f >= c[t4 + 1]; ) t4++;
-              let s3 = t4;
-              for (; s3 < c.length - 1 && f + e3.length >= c[s3 + 1]; ) s3++;
-              const n3 = f - c[t4], h2 = f + e3.length - c[s3], a2 = this._stringLengthToBufferSize(o2 + t4, n3);
-              return { term: e3, col: a2, row: o2 + t4, size: this._stringLengthToBufferSize(o2 + s3, h2) - a2 + r2.cols * (s3 - t4) };
-            }
-          }
-          _stringLengthToBufferSize(e3, t3) {
-            const i2 = this._terminal.buffer.active.getLine(e3);
-            if (!i2) return 0;
-            for (let e4 = 0; e4 < t3; e4++) {
-              const s2 = i2.getCell(e4);
-              if (!s2) break;
-              const r2 = s2.getChars();
-              r2.length > 1 && (t3 -= r2.length - 1);
-              const o2 = i2.getCell(e4 + 1);
-              o2 && 0 === o2.getWidth() && t3++;
-            }
-            return t3;
-          }
-          _bufferColsToStringOffset(e3, t3) {
-            const i2 = this._terminal;
-            let s2 = e3, r2 = 0, o2 = i2.buffer.active.getLine(s2);
-            for (; t3 > 0 && o2; ) {
-              for (let e4 = 0; e4 < t3 && e4 < i2.cols; e4++) {
-                const t4 = o2.getCell(e4);
-                if (!t4) break;
-                t4.getWidth() && (r2 += 0 === t4.getCode() ? 1 : t4.getChars().length);
-              }
-              if (s2++, o2 = i2.buffer.active.getLine(s2), o2 && !o2.isWrapped) break;
-              t3 -= i2.cols;
-            }
-            return r2;
-          }
-          _translateBufferLineToStringWithWrap(e3, t3) {
-            const i2 = this._terminal, s2 = [], r2 = [0];
-            let o2 = i2.buffer.active.getLine(e3);
-            for (; o2; ) {
-              const n2 = i2.buffer.active.getLine(e3 + 1), h = !!n2 && n2.isWrapped;
-              let a = o2.translateToString(!h && t3);
-              if (h && n2) {
-                const e4 = o2.getCell(o2.length - 1);
-                e4 && 0 === e4.getCode() && 1 === e4.getWidth() && 2 === n2.getCell(0)?.getWidth() && (a = a.slice(0, -1));
-              }
-              if (s2.push(a), !h) break;
-              r2.push(r2[r2.length - 1] + a.length), e3++, o2 = n2;
-            }
-            return [s2.join(""), r2];
-          }
-          _selectResult(e3, t3, i2) {
-            const s2 = this._terminal;
-            if (this._selectedDecoration.clear(), !e3) return s2.clearSelection(), false;
-            if (s2.select(e3.col, e3.row, e3.size), t3) {
-              const i3 = s2.registerMarker(-s2.buffer.active.baseY - s2.buffer.active.cursorY + e3.row);
-              if (i3) {
-                const o2 = s2.registerDecoration({ marker: i3, x: e3.col, width: e3.size, backgroundColor: t3.activeMatchBackground, layer: "top", overviewRulerOptions: { color: t3.activeMatchColorOverviewRuler } });
-                if (o2) {
-                  const s3 = [];
-                  s3.push(i3), s3.push(o2.onRender(((e4) => this._applyStyles(e4, t3.activeMatchBorder, true)))), s3.push(o2.onDispose((() => (0, r.disposeArray)(s3)))), this._selectedDecoration.value = { decoration: o2, match: e3, dispose() {
-                    o2.dispose();
-                  } };
-                }
-              }
-            }
-            if (!i2 && (e3.row >= s2.buffer.active.viewportY + s2.rows || e3.row < s2.buffer.active.viewportY)) {
-              let t4 = e3.row - s2.buffer.active.viewportY;
-              t4 -= Math.floor(s2.rows / 2), s2.scrollLines(t4);
-            }
-            return true;
-          }
-          _applyStyles(e3, t3, i2) {
-            e3.classList.contains("xterm-find-result-decoration") || (e3.classList.add("xterm-find-result-decoration"), t3 && (e3.style.outline = `1px solid ${t3}`)), i2 && e3.classList.add("xterm-find-active-result-decoration");
-          }
-          _createResultDecoration(e3, t3) {
-            const i2 = this._terminal, s2 = i2.registerMarker(-i2.buffer.active.baseY - i2.buffer.active.cursorY + e3.row);
-            if (!s2) return;
-            const o2 = i2.registerDecoration({ marker: s2, x: e3.col, width: e3.size, backgroundColor: t3.matchBackground, overviewRulerOptions: this._highlightedLines.has(s2.line) ? void 0 : { color: t3.matchOverviewRuler, position: "center" } });
-            if (o2) {
-              const e4 = [];
-              e4.push(s2), e4.push(o2.onRender(((e5) => this._applyStyles(e5, t3.matchBorder, false)))), e4.push(o2.onDispose((() => (0, r.disposeArray)(e4))));
-            }
-            return o2;
-          }
-        }
-        e2.SearchAddon = n;
-      })(), s;
-    })()));
-  }
-});
-
 // src/client/index.ts
 var index_exports = {};
 __export(index_exports, {
@@ -6678,38 +6369,125 @@ var xterm_default = `/**
 
 // src/client/styles.ts
 var SKYTERM_CSS = `
+.skyterm-panel,
+.skyterm-panel *,
+.skyterm-settings,
+.skyterm-settings * {
+  box-sizing: border-box;
+}
+
 .skyterm-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  font-size: 13px;
+  line-height: 20px;
 }
 
-/* \u2014\u2014 \u5DE5\u5177\u680F \u2014\u2014 */
+/* ============ \u9876\u90E8\u6807\u9898\u680F ============ */
 .skyterm-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--dsw-alias-border-l2);
   background: var(--dsw-alias-bg-base);
+  flex-wrap: wrap;
+}
+
+.skyterm-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.skyterm-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  flex: none;
+}
+
+.skyterm-brand-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  white-space: nowrap;
+}
+
+.skyterm-brand-sub {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
 }
 
 .skyterm-spacer { flex: 1; }
 
-/* \u2014\u2014 \u8868\u5355\u63A7\u4EF6 \u2014\u2014 */
+/* ============ \u5206\u6BB5\u63A7\u4EF6\uFF08\u6A21\u5F0F\u5207\u6362\uFF09 ============ */
+.skyterm-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-module-platform);
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+
+.skyterm-seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.skyterm-seg-btn:hover { color: var(--dsw-alias-label-primary); }
+.skyterm-seg-btn[data-active='true'] {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
+}
+.skyterm-seg-btn:focus-visible {
+  outline: 2px solid var(--dsw-alias-border-selected);
+  outline-offset: 1px;
+}
+
+/* ============ \u8868\u5355\u63A7\u4EF6 ============ */
 .skyterm-select,
 .skyterm-input,
 .skyterm-input-narrow {
+  height: 32px;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 7px;
-  padding: 6px 10px;
+  border-radius: 8px;
+  padding: 0 10px;
+  font-family: inherit;
   font-size: 13px;
-  line-height: 20px;
-  transition: border-color 0.12s ease;
+  line-height: 30px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 .skyterm-select:hover,
 .skyterm-input:hover,
@@ -6717,30 +6495,38 @@ var SKYTERM_CSS = `
 .skyterm-select:focus,
 .skyterm-input:focus,
 .skyterm-input-narrow:focus {
-  border-color: var(--dsw-alias-border-selected);
   outline: none;
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-border-selected) 22%, transparent);
 }
+.skyterm-select:disabled { opacity: 0.5; cursor: not-allowed; }
 .skyterm-input { flex: 1; min-width: 120px; }
-.skyterm-input-narrow { width: 90px; }
-.skyterm-select { cursor: pointer; }
+.skyterm-input-narrow { width: 92px; }
+.skyterm-select { cursor: pointer; height: 32px; }
+.skyterm-toolbar .skyterm-select { height: 28px; line-height: 26px; font-size: 12px; padding: 0 8px; border-radius: 7px; }
 
-/* \u2014\u2014 \u6309\u94AE \u2014\u2014 */
+/* ============ \u6309\u94AE ============ */
 .skyterm-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   height: 32px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: 8px;
+  font-family: inherit;
   font-size: 13px;
   line-height: 20px;
+  font-weight: 500;
   border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-button-tool-bar-fill);
+  background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
 }
-.skyterm-btn:hover { background: var(--dsw-alias-button-tool-bar-hover); }
+.skyterm-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-btn:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 .skyterm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .skyterm-btn-primary {
@@ -6748,99 +6534,307 @@ var SKYTERM_CSS = `
   color: var(--dsw-alias-label-primary-inverted);
   border-color: transparent;
 }
-.skyterm-btn-primary:hover { background: var(--dsw-alias-button-primary-hover); }
+.skyterm-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+.skyterm-btn-primary:disabled { background: var(--dsw-alias-button-primary-fill); }
 
 .skyterm-btn-danger {
+  background: transparent;
   color: var(--dsw-alias-state-error-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent);
 }
-.skyterm-btn-danger:hover {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
+.skyterm-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
 }
 
-/* \u2014\u2014 \u72B6\u6001\u5FBD\u7AE0 \u2014\u2014 */
+.skyterm-btn-sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+.skyterm-btn-ghost { background: transparent; border-color: transparent; color: var(--dsw-alias-label-secondary); }
+.skyterm-btn-ghost:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+
+.skyterm-toolbar .skyterm-btn { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 7px; }
+
+/* ============ \u72B6\u6001 ============ */
 .skyterm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   line-height: 18px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 14%, transparent);
   color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.skyterm-status[data-status='connected'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
-  color: var(--dsw-alias-state-success-primary);
+.skyterm-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-idle-primary);
+  flex: none;
 }
-.skyterm-status[data-status='error'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent);
-  color: var(--dsw-alias-state-error-primary);
-}
+.skyterm-status[data-status='connected'] { color: var(--dsw-alias-state-success-primary); }
+.skyterm-status[data-status='connected']::before { background: var(--dsw-alias-state-success-primary); }
+.skyterm-status[data-status='error'] { color: var(--dsw-alias-state-error-primary); }
+.skyterm-status[data-status='error']::before { background: var(--dsw-alias-state-error-primary); }
 .skyterm-status[data-status='reconnecting'],
-.skyterm-status[data-status='connecting'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent);
-  color: var(--dsw-alias-state-warn-primary);
+.skyterm-status[data-status='connecting'] { color: var(--dsw-alias-state-warn-primary); }
+.skyterm-status[data-status='reconnecting']::before,
+.skyterm-status[data-status='connecting']::before {
+  background: var(--dsw-alias-state-warn-primary);
+  animation: skyterm-pulse 1.1s ease-in-out infinite;
 }
 
-/* \u2014\u2014 \u7EC8\u7AEF\u753B\u5E03\uFF08ETERM \u9ED1\u5C4F\u7531 xterm theme \u63A7\u5236\uFF0C\u5BB9\u5668\u8DDF\u968F DSH\uFF09 \u2014\u2014 */
-.skyterm-canvas {
+@keyframes skyterm-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ============ \u7EC8\u7AEF\u533A ============ */
+.skyterm-terminal-shell {
   flex: 1;
   min-height: 0;
-  padding: 10px 16px 12px;
+  display: flex;
+  padding: 12px 16px 6px;
   background: var(--dsw-alias-bg-base);
 }
-.skyterm-canvas .xterm { height: 100%; }
 
-/* \u2014\u2014 \u547D\u4EE4\u680F \u2014\u2014 */
-.skyterm-commandbar {
+.skyterm-terminal-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 12px);
+  overflow: hidden;
+  padding: 10px 8px 6px 12px;
+  transition: background 0.15s ease;
+}
+
+.skyterm-canvas {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.skyterm-canvas .xterm { height: 100%; }
+.skyterm-canvas .xterm-viewport { background: transparent !important; }
+
+/* ============ \u6307\u4EE4\u8F93\u5165\u533A\uFF08Claude Code \u98CE\u683C composer\uFF09 ============ */
+.skyterm-composer {
+  position: relative;
+  padding: 6px 16px 8px;
+  background: var(--dsw-alias-bg-base);
+}
+
+.skyterm-suggest {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(100% - 2px);
+  z-index: 30;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  padding: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.skyterm-suggest-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  font: inherit;
+  padding: 6px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--dsw-alias-label-primary);
+}
+.skyterm-suggest-item:hover,
+.skyterm-suggest-item[data-active='true'] { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-suggest-verb {
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 52px;
+}
+.skyterm-suggest-name { font-size: 12px; color: var(--dsw-alias-label-primary); white-space: nowrap; }
+.skyterm-suggest-syntax {
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skyterm-inputrow {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
+  min-height: 42px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
+.skyterm-inputrow:focus-within {
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-border-selected) 20%, transparent);
+}
+.skyterm-inputrow[data-disabled='true'] { opacity: 0.6; }
+
+.skyterm-prompt {
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dsw-alias-state-business-primary);
+  user-select: none;
+  flex: none;
+}
+
 .skyterm-commandinput {
   flex: 1;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 7px;
-  padding: 7px 12px;
-  font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
-  font-size: 13px;
-  line-height: 20px;
-}
-.skyterm-commandinput:focus {
-  border-color: var(--dsw-alias-border-selected);
+  min-width: 0;
+  height: 30px;
+  border: none;
   outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 13px;
+  line-height: 30px;
+  padding: 0;
 }
-.skyterm-danger { color: var(--dsw-alias-state-error-primary); font-size: 12px; white-space: nowrap; }
-.skyterm-hint { padding: 2px 16px 10px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.skyterm-commandinput::placeholder { color: var(--dsw-alias-label-tertiary); }
+.skyterm-commandinput:disabled { cursor: not-allowed; }
 
-/* \u2014\u2014 \u8BBE\u7F6E\u5361 \u2014\u2014 */
+.skyterm-composer .skyterm-btn { height: 30px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
+
+.skyterm-danger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 0;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.skyterm-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 16px 8px;
+  background: var(--dsw-alias-bg-base);
+}
+.skyterm-quick-label {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.skyterm-chip {
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.skyterm-chip:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-border-l3);
+}
+.skyterm-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ============ \u5E95\u90E8\u72B6\u6001\u884C ============ */
+.skyterm-statusline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  flex-wrap: wrap;
+}
+.skyterm-statusline .skyterm-status { font-size: 11px; }
+.skyterm-statusline-item { white-space: nowrap; }
+.skyterm-statusline-sep { opacity: 0.4; }
+.skyterm-statusline-error { color: var(--dsw-alias-state-error-primary); }
+
+.skyterm-kbd {
+  display: inline-block;
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 10px;
+  line-height: 14px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+/* ============ \u8BBE\u7F6E\u9875 ============ */
 .skyterm-settings {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 24px;
-  background: var(--dsw-alias-bg-base);
+  padding: 20px 24px 32px;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.skyterm-page-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
+.skyterm-page-desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .skyterm-card {
-  background: var(--dsw-alias-bg-layer-1);
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
+  background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1));
+  border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2));
+  border-radius: var(--dsw-radius-md, 12px);
   padding: 18px 20px;
 }
-.skyterm-card-header {
+
+.skyterm-card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 14px;
 }
-.skyterm-settings-title {
+
+.skyterm-card-title {
   margin: 0;
   font-size: 14px;
   line-height: 22px;
@@ -6848,32 +6842,99 @@ var SKYTERM_CSS = `
   color: var(--dsw-alias-label-primary);
 }
 .skyterm-card-desc {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
 }
+
 .skyterm-serverrow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(110px, 1.1fr) minmax(150px, 1.6fr) 92px 120px auto;
   gap: 8px;
   align-items: center;
+  padding: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-base);
   margin-bottom: 8px;
 }
-.skyterm-fieldgroup {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
+
+.skyterm-empty {
+  border: 1px dashed var(--dsw-alias-border-l3);
+  border-radius: 10px;
+  padding: 18px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--dsw-alias-label-secondary);
 }
+
+.skyterm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 16px;
+}
+
 .skyterm-field {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-primary);
 }
-.skyterm-field > span { color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.skyterm-field-label {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+.skyterm-field .skyterm-input,
+.skyterm-field .skyterm-input-narrow,
+.skyterm-field .skyterm-select { width: 100%; min-width: 0; }
+
+.skyterm-checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 14px;
+}
+.skyterm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+.skyterm-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--dsw-alias-state-business-primary);
+  cursor: pointer;
+}
+
+.skyterm-settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.skyterm-saved {
+  font-size: 12px;
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.skyterm-settings-seg { align-self: flex-start; }
+
+@media (max-width: 720px) {
+  .skyterm-serverrow { grid-template-columns: 1fr 1fr; }
+  .skyterm-brand-sub { display: none; }
+  .skyterm-settings { padding: 16px; }
+}
 `;
 
 // src/client/service.ts
@@ -6915,12 +6976,15 @@ var SkyTermClient = class {
   getState() {
     return this.state;
   }
-  /** 建立连接，并打开 SSE 输出流。 */
+  /** 建立连接，并打开 SSE 输出流。失败时把错误写入 state.error。 */
   async connect(opts) {
     this.disposeStream();
     this.setState({ snapshot: void 0, output: "", error: void 0 });
     const res = await this.api("connect", opts);
-    if (!res.ok) throw new Error(res.error ?? "\u8FDE\u63A5\u5931\u8D25");
+    if (!res.ok) {
+      this.setState({ error: String(res.error ?? "\u8FDE\u63A5\u5931\u8D25") });
+      return;
+    }
     const snapshot = res.snapshot;
     this.setState({ snapshot, output: "" });
     this.openStream(snapshot.sessionId);
@@ -6929,8 +6993,9 @@ var SkyTermClient = class {
   async send(data) {
     const sessionId = this.state.snapshot?.sessionId;
     if (!sessionId) return;
+    this.setState({ error: void 0 });
     const res = await this.api("send", { sessionId, data });
-    if (!res.ok) this.setState({ error: res.error ?? "\u53D1\u9001\u5931\u8D25" });
+    if (!res.ok) this.setState({ error: String(res.error ?? "\u53D1\u9001\u5931\u8D25") });
   }
   /** 断开。 */
   async disconnect() {
@@ -6990,12 +7055,16 @@ var SkyTermClient = class {
     for (const listener of this.listeners) listener(this.state);
   }
   async api(action, payload) {
-    const res = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...payload })
-    });
-    return await res.json();
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...payload })
+      });
+      return await res.json();
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : "\u7F51\u7EDC\u9519\u8BEF" };
+    }
   }
 };
 
@@ -7003,15 +7072,17 @@ var SkyTermClient = class {
 var import_react3 = require("react");
 
 // src/client/theme.ts
+var ANSI_DARK = ["#484f58", "#ff7b72", "#3fb950", "#d29922", "#58a6ff", "#bc8cff", "#39c5cf", "#b1bac4"];
+var ANSI_LIGHT = ["#1f2328", "#cf222e", "#1a7f37", "#9a6700", "#0969da", "#8250df", "#1b7c83", "#6e7781"];
 var BUILTIN_THEMES = {
   "follow-dsh": {
     id: "follow-dsh",
     name: "\u8DDF\u968F DSH",
-    background: "#0d1117",
-    foreground: "#e6edf3",
-    cursor: "#2f81f7",
-    selection: "#1f6feb",
-    ansi: ["#21262d", "#f85149", "#3fb950", "#d29922", "#58a6ff", "#bc8cff", "#39c5cf", "#c9d1d9"]
+    background: "#f6f8fa",
+    foreground: "#1f2328",
+    cursor: "#4d6bfe",
+    selection: "#4d6bfe",
+    ansi: ANSI_LIGHT
   },
   "follow-system": {
     id: "follow-system",
@@ -7029,8 +7100,7 @@ var BUILTIN_THEMES = {
     foreground: "#33ff33",
     cursor: "#33ff33",
     selection: "#003d00",
-    ansi: ["#001400", "#00aa00", "#33ff33", "#aaffaa", "#00e05c", "#55ff55", "#00ffd0", "#d0ffd0"],
-    fontFamily: '"JetBrains Mono", "SFMono-Regular", Menlo, monospace'
+    ansi: ["#001400", "#00aa00", "#33ff33", "#aaffaa", "#00e05c", "#55ff55", "#00ffd0", "#d0ffd0"]
   },
   amber: {
     id: "amber",
@@ -7039,8 +7109,7 @@ var BUILTIN_THEMES = {
     foreground: "#ffb000",
     cursor: "#ffb000",
     selection: "#3d2500",
-    ansi: ["#1a0f00", "#cc5500", "#ffb000", "#ffd080", "#ffa000", "#ff8c00", "#ffc040", "#fff0d0"],
-    fontFamily: '"JetBrains Mono", "SFMono-Regular", Menlo, monospace'
+    ansi: ["#1a0f00", "#cc5500", "#ffb000", "#ffd080", "#ffa000", "#ff8c00", "#ffc040", "#fff0d0"]
   },
   paper: {
     id: "paper",
@@ -7072,75 +7141,122 @@ var BUILTIN_THEMES = {
 };
 function readCssVar(name, fallback) {
   if (typeof document === "undefined") return fallback;
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const value = getComputedStyle(document.body).getPropertyValue(name).trim();
   return value.length > 0 ? value : fallback;
+}
+function systemScheme() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 function resolveTheme(mode, scheme) {
   if (mode === "follow-dsh") {
-    const background = readCssVar("--dsw-alias-bg-base", scheme === "dark" ? "#0d1117" : "#fdfdf6");
-    const foreground = readCssVar("--dsw-alias-label-primary", scheme === "dark" ? "#e6edf3" : "#1a1a1a");
-    const accent = readCssVar("--dsw-alias-brand-primary", "#2f81f7");
+    const dark = scheme === "dark";
+    const background = readCssVar("--dsw-alias-markdown-code-block", dark ? "#1b1b1c" : "#f6f8fa");
+    const foreground = readCssVar("--dsw-alias-label-primary", dark ? "#f7f8fa" : "#1f2328");
+    const accent = readCssVar("--dsw-alias-brand-primary", dark ? "#f7f8fa" : "#1f2328");
+    const selection = readCssVar("--dsw-alias-button-info-fill", "#4d6bfe");
     return {
       id: "follow-dsh",
       name: "\u8DDF\u968F DSH",
       background,
       foreground,
       cursor: accent,
-      selection: accent,
-      ansi: ["#21262d", "#f85149", "#3fb950", "#d29922", "#58a6ff", "#bc8cff", "#39c5cf", "#c9d1d9"]
+      selection,
+      ansi: dark ? ANSI_DARK : ANSI_LIGHT
     };
   }
   if (mode === "follow-system") {
-    return scheme === "dark" ? BUILTIN_THEMES["follow-system"] : BUILTIN_THEMES.paper;
+    const dark = systemScheme() === "dark";
+    return {
+      id: "follow-system",
+      name: "\u8DDF\u968F\u7CFB\u7EDF",
+      background: dark ? "#0c0c0d" : "#ffffff",
+      foreground: dark ? "#e6e6e6" : "#1f2328",
+      cursor: dark ? "#ffffff" : "#1f2328",
+      selection: "#4d6bfe",
+      ansi: dark ? ANSI_DARK : ANSI_LIGHT
+    };
   }
   return BUILTIN_THEMES[mode];
 }
 function toXtermTheme(theme) {
-  return {
+  const result = {
     background: theme.background,
     foreground: theme.foreground,
     cursor: theme.cursor,
     cursorAccent: theme.background,
-    selectionBackground: theme.selection,
-    ...Object.fromEntries(theme.ansi.map((c, i) => [`ansi${i}`, c]))
+    selectionBackground: theme.selection
   };
+  theme.ansi.forEach((color, index) => {
+    result[`ansi${index}`] = color;
+  });
+  return result;
 }
 
 // src/client/Toolbar.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 var SKINS = ["follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
+var SKIN_LABELS = {
+  "follow-dsh": "\u8DDF\u968F DSH",
+  "follow-system": "\u8DDF\u968F\u7CFB\u7EDF",
+  "classic-green": "\u7ECF\u5178\u7EFF",
+  amber: "\u7425\u73C0",
+  paper: "\u767D\u5E95",
+  "high-contrast": "\u9AD8\u5BF9\u6BD4",
+  midnight: "\u6DF1\u84DD"
+};
 function Toolbar(props) {
   const { mode, status, servers, selectedServer, skin, t } = props;
-  const connected = status === "connected" || status === "connecting" || status === "reconnecting";
+  const busy = status === "connected" || status === "connecting" || status === "reconnecting";
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "skyterm-toolbar", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-      "select",
-      {
-        value: mode,
-        onChange: (e) => props.onModeChange(e.target.value),
-        className: "skyterm-select",
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "offline", children: t("modeOffline") }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "online", children: t("modeOnline") })
-        ]
-      }
-    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "skyterm-brand", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "skyterm-brand-mark", "aria-hidden": "true", children: ">_" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "skyterm-brand-name", children: "SkyTerm" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "skyterm-brand-sub", children: "ETERM \u7EC8\u7AEF" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "skyterm-spacer" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "skyterm-seg", role: "tablist", "aria-label": "\u8FD0\u884C\u6A21\u5F0F", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": mode === "offline",
+          "data-active": mode === "offline",
+          className: "skyterm-seg-btn",
+          onClick: () => props.onModeChange("offline"),
+          children: t("modeOffline")
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": mode === "online",
+          "data-active": mode === "online",
+          className: "skyterm-seg-btn",
+          onClick: () => props.onModeChange("online"),
+          children: t("modeOnline")
+        }
+      )
+    ] }),
     mode === "online" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
       "select",
       {
+        className: "skyterm-select",
         value: selectedServer ?? "",
         onChange: (e) => props.onServerChange(e.target.value),
-        className: "skyterm-select",
-        disabled: connected,
+        disabled: busy,
+        "aria-label": t("servers"),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: servers.length === 0 ? t("noServers") : "\u2014" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: servers.length === 0 ? t("noServers") : t("selectServer") }),
           servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: s.id, children: [
             s.name,
-            " (",
+            " \xB7 ",
             s.host,
             ":",
-            s.port,
-            ")"
+            s.port
           ] }, s.id))
         ]
       }
@@ -7148,15 +7264,25 @@ function Toolbar(props) {
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       "select",
       {
+        className: "skyterm-select",
         value: skin,
         onChange: (e) => props.onSkinChange(e.target.value),
-        className: "skyterm-select",
-        children: SKINS.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: s, children: s }, s))
+        "aria-label": t("skin"),
+        children: SKINS.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: s, children: SKIN_LABELS[s] }, s))
       }
     ),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "skyterm-status", "data-status": status, children: t(`status${status[0].toUpperCase()}${status.slice(1)}`) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "skyterm-spacer" }),
-    connected ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-danger", onClick: props.onDisconnect, children: t("disconnect") }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary", onClick: props.onConnect, disabled: mode === "online" && !selectedServer, children: t("connect") })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-ghost", onClick: props.onClear, children: t("clear") }),
+    busy ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-danger", onClick: props.onDisconnect, children: status === "reconnecting" || status === "connecting" ? t("cancel") : t("disconnect") }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      "button",
+      {
+        type: "button",
+        className: "skyterm-btn skyterm-btn-primary",
+        onClick: props.onConnect,
+        disabled: mode === "online" && !selectedServer,
+        children: t("connect")
+      }
+    )
   ] });
 }
 
@@ -7164,12 +7290,17 @@ function Toolbar(props) {
 var import_react = require("react");
 var import_xterm = __toESM(require_xterm(), 1);
 var import_addon_fit = __toESM(require_addon_fit(), 1);
-var import_addon_search = __toESM(require_addon_search(), 1);
 var import_jsx_runtime2 = require("react/jsx-runtime");
-function TerminalCanvas({ output, theme, fontSize, cols, rows }) {
+var DEFAULT_MONO = '"JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace';
+var WELCOME = "\x1B[2mSkyTerm \xB7 ETERM \u9ED1\u5C4F\u4EFF\u771F\u7EC8\u7AEF \u2014 \u79BB\u7EBF\u7EC3\u4E60\u9ED8\u8BA4\u5C31\u7EEA\uFF1B\u5728\u7EBF\u4E1A\u52A1\u8BF7\u5728\u9876\u90E8\u9009\u62E9\u670D\u52A1\u5668\u5E76\u8FDE\u63A5\u3002\x1B[0m\r\n\r\n";
+function TerminalCanvas({ output, theme, fontSize, cols, rows, sessionId, clearKey }) {
   const containerRef = (0, import_react.useRef)(null);
   const termRef = (0, import_react.useRef)(null);
-  const fitRef = (0, import_react.useRef)(null);
+  const writtenRef = (0, import_react.useRef)(0);
+  const sessionRef = (0, import_react.useRef)(sessionId);
+  const clearRef = (0, import_react.useRef)(clearKey ?? 0);
+  const outputRef = (0, import_react.useRef)(output);
+  outputRef.current = output;
   (0, import_react.useEffect)(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -7177,50 +7308,76 @@ function TerminalCanvas({ output, theme, fontSize, cols, rows }) {
       cols,
       rows,
       fontSize,
-      fontFamily: theme.fontFamily,
+      fontFamily: theme.fontFamily ?? DEFAULT_MONO,
       cursorBlink: true,
+      cursorStyle: "bar",
       scrollback: 1e4,
-      theme: toXtermTheme(theme),
-      convertEol: false
+      disableStdin: true,
+      convertEol: false,
+      theme: toXtermTheme(theme)
     });
     const fit = new import_addon_fit.FitAddon();
-    const search = new import_addon_search.SearchAddon();
     term.loadAddon(fit);
-    term.loadAddon(search);
     term.open(container);
-    fit.fit();
-    term.write("\x1B[1mSKYTERM \u2014 ETERM SIMULATION TERMINAL\x1B[0m\r\n");
+    term.write(WELCOME);
     termRef.current = term;
-    fitRef.current = fit;
-    const onResize = () => {
+    writtenRef.current = 0;
+    const safeFit = () => {
+      const el = container;
+      if (el.clientWidth < 20 || el.clientHeight < 20) return;
       try {
         fit.fit();
       } catch {
       }
     };
-    window.addEventListener("resize", onResize);
+    safeFit();
+    let raf = 0;
+    const scheduleFit = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(safeFit);
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleFit) : void 0;
+    observer?.observe(container);
+    window.addEventListener("resize", scheduleFit);
     return () => {
-      window.removeEventListener("resize", onResize);
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+      window.removeEventListener("resize", scheduleFit);
       term.dispose();
       termRef.current = null;
-      fitRef.current = null;
     };
   }, []);
   (0, import_react.useEffect)(() => {
     const term = termRef.current;
     if (!term) return;
-    const last = term;
-    const prevLen = last.__skytermLen ?? 0;
-    if (output.length > prevLen) {
-      term.write(output.slice(prevLen));
+    if (sessionRef.current !== sessionId) {
+      sessionRef.current = sessionId;
+      term.reset();
+      writtenRef.current = 0;
     }
-    last.__skytermLen = output.length;
-  }, [output]);
+    if (output.length < writtenRef.current) {
+      term.reset();
+      writtenRef.current = 0;
+    }
+    if (output.length > writtenRef.current) {
+      term.write(output.slice(writtenRef.current));
+      writtenRef.current = output.length;
+    }
+  }, [output, sessionId]);
+  (0, import_react.useEffect)(() => {
+    if (clearKey === void 0 || clearKey === clearRef.current) return;
+    clearRef.current = clearKey;
+    const term = termRef.current;
+    if (!term) return;
+    term.clear();
+    term.write(WELCOME);
+    writtenRef.current = outputRef.current.length;
+  }, [clearKey]);
   (0, import_react.useEffect)(() => {
     const term = termRef.current;
     if (!term) return;
     term.options.fontSize = fontSize;
-    term.options.fontFamily = theme.fontFamily;
+    term.options.fontFamily = theme.fontFamily ?? DEFAULT_MONO;
     term.options.theme = toXtermTheme(theme);
   }, [theme, fontSize]);
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { ref: containerRef, className: "skyterm-canvas" });
@@ -7466,80 +7623,173 @@ function isDangerous(line) {
 
 // src/client/CommandBar.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
+var HISTORY_KEY = "skyterm.history.v1";
 var HISTORY_LIMIT = 200;
-function CommandBar({ onSubmit, placeholder }) {
+var VERB_PREFIX = /^[$@A-Za-z]+$/;
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => typeof item === "string").slice(0, HISTORY_LIMIT);
+  } catch {
+    return [];
+  }
+}
+function saveHistory(history) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_LIMIT)));
+  } catch {
+  }
+}
+function CommandBar({ onSubmit, placeholder, disabled = false }) {
   const [value, setValue] = (0, import_react2.useState)("");
-  const [history, setHistory] = (0, import_react2.useState)([]);
+  const [history, setHistory] = (0, import_react2.useState)(loadHistory);
   const [historyIdx, setHistoryIdx] = (0, import_react2.useState)(-1);
-  const [danger, setDanger] = (0, import_react2.useState)(false);
-  const [confirm2, setConfirm] = (0, import_react2.useState)(false);
+  const [confirmDanger, setConfirmDanger] = (0, import_react2.useState)(false);
+  const [suggestIdx, setSuggestIdx] = (0, import_react2.useState)(0);
   const inputRef = (0, import_react2.useRef)(null);
+  const suggestions = (0, import_react2.useMemo)(() => {
+    const v = value.trim();
+    if (v.length === 0 || !VERB_PREFIX.test(v)) return [];
+    return completeVerb(v, 8);
+  }, [value]);
+  (0, import_react2.useEffect)(() => {
+    setSuggestIdx(0);
+  }, [value]);
+  (0, import_react2.useEffect)(() => {
+    if (!disabled) inputRef.current?.focus();
+  }, [disabled]);
   const submit = (0, import_react2.useCallback)(() => {
+    if (disabled) return;
     const line = value.trim();
     if (!line) return;
-    if (isDangerous(line) && !confirm2) {
-      setDanger(true);
-      setConfirm(true);
+    if (isDangerous(line) && !confirmDanger) {
+      setConfirmDanger(true);
       return;
     }
     onSubmit(line);
-    setHistory((prev) => [line, ...prev].slice(0, HISTORY_LIMIT));
+    setHistory((prev) => {
+      const next = [line, ...prev.filter((item) => item !== line)].slice(0, HISTORY_LIMIT);
+      saveHistory(next);
+      return next;
+    });
     setValue("");
     setHistoryIdx(-1);
-    setDanger(false);
-    setConfirm(false);
-  }, [value, confirm2, onSubmit]);
+    setConfirmDanger(false);
+  }, [value, disabled, confirmDanger, onSubmit]);
+  const pickSuggestion = (0, import_react2.useCallback)((verb) => {
+    const filled = verb === "@" || verb.startsWith("$$") ? verb : `${verb}:`;
+    setValue(filled);
+    setConfirmDanger(false);
+    inputRef.current?.focus();
+  }, []);
   const onKeyDown = (0, import_react2.useCallback)((event) => {
     if (event.key === "Enter") {
       event.preventDefault();
       submit();
-    } else if (event.key === "ArrowUp") {
+      return;
+    }
+    if (event.key === "Tab") {
+      if (suggestions.length > 0) {
+        event.preventDefault();
+        pickSuggestion(suggestions[0].verb);
+      }
+      return;
+    }
+    if (event.key === "Escape") {
+      if (suggestions.length > 0) {
+        event.preventDefault();
+        setValue("");
+      }
+      return;
+    }
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const down = event.key === "ArrowDown";
+      if (suggestions.length > 1) {
+        event.preventDefault();
+        setSuggestIdx((idx) => {
+          const next = down ? idx + 1 : idx - 1;
+          if (next < 0) return suggestions.length - 1;
+          if (next >= suggestions.length) return 0;
+          return next;
+        });
+        return;
+      }
+      if (history.length === 0) return;
       event.preventDefault();
-      setHistoryIdx((idx) => {
-        const next = Math.min(idx + 1, history.length - 1);
-        if (history[next]) setValue(history[next]);
-        return next;
-      });
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setHistoryIdx((idx) => {
-        const next = Math.max(idx - 1, -1);
-        setValue(next === -1 ? "" : history[next] ?? "");
-        return next;
-      });
-    } else if (event.key === "Tab") {
-      event.preventDefault();
-      const candidates = completeVerb(value);
-      if (candidates.length === 1) {
-        setValue(`${candidates[0].verb}:`);
-      } else if (candidates.length > 1) {
-        let common = candidates[0].verb;
-        for (const c of candidates.slice(1)) {
-          while (!c.verb.startsWith(common)) common = common.slice(0, -1);
-        }
-        if (common.length > value.length) setValue(common);
+      if (down) {
+        setHistoryIdx((idx) => {
+          const next = Math.max(idx - 1, -1);
+          setValue(next === -1 ? "" : history[next] ?? "");
+          return next;
+        });
+      } else {
+        setHistoryIdx((idx) => {
+          const next = Math.min(idx + 1, history.length - 1);
+          setValue(history[next] ?? "");
+          return next;
+        });
       }
     }
-  }, [submit, history, value]);
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "skyterm-commandbar", children: [
-    danger && confirm2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "skyterm-danger", children: "\u5371\u9669\u6307\u4EE4\uFF0C\u518D\u6B21\u56DE\u8F66\u786E\u8BA4\u6267\u884C" }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-      "input",
+  }, [submit, suggestions, pickSuggestion, history]);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "skyterm-composer", children: [
+    suggestions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "skyterm-suggest", role: "listbox", "aria-label": "\u6307\u4EE4\u5019\u9009", children: suggestions.map((c, idx) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+      "button",
       {
-        ref: inputRef,
-        className: "skyterm-commandinput",
-        value,
-        placeholder,
-        onChange: (event) => {
-          setValue(event.target.value);
-          setConfirm(false);
+        type: "button",
+        role: "option",
+        "aria-selected": idx === suggestIdx,
+        "data-active": idx === suggestIdx,
+        className: "skyterm-suggest-item",
+        onMouseEnter: () => setSuggestIdx(idx),
+        onMouseDown: (e) => {
+          e.preventDefault();
+          pickSuggestion(c.verb);
         },
-        onKeyDown,
-        spellCheck: false,
-        autoCapitalize: "off",
-        autoComplete: "off"
-      }
-    )
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "skyterm-suggest-verb", children: c.verb }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "skyterm-suggest-name", children: c.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "skyterm-suggest-syntax", children: c.syntax })
+        ]
+      },
+      `${c.domain}-${c.verb}`
+    )) }) : null,
+    confirmDanger ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "skyterm-danger", children: "\u5371\u9669\u6307\u4EE4\uFF1A\u518D\u6B21\u56DE\u8F66\u786E\u8BA4\u6267\u884C\uFF08\u8F93\u5165\u4EFB\u610F\u5B57\u7B26\u53EF\u53D6\u6D88\uFF09" }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "skyterm-inputrow", "data-disabled": disabled, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "skyterm-prompt", "aria-hidden": "true", children: "\u276F" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        "input",
+        {
+          ref: inputRef,
+          className: "skyterm-commandinput",
+          value,
+          placeholder,
+          disabled,
+          onChange: (event) => {
+            setValue(event.target.value);
+            setConfirmDanger(false);
+          },
+          onKeyDown,
+          spellCheck: false,
+          autoCapitalize: "off",
+          autoComplete: "off",
+          autoCorrect: "off",
+          "aria-label": "ETERM \u6307\u4EE4\u8F93\u5165"
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        "button",
+        {
+          type: "button",
+          className: "skyterm-btn skyterm-btn-primary",
+          onClick: submit,
+          disabled: disabled || value.trim().length === 0,
+          children: "\u53D1\u9001"
+        }
+      )
+    ] })
   ] });
 }
 
@@ -7566,60 +7816,154 @@ var DEFAULT_CONFIG2 = {
     maxBufferedBytes: 2 * 1024 * 1024
   }
 };
+var QUICK_COMMANDS = {
+  offline: ["AV:PEKSHA/27DEC", "RT:H3K2LM", "PAT:A*CNY", "SY:CA123/27DEC", "PD:ALL"],
+  online: ["AV:PEKSHA/27DEC", "RT:H3K2LM", "DETR:TN/999-1234567890", "SY:CA123/27DEC", "SE"]
+};
 function SkyTermPanel({ client, t, useTheme }) {
   const [mode, setMode] = (0, import_react3.useState)("offline");
   const [serverId, setServerId] = (0, import_react3.useState)(void 0);
   const [skin, setSkin] = (0, import_react3.useState)("follow-dsh");
   const [cfg, setCfg] = (0, import_react3.useState)(DEFAULT_CONFIG2);
   const [state, setState] = (0, import_react3.useState)(client.getState());
+  const [clearKey, setClearKey] = (0, import_react3.useState)(0);
+  const autoStarted = (0, import_react3.useRef)(false);
   const scheme = useTheme((s) => s.active.colorScheme);
   (0, import_react3.useEffect)(() => {
     const unsubscribe = client.subscribe(setState);
+    let cancelled = false;
     void client.refreshConfig().then((c) => {
+      if (cancelled) return;
       setCfg(c);
       setMode(c.defaultMode);
       setSkin(c.skin);
+      if (c.defaultMode === "offline" && !autoStarted.current && !client.getState().snapshot) {
+        autoStarted.current = true;
+        void client.connect({ mode: "offline", cols: c.cols, rows: c.rows });
+      }
     });
-    return unsubscribe;
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [client]);
-  const theme = resolveTheme(skin, scheme);
-  const connect = () => {
-    void client.connect({ mode, serverId, cols: cfg.cols, rows: cfg.rows }).catch(() => {
-    });
-  };
+  const status = state.snapshot?.status ?? "idle";
+  const connected = status === "connected";
+  const busy = connected || status === "connecting" || status === "reconnecting";
+  const theme = (0, import_react3.useMemo)(() => resolveTheme(skin, scheme), [skin, scheme]);
+  const connect = (0, import_react3.useCallback)(() => {
+    void client.connect({ mode, serverId, cols: cfg.cols, rows: cfg.rows });
+  }, [client, mode, serverId, cfg.cols, cfg.rows]);
+  const disconnect = (0, import_react3.useCallback)(() => {
+    void client.disconnect();
+  }, [client]);
+  const switchMode = (0, import_react3.useCallback)(async (next) => {
+    if (next === mode) return;
+    if (busy) await client.disconnect();
+    setMode(next);
+    if (next === "offline") {
+      setServerId(void 0);
+      await client.connect({ mode: "offline", cols: cfg.cols, rows: cfg.rows });
+    } else if (!serverId && cfg.servers.length > 0) {
+      setServerId(cfg.servers[0].id);
+    }
+  }, [mode, busy, client, cfg.cols, cfg.rows, cfg.servers, serverId]);
+  const changeSkin = (0, import_react3.useCallback)((next) => {
+    setSkin(next);
+    void client.saveConfig({ skin: next }).then(setCfg);
+  }, [client]);
+  const runQuick = (0, import_react3.useCallback)((line) => {
+    void client.send(line);
+  }, [client]);
+  const selectedServerName = cfg.servers.find((s) => s.id === serverId)?.name;
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "skyterm-panel", children: [
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
       Toolbar,
       {
         mode,
-        status: state.snapshot?.status ?? "idle",
+        status,
         servers: cfg.servers,
         selectedServer: serverId,
         skin,
         onModeChange: (m) => {
-          setMode(m);
-          if (m === "offline") setServerId(void 0);
+          void switchMode(m);
         },
         onServerChange: setServerId,
-        onSkinChange: setSkin,
+        onSkinChange: changeSkin,
         onConnect: connect,
-        onDisconnect: () => void client.disconnect(),
+        onDisconnect: disconnect,
+        onClear: () => setClearKey((k) => k + 1),
         t
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "skyterm-terminal-shell", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "skyterm-terminal-card", style: { background: theme.background }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
       TerminalCanvas,
       {
         output: state.output,
         theme,
         fontSize: cfg.fontSize,
         cols: cfg.cols,
-        rows: cfg.rows
+        rows: cfg.rows,
+        sessionId: state.snapshot?.sessionId,
+        clearKey
+      }
+    ) }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "skyterm-quick", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-quick-label", children: t("quickCommands") }),
+      QUICK_COMMANDS[mode].map((command) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        "button",
+        {
+          type: "button",
+          className: "skyterm-chip",
+          title: `\u6267\u884C ${command}`,
+          disabled: !connected,
+          onClick: () => runQuick(command),
+          children: command
+        },
+        command
+      ))
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+      CommandBar,
+      {
+        onSubmit: (line) => {
+          void client.send(line);
+        },
+        placeholder: connected ? t("commandPlaceholder") : t("disconnectedHint"),
+        disabled: !connected
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CommandBar, { onSubmit: (line) => void client.send(line), placeholder: t("commandPlaceholder") }),
-    mode === "offline" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "skyterm-hint", children: t("offlineHint") }) : null,
-    state.error ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "skyterm-hint", children: state.error }) : null
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "skyterm-statusline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-status", "data-status": status, children: t(`status${status[0].toUpperCase()}${status.slice(1)}`) }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-statusline-sep", children: "\xB7" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-statusline-item", children: mode === "offline" ? t("offlineLabel") : `${t("onlineLabel")}${selectedServerName ? ` \xB7 ${selectedServerName}` : ""}` }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-statusline-sep", children: "\xB7" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "skyterm-statusline-item", children: [
+        cfg.cols,
+        "\xD7",
+        cfg.rows
+      ] }),
+      state.error ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-statusline-sep", children: "\xB7" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-statusline-item skyterm-statusline-error", children: state.error })
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "skyterm-spacer" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "skyterm-statusline-item", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("kbd", { className: "skyterm-kbd", children: "Tab" }),
+        " ",
+        t("hintTab")
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "skyterm-statusline-item", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("kbd", { className: "skyterm-kbd", children: "\u2191\u2193" }),
+        " ",
+        t("hintHistory")
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "skyterm-statusline-item", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("kbd", { className: "skyterm-kbd", children: "Enter" }),
+        " ",
+        t("hintEnter")
+      ] })
+    ] })
   ] });
 }
 
@@ -7627,11 +7971,11 @@ function SkyTermPanel({ client, t, useTheme }) {
 var import_react4 = require("react");
 var import_jsx_runtime5 = require("react/jsx-runtime");
 var SKINS2 = ["follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
-var SKIN_LABELS = {
-  "follow-dsh": "\u8DDF\u968F DSH",
+var SKIN_LABELS2 = {
+  "follow-dsh": "\u8DDF\u968F DSH\uFF08\u63A8\u8350\uFF09",
   "follow-system": "\u8DDF\u968F\u7CFB\u7EDF",
-  "classic-green": "\u7ECF\u5178\u7EFF",
-  amber: "\u7425\u73C0",
+  "classic-green": "\u7ECF\u5178\u7EFF \u2014 ETERM \u9ED1\u5C4F",
+  amber: "\u7425\u73C0 \u2014 ETERM \u9ED1\u5C4F",
   paper: "\u767D\u5E95",
   "high-contrast": "\u9AD8\u5BF9\u6BD4",
   midnight: "\u6DF1\u84DD"
@@ -7648,7 +7992,7 @@ var DEFAULT_POLICY = {
   backoffMaxMs: 3e4,
   maxBufferedBytes: 2 * 1024 * 1024
 };
-function SkyTermSettings({ client, t }) {
+function SkyTermSettings({ client }) {
   const [servers, setServers] = (0, import_react4.useState)([]);
   const [defaultMode, setDefaultMode] = (0, import_react4.useState)("offline");
   const [skin, setSkin] = (0, import_react4.useState)("follow-dsh");
@@ -7658,7 +8002,9 @@ function SkyTermSettings({ client, t }) {
   const [policy, setPolicy] = (0, import_react4.useState)(DEFAULT_POLICY);
   const [saved, setSaved] = (0, import_react4.useState)(false);
   (0, import_react4.useEffect)(() => {
+    let cancelled = false;
     void client.refreshConfig().then((c) => {
+      if (cancelled) return;
       setServers(c.servers);
       setDefaultMode(c.defaultMode);
       setSkin(c.skin);
@@ -7667,9 +8013,13 @@ function SkyTermSettings({ client, t }) {
       setFontSize(c.fontSize);
       setPolicy(c.policy);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [client]);
   const updateServer = (id, patch) => {
     setServers((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
+    setSaved(false);
   };
   const addServer = () => {
     setServers((prev) => [...prev, {
@@ -7679,37 +8029,39 @@ function SkyTermSettings({ client, t }) {
       port: 23,
       protocol: "tcp"
     }]);
+    setSaved(false);
   };
   const removeServer = (id) => {
     setServers((prev) => prev.filter((s) => s.id !== id));
+    setSaved(false);
   };
   const save = () => {
-    void client.saveConfig({ servers, defaultMode, skin, cols, rows, fontSize, policy }).then(() => {
+    void client.saveConfig({ servers, defaultMode, skin, cols, rows, fontSize, auditEnabled: true, policy }).then(() => {
       setSaved(true);
-      setTimeout(() => setSaved(false), 2e3);
+      window.setTimeout(() => setSaved(false), 2400);
     });
   };
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-settings", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "skyterm-page-title", children: "SkyTerm \u7EC8\u7AEF\u8BBE\u7F6E" }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "skyterm-page-desc", children: "\u914D\u7F6E\u8FDC\u7A0B ETERM \u4E3B\u673A\u3001\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F\u3001\u7EC8\u7AEF\u76AE\u80A4\u4E0E\u8FDE\u63A5\u4FDD\u6D3B\u7B56\u7565\u3002\u4FDD\u5B58\u540E\u5373\u65F6\u751F\u6548\uFF0C\u914D\u7F6E\u5199\u5165\u672C\u673A ~/.dsh/skyterm/config.json\u3002" })
+    ] }),
     /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "skyterm-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-card-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-card-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "skyterm-settings-title", children: t("servers") }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "skyterm-card-desc", children: "\u5728\u7EBF\u4E1A\u52A1\u529E\u7406\u8FDE\u63A5\u7684\u8FDC\u7A0B ETERM \u4E3B\u673A / \u7F51\u5173" })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "skyterm-card-title", children: "\u8FDC\u7A0B\u670D\u52A1\u5668" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "skyterm-card-desc", children: "\u5728\u7EBF\u4E1A\u52A1\u529E\u7406\u65F6\u8FDE\u63A5\u7684 ETERM \u4E3B\u673A\u6216\u7F51\u5173\u3002\u652F\u6301 TCP \u76F4\u8FDE\u3001TLS \u52A0\u5BC6\u76F4\u8FDE\u4E0E WebSocket \u7F51\u5173\u4E09\u79CD\u534F\u8BAE\u3002" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "skyterm-btn", onClick: addServer, children: t("addServer") })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: addServer, children: "\uFF0B \u65B0\u589E\u670D\u52A1\u5668" })
       ] }),
-      servers.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "skyterm-card-desc", children: [
-        "\u5C1A\u672A\u914D\u7F6E\u670D\u52A1\u5668\uFF0C\u70B9\u51FB\u300C",
-        t("addServer"),
-        "\u300D\u6DFB\u52A0\u3002"
-      ] }) : null,
-      servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-serverrow", children: [
+      servers.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "skyterm-empty", children: "\u5C1A\u672A\u767B\u8BB0\u670D\u52A1\u5668\u3002\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u65B0\u589E\u670D\u52A1\u5668\u300D\uFF0C\u586B\u5199\u540D\u79F0\u3001\u4E3B\u673A\u5730\u5740\u4E0E\u7AEF\u53E3\u5373\u53EF\u3002" }) : servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-serverrow", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           "input",
           {
             className: "skyterm-input",
             value: s.name,
-            placeholder: t("serverName"),
+            placeholder: "\u540D\u79F0",
+            "aria-label": "\u670D\u52A1\u5668\u540D\u79F0",
             onChange: (e) => updateServer(s.id, { name: e.target.value })
           }
         ),
@@ -7718,7 +8070,9 @@ function SkyTermSettings({ client, t }) {
           {
             className: "skyterm-input",
             value: s.host,
-            placeholder: t("serverHost"),
+            placeholder: "\u4E3B\u673A\u5730\u5740\uFF0C\u5982 10.0.0.8",
+            "aria-label": "\u4E3B\u673A\u5730\u5740",
+            spellCheck: false,
             onChange: (e) => updateServer(s.id, { host: e.target.value })
           }
         ),
@@ -7727,9 +8081,11 @@ function SkyTermSettings({ client, t }) {
           {
             className: "skyterm-input-narrow",
             type: "number",
+            min: 1,
+            max: 65535,
             value: s.port,
-            placeholder: t("serverPort"),
-            onChange: (e) => updateServer(s.id, { port: Number(e.target.value) })
+            "aria-label": "\u7AEF\u53E3",
+            onChange: (e) => updateServer(s.id, { port: Number(e.target.value) || 23 })
           }
         ),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
@@ -7737,132 +8093,226 @@ function SkyTermSettings({ client, t }) {
           {
             className: "skyterm-select",
             value: s.protocol,
+            "aria-label": "\u534F\u8BAE",
             onChange: (e) => updateServer(s.id, { protocol: e.target.value }),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "tcp", children: "TCP" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "tls", children: "TLS" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "gateway", children: "Gateway" })
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "tcp", children: "TCP \u76F4\u8FDE" }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "tls", children: "TLS \u52A0\u5BC6" }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "gateway", children: "WS \u7F51\u5173" })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-danger", onClick: () => removeServer(s.id), children: "\u5220\u9664" })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm skyterm-btn-danger", onClick: () => removeServer(s.id), children: "\u5220\u9664" })
       ] }, s.id))
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "skyterm-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "skyterm-settings-title", children: "\u663E\u793A\u8BBE\u7F6E" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-fieldgroup", style: { marginTop: 14 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "skyterm-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "skyterm-card-title", children: "\u663E\u793A\u4E0E\u6A21\u5F0F" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "skyterm-card-desc", children: "\u6253\u5F00 SkyTerm \u65F6\u7684\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F\u3001\u7EC8\u7AEF\u76AE\u80A4\u4E0E\u5B57\u7B26\u7F51\u683C\u5C3A\u5BF8\u3002" })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-grid", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-seg skyterm-settings-seg", role: "tablist", "aria-label": "\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              "button",
+              {
+                type: "button",
+                role: "tab",
+                "aria-selected": defaultMode === "offline",
+                "data-active": defaultMode === "offline",
+                className: "skyterm-seg-btn",
+                onClick: () => {
+                  setDefaultMode("offline");
+                  setSaved(false);
+                },
+                children: "\u79BB\u7EBF\u7EC3\u4E60"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              "button",
+              {
+                type: "button",
+                role: "tab",
+                "aria-selected": defaultMode === "online",
+                "data-active": defaultMode === "online",
+                className: "skyterm-seg-btn",
+                onClick: () => {
+                  setDefaultMode("online");
+                  setSaved(false);
+                },
+                children: "\u5728\u7EBF\u4E1A\u52A1"
+              }
+            )
+          ] })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t("defaultMode") }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
-            "select",
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u7EC8\u7AEF\u76AE\u80A4" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("select", { className: "skyterm-select", value: skin, onChange: (e) => {
+            setSkin(e.target.value);
+            setSaved(false);
+          }, children: SKINS2.map((s) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: s, children: SKIN_LABELS2[s] }, s)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u5217\u6570\uFF08cols\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            "input",
             {
-              className: "skyterm-select",
-              value: defaultMode,
-              onChange: (e) => setDefaultMode(e.target.value),
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "offline", children: t("modeOffline") }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "online", children: t("modeOnline") })
-              ]
+              className: "skyterm-input",
+              type: "number",
+              min: 24,
+              max: 200,
+              value: cols,
+              onChange: (e) => {
+                setCols(Number(e.target.value));
+                setSaved(false);
+              }
             }
           )
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t("skin") }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("select", { className: "skyterm-select", value: skin, onChange: (e) => setSkin(e.target.value), children: SKINS2.map((s) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: s, children: SKIN_LABELS[s] }, s)) })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-fieldgroup", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t("cols") }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { className: "skyterm-input-narrow", type: "number", value: cols, onChange: (e) => setCols(Number(e.target.value)) })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u884C\u6570\uFF08rows\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 5,
+              max: 100,
+              value: rows,
+              onChange: (e) => {
+                setRows(Number(e.target.value));
+                setSaved(false);
+              }
+            }
+          )
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t("rows") }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { className: "skyterm-input-narrow", type: "number", value: rows, onChange: (e) => setRows(Number(e.target.value)) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t("fontSize") }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { className: "skyterm-input-narrow", type: "number", value: fontSize, onChange: (e) => setFontSize(Number(e.target.value)) })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u5B57\u53F7\uFF08px\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 8,
+              max: 40,
+              value: fontSize,
+              onChange: (e) => {
+                setFontSize(Number(e.target.value));
+                setSaved(false);
+              }
+            }
+          )
         ] })
       ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "skyterm-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "skyterm-settings-title", children: "\u8FDE\u63A5\u7B56\u7565\uFF08\u5FC3\u8DF3 / \u91CD\u8FDE / \u4FDD\u6D3B\uFF09" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-fieldgroup", style: { marginTop: 14 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "skyterm-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "skyterm-card-title", children: "\u8FDE\u63A5\u7B56\u7565" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "skyterm-card-desc", children: "\u5FC3\u8DF3\u4FDD\u6D3B\u3001\u65AD\u7EBF\u81EA\u52A8\u91CD\u8FDE\u4E0E TCP keepalive\u3002\u9ED8\u8BA4\u6BCF 30 \u79D2\u53D1\u9001\u5FC3\u8DF3\uFF0C90 \u79D2\u65E0\u4EFB\u4F55\u6570\u636E\u5224\u5B9A\u65AD\u7EBF\u5E76\u81EA\u52A8\u91CD\u8FDE\u3002" })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-grid", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u5FC3\u8DF3\u95F4\u9694(ms)" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u95F4\u9694\uFF08ms\uFF09" }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "input",
             {
-              className: "skyterm-input-narrow",
+              className: "skyterm-input",
               type: "number",
+              min: 0,
+              step: 1e3,
               value: policy.heartbeatIntervalMs,
-              onChange: (e) => setPolicy({ ...policy, heartbeatIntervalMs: Number(e.target.value) })
+              onChange: (e) => {
+                setPolicy({ ...policy, heartbeatIntervalMs: Number(e.target.value) });
+                setSaved(false);
+              }
             }
           )
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u5FC3\u8DF3\u8D85\u65F6(ms)" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u8D85\u65F6\uFF08ms\uFF09" }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "input",
             {
-              className: "skyterm-input-narrow",
+              className: "skyterm-input",
               type: "number",
+              min: 0,
+              step: 1e3,
               value: policy.heartbeatTimeoutMs,
-              onChange: (e) => setPolicy({ ...policy, heartbeatTimeoutMs: Number(e.target.value) })
+              onChange: (e) => {
+                setPolicy({ ...policy, heartbeatTimeoutMs: Number(e.target.value) });
+                setSaved(false);
+              }
             }
           )
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u9000\u907F\u4E0A\u9650(ms)" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u9000\u907F\u4E0A\u9650\uFF08ms\uFF09" }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "input",
             {
-              className: "skyterm-input-narrow",
+              className: "skyterm-input",
               type: "number",
+              min: 1e3,
+              step: 1e3,
               value: policy.backoffMaxMs,
-              onChange: (e) => setPolicy({ ...policy, backoffMaxMs: Number(e.target.value) })
+              onChange: (e) => {
+                setPolicy({ ...policy, backoffMaxMs: Number(e.target.value) });
+                setSaved(false);
+              }
             }
           )
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-fieldgroup", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "input",
-            {
-              type: "checkbox",
-              checked: policy.reconnect,
-              onChange: (e) => setPolicy({ ...policy, reconnect: e.target.checked })
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u81EA\u52A8\u91CD\u8FDE" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "input",
-            {
-              type: "checkbox",
-              checked: policy.keepAlive,
-              onChange: (e) => setPolicy({ ...policy, keepAlive: e.target.checked })
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "TCP keepalive" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u5FC3\u8DF3\u4E32" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u5185\u5BB9\uFF08\\r \u8868\u793A\u56DE\u8F66\uFF09" }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "input",
             {
               className: "skyterm-input",
               value: policy.heartbeatString,
-              onChange: (e) => setPolicy({ ...policy, heartbeatString: e.target.value })
+              onChange: (e) => {
+                setPolicy({ ...policy, heartbeatString: e.target.value });
+                setSaved(false);
+              }
             }
           )
         ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-checkrow", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            "input",
+            {
+              type: "checkbox",
+              checked: policy.reconnect,
+              onChange: (e) => {
+                setPolicy({ ...policy, reconnect: e.target.checked });
+                setSaved(false);
+              }
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u65AD\u7EBF\u81EA\u52A8\u91CD\u8FDE" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            "input",
+            {
+              type: "checkbox",
+              checked: policy.keepAlive,
+              onChange: (e) => {
+                setPolicy({ ...policy, keepAlive: e.target.checked });
+                setSaved(false);
+              }
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "TCP keepalive" })
+        ] })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary", onClick: save, children: saved ? "\u5DF2\u4FDD\u5B58" : "\u4FDD\u5B58\u8BBE\u7F6E" }) })
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-settings-footer", children: [
+      saved ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "skyterm-saved", children: "\u2713 \u5DF2\u4FDD\u5B58" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary", onClick: save, children: "\u4FDD\u5B58\u8BBE\u7F6E" })
+    ] })
   ] });
 }
 
@@ -7888,16 +8338,26 @@ var zh = {
   auditEnabled: "\u542F\u7528\u5BA1\u8BA1\u65E5\u5FD7",
   connect: "\u8FDE\u63A5",
   disconnect: "\u65AD\u5F00",
+  cancel: "\u53D6\u6D88",
+  clear: "\u6E05\u5C4F",
+  selectServer: "\u9009\u62E9\u670D\u52A1\u5668",
   status: "\u72B6\u6001",
-  statusIdle: "\u7A7A\u95F2",
+  statusIdle: "\u672A\u8FDE\u63A5",
   statusConnecting: "\u8FDE\u63A5\u4E2D",
   statusConnected: "\u5DF2\u8FDE\u63A5",
   statusReconnecting: "\u91CD\u8FDE\u4E2D",
   statusClosed: "\u5DF2\u65AD\u5F00",
   statusError: "\u9519\u8BEF",
-  commandPlaceholder: "\u8F93\u5165 ETERM \u6307\u4EE4\uFF0C\u56DE\u8F66\u6267\u884C\uFF08Tab \u8865\u5168\uFF0C\u2191\u2193 \u5386\u53F2\uFF09",
+  commandPlaceholder: "\u8F93\u5165 ETERM \u6307\u4EE4\uFF0C\u5982 AV:PEKSHA/27DEC",
   noServers: "\u5C1A\u672A\u914D\u7F6E\u670D\u52A1\u5668\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u4E2D\u6DFB\u52A0",
-  offlineHint: "\u79BB\u7EBF\u7EC3\u4E60\u6A21\u5F0F \u2014 \u4E0D\u8FDE\u63A5\u771F\u5B9E\u4E3B\u673A"
+  offlineHint: "\u79BB\u7EBF\u7EC3\u4E60\u6A21\u5F0F \u2014 \u4E0D\u8FDE\u63A5\u771F\u5B9E\u4E3B\u673A",
+  quickCommands: "\u5E38\u7528",
+  hintTab: "Tab \u8865\u5168",
+  hintHistory: "\u2191\u2193 \u5386\u53F2",
+  hintEnter: "Enter \u6267\u884C",
+  offlineLabel: "\u79BB\u7EBF\u6A21\u62DF\u5668",
+  onlineLabel: "\u5728\u7EBF\u4E3B\u673A",
+  disconnectedHint: "\u672A\u8FDE\u63A5 \u2014 \u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u8FDE\u63A5\u300D\u5F00\u59CB"
 };
 var en = {
   panel: "SkyTerm",
@@ -7920,6 +8380,9 @@ var en = {
   auditEnabled: "Enable Audit Log",
   connect: "Connect",
   disconnect: "Disconnect",
+  cancel: "Cancel",
+  clear: "Clear",
+  selectServer: "Select a server",
   status: "Status",
   statusIdle: "Idle",
   statusConnecting: "Connecting",
@@ -7927,9 +8390,16 @@ var en = {
   statusReconnecting: "Reconnecting",
   statusClosed: "Closed",
   statusError: "Error",
-  commandPlaceholder: "Type an ETERM command, Enter to run (Tab completes, \u2191\u2193 history)",
+  commandPlaceholder: "Type an ETERM command, e.g. AV:PEKSHA/27DEC",
   noServers: "No servers configured. Add one in Settings first.",
-  offlineHint: "Offline practice mode \u2014 no real host connection"
+  offlineHint: "Offline practice mode \u2014 no real host connection",
+  quickCommands: "Quick",
+  hintTab: "Tab complete",
+  hintHistory: "\u2191\u2193 history",
+  hintEnter: "Enter run",
+  offlineLabel: "Offline simulator",
+  onlineLabel: "Online host",
+  disconnectedHint: "Not connected \u2014 click Connect to start"
 };
 
 // src/client/index.ts

@@ -1,7 +1,7 @@
 {
   "name": "dsh-skyterm",
-  "version": "0.1.0",
-  "description": "SkyTerm — ETERM 黑屏仿真终端：左侧独立入口、远程服务器配置、安全管控登记、离线练习/在线业务、可换肤并与 DSH/系统皮肤联动",
+  "version": "0.2.0",
+  "description": "SkyTerm — ETERM 黑屏仿真终端：DSH 左侧独立入口、设置中心、订座+离港双指令体系、离线/在线双模式、心跳重连、皮肤联动",
   "license": "MIT",
   "author": "ArberChang",
   "repository": {

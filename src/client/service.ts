@@ -62,12 +62,15 @@ export class SkyTermClient {
     return this.state
   }
 
-  /** 建立连接，并打开 SSE 输出流。 */
+  /** 建立连接，并打开 SSE 输出流。失败时把错误写入 state.error。 */
   async connect(opts: ConnectOptions): Promise<void> {
     this.disposeStream()
     this.setState({ snapshot: undefined, output: '', error: undefined })
     const res = await this.api('connect', opts)
-    if (!res.ok) throw new Error((res.error as string) ?? '连接失败')
+    if (!res.ok) {
+      this.setState({ error: String(res.error ?? '连接失败') })
+      return
+    }
     const snapshot = res.snapshot as EtermSessionSnapshot
     this.setState({ snapshot, output: '' })
     this.openStream(snapshot.sessionId)
@@ -77,8 +80,9 @@ export class SkyTermClient {
   async send(data: string): Promise<void> {
     const sessionId = this.state.snapshot?.sessionId
     if (!sessionId) return
+    this.setState({ error: undefined })
     const res = await this.api('send', { sessionId, data })
-    if (!res.ok) this.setState({ error: (res.error as string) ?? '发送失败' })
+    if (!res.ok) this.setState({ error: String(res.error ?? '发送失败') })
   }
 
   /** 断开。 */
@@ -148,11 +152,15 @@ export class SkyTermClient {
   }
 
   private async api(action: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
-    const res = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...payload }),
-    })
-    return (await res.json()) as Record<string, unknown>
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, ...payload }),
+      })
+      return (await res.json()) as Record<string, unknown>
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : '网络错误' }
+    }
   }
 }
