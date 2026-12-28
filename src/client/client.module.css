@@ -1,0 +1,157 @@
+/* SkyTerm 客户端样式（黑屏终端视觉体系）。 */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--skyterm-bg, #0d1117);
+  color: var(--skyterm-fg, #e6edf3);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.select,
+.input,
+.inputNarrow {
+  background: #161b22;
+  color: inherit;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.inputNarrow {
+  width: 80px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.button {
+  background: #21262d;
+  color: inherit;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: #58a6ff;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.status {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #21262d;
+  white-space: nowrap;
+}
+
+.status[data-status='connected'] {
+  background: #1a7f37;
+  color: #ffffff;
+}
+
+.status[data-status='error'] {
+  background: #b62324;
+  color: #ffffff;
+}
+
+.status[data-status='reconnecting'],
+.status[data-status='connecting'] {
+  background: #9e6a03;
+  color: #ffffff;
+}
+
+.canvas {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+}
+
+.canvas :global(.xterm) {
+  height: 100%;
+}
+
+.commandBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.commandInput {
+  flex: 1;
+  background: #161b22;
+  color: inherit;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
+  font-size: 14px;
+}
+
+.dangerHint {
+  color: #f85149;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hint {
+  padding: 4px 12px 8px;
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.settingsTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.serverRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.fieldGroup {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
