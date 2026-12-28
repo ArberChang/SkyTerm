@@ -40,10 +40,25 @@ export const BUILTIN_THEMES: Readonly<Record<SkinMode, SkyTermTheme>> = {
   },
 }
 
+/** 读取 DSH design token 的实际颜色值（用于终端皮肤联动）。 */
+function readCssVar(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value.length > 0 ? value : fallback
+}
+
 /** 把联动策略解析为具体主题（深色/浅色由调用方给出）。 */
 export function resolveTheme(mode: SkinMode, scheme: 'light' | 'dark'): SkyTermTheme {
   if (mode === 'follow-dsh') {
-    return scheme === 'dark' ? BUILTIN_THEMES['follow-dsh'] : BUILTIN_THEMES.paper
+    // 真正跟随 DSH：读 design token 的实际颜色。
+    const background = readCssVar('--dsw-alias-bg-base', scheme === 'dark' ? '#0d1117' : '#fdfdf6')
+    const foreground = readCssVar('--dsw-alias-label-primary', scheme === 'dark' ? '#e6edf3' : '#1a1a1a')
+    const accent = readCssVar('--dsw-alias-brand-primary', '#2f81f7')
+    return {
+      id: 'follow-dsh', name: '跟随 DSH',
+      background, foreground, cursor: accent, selection: accent,
+      ansi: ['#21262d', '#f85149', '#3fb950', '#d29922', '#58a6ff', '#bc8cff', '#39c5cf', '#c9d1d9'],
+    }
   }
   if (mode === 'follow-system') {
     return scheme === 'dark' ? BUILTIN_THEMES['follow-system'] : BUILTIN_THEMES.paper

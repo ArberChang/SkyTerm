@@ -1,8 +1,8 @@
 /**
- * SkyTerm 设置卡：远程服务器登记 + 默认模式 + 皮肤 + 尺寸。
+ * SkyTerm 设置卡：卡片分组的配置表单，全面采用 DSH design token。
  *
- * 通过 `settings.section` 槽位注册（design.md §3），复用 DSH 设置面板。
- * 编辑走客户端服务的 saveConfig，落回宿主生效配置。
+ * 分组：远程服务器 / 显示设置 / 连接策略。通过 settings.section 槽位注册，
+ * 复用 DSH 设置面板，浅色/深色主题自动跟随。
  */
 
 import { useEffect, useState, type ChangeEvent, type ReactElement } from 'react'
@@ -15,6 +15,21 @@ export interface SkyTermSettingsProps {
 }
 
 const SKINS: readonly SkinMode[] = ['follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
+const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
+  'follow-dsh': '跟随 DSH',
+  'follow-system': '跟随系统',
+  'classic-green': '经典绿',
+  amber: '琥珀',
+  paper: '白底',
+  'high-contrast': '高对比',
+  midnight: '深蓝',
+}
+
+const DEFAULT_POLICY: ConnectionPolicy = {
+  heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
+  keepAlive: true, keepAliveDelayMs: 30_000, reconnect: true, maxReconnect: 0,
+  backoffBaseMs: 1_000, backoffMaxMs: 30_000, maxBufferedBytes: 2 * 1024 * 1024,
+}
 
 export function SkyTermSettings({ client, t }: SkyTermSettingsProps): ReactElement {
   const [servers, setServers] = useState<readonly ServerProfile[]>([])
@@ -23,11 +38,8 @@ export function SkyTermSettings({ client, t }: SkyTermSettingsProps): ReactEleme
   const [cols, setCols] = useState(80)
   const [rows, setRows] = useState(24)
   const [fontSize, setFontSize] = useState(15)
-  const [policy, setPolicy] = useState<ConnectionPolicy>({
-    heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
-    keepAlive: true, keepAliveDelayMs: 30_000, reconnect: true, maxReconnect: 0,
-    backoffBaseMs: 1_000, backoffMaxMs: 30_000, maxBufferedBytes: 2 * 1024 * 1024,
-  })
+  const [policy, setPolicy] = useState<ConnectionPolicy>(DEFAULT_POLICY)
+  const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     void client.refreshConfig().then((c) => {
@@ -56,118 +68,145 @@ export function SkyTermSettings({ client, t }: SkyTermSettingsProps): ReactEleme
   }
 
   const save = (): void => {
-    void client.saveConfig({ servers, defaultMode, skin, cols, rows, fontSize, policy })
+    void client.saveConfig({ servers, defaultMode, skin, cols, rows, fontSize, policy }).then(() => {
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    })
   }
 
   return (
     <div className="skyterm-settings">
-      <h3 className="skyterm-settings-title">{t('servers')}</h3>
-      {servers.map((s) => (
-        <div key={s.id} className="skyterm-serverrow">
-          <input
-            className="skyterm-input"
-            value={s.name}
-            placeholder={t('serverName')}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { name: e.target.value })}
-          />
-          <input
-            className="skyterm-input"
-            value={s.host}
-            placeholder={t('serverHost')}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { host: e.target.value })}
-          />
-          <input
-            className="skyterm-input-narrow"
-            type="number"
-            value={s.port}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { port: Number(e.target.value) })}
-          />
-          <select
-            className="skyterm-select"
-            value={s.protocol}
-            onChange={(e: ChangeEvent<HTMLSelectElement>) => updateServer(s.id, { protocol: e.target.value as ServerProfile['protocol'] })}
-          >
-            <option value="tcp">TCP</option>
-            <option value="tls">TLS</option>
-            <option value="gateway">Gateway</option>
-          </select>
-          <button type="button" className="skyterm-btn" onClick={() => removeServer(s.id)}>×</button>
+      {/* —— 远程服务器 —— */}
+      <section className="skyterm-card">
+        <div className="skyterm-card-header">
+          <div>
+            <h3 className="skyterm-settings-title">{t('servers')}</h3>
+            <p className="skyterm-card-desc">在线业务办理连接的远程 ETERM 主机 / 网关</p>
+          </div>
+          <button type="button" className="skyterm-btn" onClick={addServer}>{t('addServer')}</button>
         </div>
-      ))}
-      <button type="button" className="skyterm-btn" onClick={addServer}>{t('addServer')}</button>
 
-      <div className="skyterm-fieldgroup">
-        <label className="skyterm-field">
-          <span>{t('defaultMode')}</span>
-          <select
-            className="skyterm-select"
-            value={defaultMode}
-            onChange={(e: ChangeEvent<HTMLSelectElement>) => setDefaultMode(e.target.value as 'offline' | 'online')}
-          >
-            <option value="offline">{t('modeOffline')}</option>
-            <option value="online">{t('modeOnline')}</option>
-          </select>
-        </label>
-        <label className="skyterm-field">
-          <span>{t('skin')}</span>
-          <select className="skyterm-select" value={skin} onChange={(e: ChangeEvent<HTMLSelectElement>) => setSkin(e.target.value as SkinMode)}>
-            {SKINS.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-      </div>
+        {servers.length === 0 ? (
+          <p className="skyterm-card-desc">尚未配置服务器，点击「{t('addServer')}」添加。</p>
+        ) : null}
 
-      <div className="skyterm-fieldgroup">
-        <label className="skyterm-field">
-          <span>{t('cols')}</span>
-          <input className="skyterm-input-narrow" type="number" value={cols} onChange={(e: ChangeEvent<HTMLInputElement>) => setCols(Number(e.target.value))} />
-        </label>
-        <label className="skyterm-field">
-          <span>{t('rows')}</span>
-          <input className="skyterm-input-narrow" type="number" value={rows} onChange={(e: ChangeEvent<HTMLInputElement>) => setRows(Number(e.target.value))} />
-        </label>
-        <label className="skyterm-field">
-          <span>{t('fontSize')}</span>
-          <input className="skyterm-input-narrow" type="number" value={fontSize} onChange={(e: ChangeEvent<HTMLInputElement>) => setFontSize(Number(e.target.value))} />
-        </label>
-      </div>
+        {servers.map((s) => (
+          <div key={s.id} className="skyterm-serverrow">
+            <input
+              className="skyterm-input"
+              value={s.name}
+              placeholder={t('serverName')}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { name: e.target.value })}
+            />
+            <input
+              className="skyterm-input"
+              value={s.host}
+              placeholder={t('serverHost')}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { host: e.target.value })}
+            />
+            <input
+              className="skyterm-input-narrow"
+              type="number"
+              value={s.port}
+              placeholder={t('serverPort')}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { port: Number(e.target.value) })}
+            />
+            <select
+              className="skyterm-select"
+              value={s.protocol}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => updateServer(s.id, { protocol: e.target.value as ServerProfile['protocol'] })}
+            >
+              <option value="tcp">TCP</option>
+              <option value="tls">TLS</option>
+              <option value="gateway">Gateway</option>
+            </select>
+            <button type="button" className="skyterm-btn skyterm-btn-danger" onClick={() => removeServer(s.id)}>删除</button>
+          </div>
+        ))}
+      </section>
 
-      <h3 className="skyterm-settings-title">连接策略（心跳 / 重连 / 保活）</h3>
-      <div className="skyterm-fieldgroup">
-        <label className="skyterm-field">
-          <span>心跳间隔(ms)</span>
-          <input className="skyterm-input-narrow" type="number" value={policy.heartbeatIntervalMs}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, heartbeatIntervalMs: Number(e.target.value) })} />
-        </label>
-        <label className="skyterm-field">
-          <span>心跳超时(ms)</span>
-          <input className="skyterm-input-narrow" type="number" value={policy.heartbeatTimeoutMs}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, heartbeatTimeoutMs: Number(e.target.value) })} />
-        </label>
-        <label className="skyterm-field">
-          <span>退避上限(ms)</span>
-          <input className="skyterm-input-narrow" type="number" value={policy.backoffMaxMs}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, backoffMaxMs: Number(e.target.value) })} />
-        </label>
-      </div>
-      <div className="skyterm-fieldgroup">
-        <label className="skyterm-field">
-          <input type="checkbox" checked={policy.reconnect}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, reconnect: e.target.checked })} />
-          <span>自动重连</span>
-        </label>
-        <label className="skyterm-field">
-          <input type="checkbox" checked={policy.keepAlive}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, keepAlive: e.target.checked })} />
-          <span>TCP keepalive</span>
-        </label>
-        <label className="skyterm-field">
-          <span>心跳串</span>
-          <input className="skyterm-input" value={policy.heartbeatString}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, heartbeatString: e.target.value })} />
-        </label>
-      </div>
+      {/* —— 显示设置 —— */}
+      <section className="skyterm-card">
+        <h3 className="skyterm-settings-title">显示设置</h3>
+        <div className="skyterm-fieldgroup" style={{ marginTop: 14 }}>
+          <label className="skyterm-field">
+            <span>{t('defaultMode')}</span>
+            <select
+              className="skyterm-select"
+              value={defaultMode}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => setDefaultMode(e.target.value as 'offline' | 'online')}
+            >
+              <option value="offline">{t('modeOffline')}</option>
+              <option value="online">{t('modeOnline')}</option>
+            </select>
+          </label>
+          <label className="skyterm-field">
+            <span>{t('skin')}</span>
+            <select className="skyterm-select" value={skin} onChange={(e: ChangeEvent<HTMLSelectElement>) => setSkin(e.target.value as SkinMode)}>
+              {SKINS.map((s) => <option key={s} value={s}>{SKIN_LABELS[s]}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="skyterm-fieldgroup">
+          <label className="skyterm-field">
+            <span>{t('cols')}</span>
+            <input className="skyterm-input-narrow" type="number" value={cols} onChange={(e: ChangeEvent<HTMLInputElement>) => setCols(Number(e.target.value))} />
+          </label>
+          <label className="skyterm-field">
+            <span>{t('rows')}</span>
+            <input className="skyterm-input-narrow" type="number" value={rows} onChange={(e: ChangeEvent<HTMLInputElement>) => setRows(Number(e.target.value))} />
+          </label>
+          <label className="skyterm-field">
+            <span>{t('fontSize')}</span>
+            <input className="skyterm-input-narrow" type="number" value={fontSize} onChange={(e: ChangeEvent<HTMLInputElement>) => setFontSize(Number(e.target.value))} />
+          </label>
+        </div>
+      </section>
 
-      <button type="button" className="skyterm-btn" onClick={save}>保存</button>
+      {/* —— 连接策略 —— */}
+      <section className="skyterm-card">
+        <h3 className="skyterm-settings-title">连接策略（心跳 / 重连 / 保活）</h3>
+        <div className="skyterm-fieldgroup" style={{ marginTop: 14 }}>
+          <label className="skyterm-field">
+            <span>心跳间隔(ms)</span>
+            <input className="skyterm-input-narrow" type="number" value={policy.heartbeatIntervalMs}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, heartbeatIntervalMs: Number(e.target.value) })} />
+          </label>
+          <label className="skyterm-field">
+            <span>心跳超时(ms)</span>
+            <input className="skyterm-input-narrow" type="number" value={policy.heartbeatTimeoutMs}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, heartbeatTimeoutMs: Number(e.target.value) })} />
+          </label>
+          <label className="skyterm-field">
+            <span>退避上限(ms)</span>
+            <input className="skyterm-input-narrow" type="number" value={policy.backoffMaxMs}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, backoffMaxMs: Number(e.target.value) })} />
+          </label>
+        </div>
+        <div className="skyterm-fieldgroup">
+          <label className="skyterm-field">
+            <input type="checkbox" checked={policy.reconnect}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, reconnect: e.target.checked })} />
+            <span>自动重连</span>
+          </label>
+          <label className="skyterm-field">
+            <input type="checkbox" checked={policy.keepAlive}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, keepAlive: e.target.checked })} />
+            <span>TCP keepalive</span>
+          </label>
+          <label className="skyterm-field">
+            <span>心跳串</span>
+            <input className="skyterm-input" value={policy.heartbeatString}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setPolicy({ ...policy, heartbeatString: e.target.value })} />
+          </label>
+        </div>
+      </section>
+
+      <div>
+        <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={save}>
+          {saved ? '已保存' : '保存设置'}
+        </button>
+      </div>
     </div>
   )
 }

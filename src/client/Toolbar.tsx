@@ -64,9 +64,9 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
       <span className="skyterm-spacer" />
 
       {connected ? (
-        <button type="button" className="skyterm-btn" onClick={props.onDisconnect}>{t('disconnect')}</button>
+        <button type="button" className="skyterm-btn skyterm-btn-danger" onClick={props.onDisconnect}>{t('disconnect')}</button>
       ) : (
-        <button type="button" className="skyterm-btn" onClick={props.onConnect} disabled={mode === 'online' && !selectedServer}>{t('connect')}</button>
+        <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={props.onConnect} disabled={mode === 'online' && !selectedServer}>{t('connect')}</button>
       )}
     </div>
   )
