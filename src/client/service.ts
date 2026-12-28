@@ -7,7 +7,7 @@ import { Service, type Context } from '@deepseek-ai/cordis'
 import type { ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode } from '../types.ts'
+import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode, ConnectionPolicy } from '../types.ts'
 import type { SkyTermFrame } from '../service.ts'
 
 /** 客户端侧远程命名空间（由 Typert Gateway 生成）。 */
@@ -27,6 +27,7 @@ export interface SkyTermConfigState {
   readonly skin: SkinMode
   readonly fontSize: number
   readonly auditEnabled: boolean
+  readonly policy: ConnectionPolicy
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -49,6 +50,11 @@ export class SkyTermClient extends Service {
 
   readonly config: SnapshotStore<SkyTermConfigState> = createSnapshotStore<SkyTermConfigState>({
     servers: [], defaultMode: 'offline', cols: 80, rows: 24, skin: 'follow-dsh', fontSize: 15, auditEnabled: true,
+    policy: {
+      heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
+      keepAlive: true, keepAliveDelayMs: 30_000, reconnect: true, maxReconnect: 0,
+      backoffBaseMs: 1_000, backoffMaxMs: 30_000, maxBufferedBytes: 2 * 1024 * 1024,
+    },
   })
 
   private sessionId: string | undefined

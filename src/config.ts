@@ -1,6 +1,6 @@
 import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type { EtermEol, EtermProtocol, ServerProfile, SkinMode } from './types.ts'
+import type { ConnectionPolicy, EtermEol, EtermProtocol, ServerProfile, SkinMode } from './types.ts'
 
 /** 远程服务器条目 schema。 */
 export const ServerProfileSchema = z.object({
@@ -24,6 +24,7 @@ export interface Config {
   skin: Volatile<SkinMode>
   fontSize: Volatile<number>
   auditEnabled: Volatile<boolean>
+  policy: Volatile<ConnectionPolicy>
 }
 
 /** 敏感字段（账号/密码）不进入表单响应，走 DSH 凭据体系。 */
@@ -38,6 +39,18 @@ export const Config: z<Config> = z.object({
   ] as const).default('follow-dsh' as SkinMode).volatile(),
   fontSize: z.number().step(1).min(8).max(40).default(15).volatile(),
   auditEnabled: z.boolean().default(true).volatile(),
+  policy: z.object({
+    heartbeatIntervalMs: z.number().step(1000).min(0).default(30_000),
+    heartbeatString: z.string().default('\r'),
+    heartbeatTimeoutMs: z.number().step(1000).min(0).default(90_000),
+    keepAlive: z.boolean().default(true),
+    keepAliveDelayMs: z.number().step(1000).min(1_000).default(30_000),
+    reconnect: z.boolean().default(true),
+    maxReconnect: z.number().step(1).min(0).default(0),
+    backoffBaseMs: z.number().step(100).min(100).default(1_000),
+    backoffMaxMs: z.number().step(1000).min(1_000).default(30_000),
+    maxBufferedBytes: z.number().step(1024).min(4096).default(2 * 1024 * 1024),
+  }).volatile(),
 })
 
 export const name = 'skyterm'

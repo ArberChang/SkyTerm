@@ -74,3 +74,32 @@ export interface EtermSessionSnapshot {
   readonly serverId?: string
   readonly serverName?: string
 }
+
+/**
+ * 连接策略：心跳保活、断线重连与资源消耗控制。
+ *
+ * 全部为全局默认，个别字段可被服务器条目覆盖。
+ */
+export interface ConnectionPolicy {
+  /** 心跳发送间隔（ms），0 = 关闭应用层心跳。 */
+  readonly heartbeatIntervalMs: number
+  /** 心跳内容（常为回车或空行，视主机而定）。 */
+  readonly heartbeatString: string
+  /** 心跳超时判定（ms）：该时长内未收到任何数据即判死，0 = 不校验。 */
+  readonly heartbeatTimeoutMs: number
+  /** 是否启用 TCP keepalive（OS 层，零应用开销）。 */
+  readonly keepAlive: boolean
+  /** TCP keepalive 初始延迟（ms）。 */
+  readonly keepAliveDelayMs: number
+  /** 是否自动重连。 */
+  readonly reconnect: boolean
+  /** 最大重连次数，0 = 无限。 */
+  readonly maxReconnect: number
+  /** 重连退避基数（ms），指数增长。 */
+  readonly backoffBaseMs: number
+  /** 重连退避上限（ms）。 */
+  readonly backoffMaxMs: number
+  /** 输出缓冲上限（字节），超限丢弃最旧帧，防止主机刷屏撑爆内存。 */
+  readonly maxBufferedBytes: number
+}
+

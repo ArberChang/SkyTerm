@@ -1,18 +1,18 @@
 /**
- * SkyTerm 宿主服务：会话注册 + 适配器分发 + 审计。
+ * SkyTerm 宿主服务：会话注册 + 适配器分发 + 审计 + 输出背压。
  *
  * 通过 TypertRemoteService 暴露给客户端（design.md §5、§6）：
- * - connect / send / close / list  直接 Remote 方法
- * - attach                          流式方法，回推数据/状态，接受上行输入
+ * - connect / send / close / list / config / saveConfig  直接 Remote 方法
+ * - attach  流式方法，回推数据/状态，接受上行输入
  *
- * SkyTerm 是全局面板（左侧独立入口），不绑定某个 DSH Session，
- * 因此 Remote 方法无需 `agent`（Session 解析），与 `list(sessionId)` 风格一致。
+ * 资源消耗控制：会话输出统一走有界 outbox（maxBufferedBytes），
+ * 超限丢弃最旧帧、保留最新画面，主机刷屏不撑爆内存；无轮询，纯事件驱动。
  */
 
 import { randomUUID } from 'node:crypto'
 import { Remote, TypertRemoteService, type RemoteStream } from '@deepseek-ai/dsh-typert-protocol'
 import type { Config } from './config.ts'
-import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode } from './types.ts'
+import type { ConnectionPolicy, ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode } from './types.ts'
 import type { EtermAdapter } from './adapters/adapter.ts'
 import { OfflineAdapter } from './adapters/offline.ts'
 import { TcpAdapter } from './adapters/tcp.ts'
@@ -31,12 +31,23 @@ export interface SkyTermInput {
   readonly data: string
 }
 
+/** 单帧字节估算（用于背压记账）。 */
+function frameSize(frame: SkyTermFrame): number {
+  return frame.type === 'output' ? frame.data.length : 64
+}
+
 interface ActiveSession {
   readonly sessionId: string
   readonly adapter: EtermAdapter
   snapshot: EtermSessionSnapshot
-  readonly followers: Set<(frame: SkyTermFrame) => void>
   readonly opts: ConnectOptions
+  /** 唯一输出缓冲（有界），attach 前暂存、attach 后实时消费。 */
+  readonly outbox: SkyTermFrame[]
+  outboxBytes: number
+  readonly maxBufferedBytes: number
+  /** 唤醒 attach 生成器。 */
+  wake: (() => void) | undefined
+  closed: boolean
 }
 
 /** 生效配置（从 Volatile 配置播种，可运行时编辑）。 */
@@ -48,6 +59,7 @@ export interface EffectiveConfig {
   readonly skin: SkinMode
   readonly fontSize: number
   readonly auditEnabled: boolean
+  readonly policy: ConnectionPolicy
 }
 
 function seedConfig(config: Config): EffectiveConfig {
@@ -59,6 +71,7 @@ function seedConfig(config: Config): EffectiveConfig {
     skin: config.skin.get(),
     fontSize: config.fontSize.get(),
     auditEnabled: config.auditEnabled.get(),
+    policy: config.policy.get(),
   }
 }
 
@@ -129,7 +142,12 @@ export class SkyTermService extends TypertRemoteService {
     const snapshot: EtermSessionSnapshot = {
       sessionId, status: 'connecting', mode: opts.mode, serverId: opts.serverId, serverName,
     }
-    const session: ActiveSession = { sessionId, adapter, snapshot, followers: new Set(), opts }
+    const session: ActiveSession = {
+      sessionId, adapter, snapshot, opts,
+      outbox: [], outboxBytes: 0,
+      maxBufferedBytes: this.effective.policy.maxBufferedBytes,
+      wake: undefined, closed: false,
+    }
     this.sessions.set(sessionId, session)
 
     adapter.onData((data) => this.push(session, { type: 'output', data }))
@@ -162,11 +180,13 @@ export class SkyTermService extends TypertRemoteService {
     const session = this.sessions.get(sessionId)
     if (!session) return
     this.sessions.delete(sessionId)
+    session.closed = true
+    session.wake?.() // 唤醒 attach 让它结束
     this.audit.record({ event: 'disconnect', mode: session.snapshot.mode, serverId: session.opts.serverId, account: session.opts.account, detail: sessionId })
     await session.adapter.close()
   }
 
-  /** 流式附加：回推输出/状态，接受上行输入。 */
+  /** 流式附加：从会话 outbox 逐帧回推，接受上行输入。 */
   @Remote({ mode: 'stream' })
   attach(sessionId: string, signal: AbortSignal): RemoteStream<SkyTermFrame, SkyTermInput> {
     const invocation = this.ctx.invocation
@@ -175,27 +195,26 @@ export class SkyTermService extends TypertRemoteService {
     if (!session) throw new Error(`会话不存在: ${sessionId}`)
 
     const uplink = invocation.uplink<SkyTermInput>()
-    let wake: (() => void) | undefined
-    const queue: SkyTermFrame[] = []
-    const push = (frame: SkyTermFrame): void => { queue.push(frame); wake?.() }
-    session.followers.add(push)
-    const offData = session.adapter.onData((data) => push({ type: 'output', data }))
-    const offStatus = session.adapter.onStatus((status, error) => push({ type: 'status', status, error: error?.message }))
-
-    signal.addEventListener('abort', () => { wake?.() }, { once: true })
+    signal.addEventListener('abort', () => { session.wake?.() }, { once: true })
 
     return (async function* () {
       try {
-        while (!signal.aborted) {
-          const frame = queue.shift()
-          if (frame) { yield frame; continue }
-          await new Promise<void>((resolve) => { wake = resolve })
-          wake = undefined
+        while (!signal.aborted && !session.closed) {
+          const frame = session.outbox.shift()
+          if (frame) {
+            session.outboxBytes -= frameSize(frame)
+            yield frame
+            continue
+          }
+          await new Promise<void>((resolve) => { session.wake = resolve })
+          session.wake = undefined
         }
       } finally {
-        session.followers.delete(push)
-        offData()
-        offStatus()
+        if (session.wake) {
+          const w = session.wake
+          session.wake = undefined
+          w()
+        }
       }
     })() as RemoteStream<SkyTermFrame, SkyTermInput>
   }
@@ -219,10 +238,18 @@ export class SkyTermService extends TypertRemoteService {
     if (opts.mode === 'offline') return new OfflineAdapter()
     const server = opts.serverId ? resolveServer(this.effective.servers, opts.serverId) : undefined
     if (server?.protocol === 'gateway') return new GatewayAdapter()
-    return new TcpAdapter()
+    return new TcpAdapter(this.effective.policy)
   }
 
+  /** 入队一帧，带背压：超限丢最旧、保最新。 */
   private push(session: ActiveSession, frame: SkyTermFrame): void {
-    for (const follower of session.followers) follower(frame)
+    const size = frameSize(frame)
+    while (session.outboxBytes + size > session.maxBufferedBytes && session.outbox.length > 0) {
+      const dropped = session.outbox.shift()!
+      session.outboxBytes -= frameSize(dropped)
+    }
+    session.outbox.push(frame)
+    session.outboxBytes += size
+    session.wake?.()
   }
 }
