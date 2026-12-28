@@ -1,56 +1,81 @@
-import type { Volatile } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type { ConnectionPolicy, EtermEol, EtermProtocol, ServerProfile, SkinMode } from './types.ts'
+/**
+ * SkyTerm 配置管理：读写 ~/.dsh/skyterm/config.json。
+ *
+ * 不用 schemastery Volatile，改用本地 JSON（对齐 dsh-task-board 的
+ * board.json 模式），换取最大版本兼容与零运行时依赖。设置卡通过
+ * HTTP API 读写本文件。
+ */
 
-/** 远程服务器条目 schema。 */
-export const ServerProfileSchema = z.object({
-  id: z.string().required(),
-  name: z.string().required(),
-  host: z.string().required(),
-  port: z.number().step(1).min(1).max(65535).default(23),
-  protocol: z.union([z.const('tcp'), z.const('tls'), z.const('gateway')] as const).default('tcp' as EtermProtocol),
-  encoding: z.string().default('utf-8'),
-  eol: z.union([z.const('CR'), z.const('LF'), z.const('CRLF')] as const).default('CR' as EtermEol),
-  handshake: z.string().default(''),
-  note: z.string().default(''),
-})
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import type { ConnectionPolicy, ServerProfile, SkinMode } from './types.ts'
 
-/** 插件即时配置（即时字段用 Volatile，走 DSH 配置表单）。 */
-export interface Config {
-  servers: Volatile<readonly ServerProfile[]>
-  defaultMode: Volatile<'offline' | 'online'>
-  cols: Volatile<number>
-  rows: Volatile<number>
-  skin: Volatile<SkinMode>
-  fontSize: Volatile<number>
-  auditEnabled: Volatile<boolean>
-  policy: Volatile<ConnectionPolicy>
+export interface SkyTermConfig {
+  servers: ServerProfile[]
+  defaultMode: 'offline' | 'online'
+  cols: number
+  rows: number
+  skin: SkinMode
+  fontSize: number
+  auditEnabled: boolean
+  policy: ConnectionPolicy
 }
 
-/** 敏感字段（账号/密码）不进入表单响应，走 DSH 凭据体系。 */
-export const Config: z<Config> = z.object({
-  servers: z.array(ServerProfileSchema).default([]).volatile(),
-  defaultMode: z.union([z.const('offline'), z.const('online')] as const).default('offline').volatile(),
-  cols: z.number().step(1).min(24).max(200).default(80).volatile(),
-  rows: z.number().step(1).min(5).max(100).default(24).volatile(),
-  skin: z.union([
-    z.const('follow-dsh'), z.const('follow-system'), z.const('classic-green'),
-    z.const('amber'), z.const('paper'), z.const('high-contrast'), z.const('midnight'),
-  ] as const).default('follow-dsh' as SkinMode).volatile(),
-  fontSize: z.number().step(1).min(8).max(40).default(15).volatile(),
-  auditEnabled: z.boolean().default(true).volatile(),
-  policy: z.object({
-    heartbeatIntervalMs: z.number().step(1000).min(0).default(30_000),
-    heartbeatString: z.string().default('\r'),
-    heartbeatTimeoutMs: z.number().step(1000).min(0).default(90_000),
-    keepAlive: z.boolean().default(true),
-    keepAliveDelayMs: z.number().step(1000).min(1_000).default(30_000),
-    reconnect: z.boolean().default(true),
-    maxReconnect: z.number().step(1).min(0).default(0),
-    backoffBaseMs: z.number().step(100).min(100).default(1_000),
-    backoffMaxMs: z.number().step(1000).min(1_000).default(30_000),
-    maxBufferedBytes: z.number().step(1024).min(4096).default(2 * 1024 * 1024),
-  }).volatile(),
-})
+export const DEFAULT_CONFIG: SkyTermConfig = {
+  servers: [],
+  defaultMode: 'offline',
+  cols: 80,
+  rows: 24,
+  skin: 'follow-dsh',
+  fontSize: 15,
+  auditEnabled: true,
+  policy: {
+    heartbeatIntervalMs: 30_000,
+    heartbeatString: '\r',
+    heartbeatTimeoutMs: 90_000,
+    keepAlive: true,
+    keepAliveDelayMs: 30_000,
+    reconnect: true,
+    maxReconnect: 0,
+    backoffBaseMs: 1_000,
+    backoffMaxMs: 30_000,
+    maxBufferedBytes: 2 * 1024 * 1024,
+  },
+}
 
-export const name = 'skyterm'
+export function configDir(): string {
+  const home = process.env.DSH_HOME || join(homedir(), '.dsh')
+  return join(home, 'skyterm')
+}
+
+export function configPath(): string {
+  return join(configDir(), 'config.json')
+}
+
+export function loadConfig(): SkyTermConfig {
+  const file = configPath()
+  if (!existsSync(file)) return { ...DEFAULT_CONFIG }
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf-8')) as Partial<SkyTermConfig>
+    return mergeConfig(DEFAULT_CONFIG, parsed)
+  } catch {
+    return { ...DEFAULT_CONFIG }
+  }
+}
+
+export function saveConfig(config: SkyTermConfig): SkyTermConfig {
+  const dir = configDir()
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  writeFileSync(configPath(), JSON.stringify(config, null, 2), 'utf-8')
+  return config
+}
+
+/** 浅合并 + policy 深合并，保证缺字段回退默认值。 */
+export function mergeConfig(base: SkyTermConfig, patch: Partial<SkyTermConfig>): SkyTermConfig {
+  return {
+    ...base,
+    ...patch,
+    policy: { ...base.policy, ...(patch.policy ?? {}) },
+  }
+}

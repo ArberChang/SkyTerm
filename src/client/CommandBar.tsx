@@ -8,7 +8,6 @@
 
 import { useCallback, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import { completeVerb, isDangerous } from '../eterm/commands.ts'
-import styles from './client.module.css'
 
 interface CommandBarProps {
   readonly onSubmit: (line: string) => void
@@ -76,13 +75,13 @@ export function CommandBar({ onSubmit, placeholder }: CommandBarProps): ReactEle
   }, [submit, history, value])
 
   return (
-    <div className={styles.commandBar}>
+    <div className="skyterm-commandbar">
       {danger && confirm ? (
-        <span className={styles.dangerHint}>危险指令，再次回车确认执行</span>
+        <span className="skyterm-danger">危险指令，再次回车确认执行</span>
       ) : null}
       <input
         ref={inputRef}
-        className={styles.commandInput}
+        className="skyterm-commandinput"
         value={value}
         placeholder={placeholder}
         onChange={(event) => { setValue(event.target.value); setConfirm(false) }}

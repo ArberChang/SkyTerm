@@ -11,7 +11,6 @@ import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import type { SkyTermTheme } from '../types.ts'
 import { toXtermTheme } from './theme.ts'
-import styles from './client.module.css'
 
 interface TerminalCanvasProps {
   readonly output: string
@@ -79,5 +78,5 @@ export function TerminalCanvas({ output, theme, fontSize, cols, rows }: Terminal
     term.options.theme = toXtermTheme(theme)
   }, [theme, fontSize])
 
-  return <div ref={containerRef} className={styles.canvas} />
+  return <div ref={containerRef} className="skyterm-canvas" />
 }

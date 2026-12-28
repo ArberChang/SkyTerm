@@ -1,19 +1,17 @@
 /**
- * SkyTerm 客户端服务：封装 `ctx.remote.skyterm`（Typert 远程命名空间），
- * 提供连接/收发/状态订阅的 React-free 模型，供主面板组件消费。
+ * SkyTerm 客户端服务：通过 fetch + EventSource 与宿主 HTTP/SSE 桥接通信。
+ *
+ * 零运行时依赖（不 extends cordis Service、不用 dsh-client-store），
+ * 只用浏览器 fetch/EventSource + 简单订阅，确保 client bundle 的 factory
+ * 只需 `require('react')`（与 dsh-task-board 相同的最小依赖面）。
  */
 
-import { Service, type Context } from '@deepseek-ai/cordis'
-import type { ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode, ConnectionPolicy } from '../types.ts'
-import type { SkyTermFrame } from '../service.ts'
+import type { ConnectOptions, EtermSessionSnapshot, ServerProfile, SkinMode, ConnectionPolicy } from '../types.ts'
 
-/** 客户端侧远程命名空间（由 Typert Gateway 生成）。 */
-export type SkyTermRemote = ClientRemote['skyterm']
+const API = '/skyterm/api'
+const STREAM = '/skyterm/stream'
 
-export interface SkyTermClientState {
+export interface SkyTermSnapshot {
   readonly snapshot: EtermSessionSnapshot | undefined
   readonly output: string
   readonly error: string | undefined
@@ -30,109 +28,131 @@ export interface SkyTermConfigState {
   readonly policy: ConnectionPolicy
 }
 
-declare module '@deepseek-ai/cordis' {
-  interface Context {
-    skytermClient: SkyTermClient
-  }
+const DEFAULT_CONFIG: SkyTermConfigState = {
+  servers: [], defaultMode: 'offline', cols: 80, rows: 24, skin: 'follow-dsh', fontSize: 15, auditEnabled: true,
+  policy: {
+    heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
+    keepAlive: true, keepAliveDelayMs: 30_000, reconnect: true, maxReconnect: 0,
+    backoffBaseMs: 1_000, backoffMaxMs: 30_000, maxBufferedBytes: 2 * 1024 * 1024,
+  },
 }
 
-function valueOf<T>(result: RemoteResult<T>): T {
-  // RemoteResult 是携带错误码的 Promise 包装；直接 await 后取值为最简路径。
-  return result as unknown as T
+interface Frame {
+  readonly type: 'output' | 'status'
+  readonly data?: string
+  readonly status?: string
+  readonly error?: string
 }
 
-export class SkyTermClient extends Service {
-  static inject = ['remote', 'remote:skyterm']
+type Listener = (state: SkyTermSnapshot) => void
 
-  readonly state: SnapshotStore<SkyTermClientState> = createSnapshotStore<SkyTermClientState>({
-    snapshot: undefined, output: '', error: undefined,
-  })
+export class SkyTermClient {
+  private stream: EventSource | undefined
+  private state: SkyTermSnapshot = { snapshot: undefined, output: '', error: undefined }
+  private readonly listeners = new Set<Listener>()
+  private configCache: SkyTermConfigState = DEFAULT_CONFIG
 
-  readonly config: SnapshotStore<SkyTermConfigState> = createSnapshotStore<SkyTermConfigState>({
-    servers: [], defaultMode: 'offline', cols: 80, rows: 24, skin: 'follow-dsh', fontSize: 15, auditEnabled: true,
-    policy: {
-      heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
-      keepAlive: true, keepAliveDelayMs: 30_000, reconnect: true, maxReconnect: 0,
-      backoffBaseMs: 1_000, backoffMaxMs: 30_000, maxBufferedBytes: 2 * 1024 * 1024,
-    },
-  })
-
-  private sessionId: string | undefined
-  private readonly remote: SkyTermRemote
-
-  constructor(ctx: Context) {
-    super(ctx, 'skytermClient')
-    this.remote = ctx.remote.skyterm
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener)
+    listener(this.state)
+    return () => this.listeners.delete(listener)
   }
 
-  /** 拉取宿主配置快照。 */
-  async refreshConfig(): Promise<void> {
-    const cfg = valueOf(await this.remote.config())
-    this.config.set(cfg)
+  getState(): SkyTermSnapshot {
+    return this.state
   }
 
-  /** 保存配置（设置卡编辑）。 */
-  async saveConfig(patch: Partial<SkyTermConfigState>): Promise<void> {
-    const cfg = valueOf(await this.remote.saveConfig(patch))
-    this.config.set(cfg)
-  }
-
-  /** 建立连接。 */
+  /** 建立连接，并打开 SSE 输出流。 */
   async connect(opts: ConnectOptions): Promise<void> {
+    this.disposeStream()
     this.setState({ snapshot: undefined, output: '', error: undefined })
-    const snapshot = valueOf(await this.remote.connect(opts, new AbortController().signal))
-    this.sessionId = snapshot.sessionId
-    this.setState({ snapshot, output: '', error: undefined })
-    this.attach()
+    const res = await this.api('connect', opts)
+    if (!res.ok) throw new Error((res.error as string) ?? '连接失败')
+    const snapshot = res.snapshot as EtermSessionSnapshot
+    this.setState({ snapshot, output: '' })
+    this.openStream(snapshot.sessionId)
   }
 
   /** 发送指令。 */
   async send(data: string): Promise<void> {
-    if (!this.sessionId) return
-    valueOf(await this.remote.send(this.sessionId, data))
+    const sessionId = this.state.snapshot?.sessionId
+    if (!sessionId) return
+    const res = await this.api('send', { sessionId, data })
+    if (!res.ok) this.setState({ error: (res.error as string) ?? '发送失败' })
   }
 
   /** 断开。 */
   async disconnect(): Promise<void> {
-    if (!this.sessionId) return
-    await this.remote.close(this.sessionId)
-    this.sessionId = undefined
-    this.setState({ snapshot: { ...this.state.getSnapshot().snapshot!, status: 'closed' }, error: undefined })
-  }
-
-  /** 附加输出流：回推 output / status 帧。 */
-  private attach(): void {
-    const sessionId = this.sessionId
+    const sessionId = this.state.snapshot?.sessionId
     if (!sessionId) return
-    const stream = this.ctx.remote.$stream<SkyTermFrame>({
-      name: 'SkyTerm output',
-      open: async function* (this: SkyTermClient, signal: AbortSignal) {
-        const handle = this.remote.attach(sessionId, signal)
-        for await (const frame of handle) yield frame
-      }.bind(this),
-      ended: () => undefined,
-      carrierFailed: () => undefined,
-    })
-    void this.consume(stream)
+    await this.api('close', { sessionId })
+    this.disposeStream()
+    const snapshot = this.state.snapshot
+    if (snapshot) this.setState({ snapshot: { ...snapshot, status: 'closed' } })
   }
 
-  private async consume(stream: AsyncIterable<SkyTermFrame>): Promise<void> {
-    for await (const frame of stream) {
-      const prev = this.state.getSnapshot()
-      if (frame.type === 'output') {
-        this.setState({ output: prev.output + frame.data })
-      } else if (frame.type === 'status') {
-        this.setState({ snapshot: { ...prev.snapshot!, status: frame.status }, error: frame.error })
+  /** 拉取配置。 */
+  async refreshConfig(): Promise<SkyTermConfigState> {
+    const res = await this.api('config', {})
+    if (res.ok) {
+      this.configCache = res.config as SkyTermConfigState
+      return this.configCache
+    }
+    return this.configCache
+  }
+
+  /** 保存配置。 */
+  async saveConfig(patch: Partial<SkyTermConfigState>): Promise<SkyTermConfigState> {
+    const res = await this.api('saveConfig', { config: patch })
+    if (res.ok) {
+      this.configCache = res.config as SkyTermConfigState
+      return this.configCache
+    }
+    return this.configCache
+  }
+
+  private openStream(sessionId: string): void {
+    this.disposeStream()
+    const es = new EventSource(`${STREAM}?sessionId=${encodeURIComponent(sessionId)}`)
+    this.stream = es
+    es.onmessage = (event) => {
+      try {
+        this.applyFrame(JSON.parse(event.data) as Frame)
+      } catch {
+        // 忽略非 JSON 帧。
       }
+    }
+    // EventSource 断线自动重连，无需额外处理。
+  }
+
+  private applyFrame(frame: Frame): void {
+    const prev = this.state
+    if (frame.type === 'output' && frame.data !== undefined) {
+      this.setState({ output: prev.output + frame.data })
+    } else if (frame.type === 'status' && frame.status) {
+      this.setState({
+        snapshot: prev.snapshot ? { ...prev.snapshot, status: frame.status as EtermSessionSnapshot['status'] } : prev.snapshot,
+        error: frame.error,
+      })
     }
   }
 
-  private setState(patch: Partial<SkyTermClientState>): void {
-    const prev = this.state.getSnapshot()
-    this.state.set({ ...prev, ...patch })
+  private disposeStream(): void {
+    this.stream?.close()
+    this.stream = undefined
   }
 
-  get status(): EtermStatus {
-    return this.state.getSnapshot().snapshot?.status ?? 'idle'
+  private setState(patch: Partial<SkyTermSnapshot>): void {
+    this.state = { ...this.state, ...patch }
+    for (const listener of this.listeners) listener(this.state)
+  }
+
+  private async api(action: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...payload }),
+    })
+    return (await res.json()) as Record<string, unknown>
   }
 }

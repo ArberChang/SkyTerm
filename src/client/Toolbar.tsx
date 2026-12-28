@@ -5,7 +5,6 @@
 import type { ChangeEvent } from 'react'
 import type { EtermStatus, ServerProfile } from '../types.ts'
 import type { SkinMode } from '../types.ts'
-import styles from './client.module.css'
 
 export interface ToolbarProps {
   readonly mode: 'offline' | 'online'
@@ -28,11 +27,11 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
   const connected = status === 'connected' || status === 'connecting' || status === 'reconnecting'
 
   return (
-    <div className={styles.toolbar}>
+    <div className="skyterm-toolbar">
       <select
         value={mode}
         onChange={(e: ChangeEvent<HTMLSelectElement>) => props.onModeChange(e.target.value as 'offline' | 'online')}
-        className={styles.select}
+        className="skyterm-select"
       >
         <option value="offline">{t('modeOffline')}</option>
         <option value="online">{t('modeOnline')}</option>
@@ -42,7 +41,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
         <select
           value={selectedServer ?? ''}
           onChange={(e: ChangeEvent<HTMLSelectElement>) => props.onServerChange(e.target.value)}
-          className={styles.select}
+          className="skyterm-select"
           disabled={connected}
         >
           <option value="">{servers.length === 0 ? t('noServers') : '—'}</option>
@@ -55,19 +54,19 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
       <select
         value={skin}
         onChange={(e: ChangeEvent<HTMLSelectElement>) => props.onSkinChange(e.target.value as SkinMode)}
-        className={styles.select}
+        className="skyterm-select"
       >
         {SKINS.map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
 
-      <span className={styles.status} data-status={status}>{t(`status${status[0]!.toUpperCase()}${status.slice(1)}`)}</span>
+      <span className="skyterm-status" data-status={status}>{t(`status${status[0]!.toUpperCase()}${status.slice(1)}`)}</span>
 
-      <span className={styles.spacer} />
+      <span className="skyterm-spacer" />
 
       {connected ? (
-        <button type="button" className={styles.button} onClick={props.onDisconnect}>{t('disconnect')}</button>
+        <button type="button" className="skyterm-btn" onClick={props.onDisconnect}>{t('disconnect')}</button>
       ) : (
-        <button type="button" className={styles.button} onClick={props.onConnect} disabled={mode === 'online' && !selectedServer}>{t('connect')}</button>
+        <button type="button" className="skyterm-btn" onClick={props.onConnect} disabled={mode === 'online' && !selectedServer}>{t('connect')}</button>
       )}
     </div>
   )

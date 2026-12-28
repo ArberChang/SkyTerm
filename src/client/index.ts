@@ -1,8 +1,8 @@
 /**
  * SkyTerm 客户端入口：注册左侧独立入口（main + sidebar.panellist）、
- * 设置卡（settings.section）、皮肤联动、快捷键与多语言。
+ * 设置卡（settings.section）、皮肤联动与多语言。
  *
- * 参考 DSH 官方 plugin-manager 的注册范式：
+ * 与 dsh-task-board 相同的注册范式（已验证可安装）：
  * - `main`（keyed，key = 面板 id）承载主面板内容
  * - `sidebar.panellist`（list，id = 面板 id）承载左栏图标行
  * - `settings.section` 承载设置卡
@@ -16,9 +16,9 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-shortcuts/client'
-import type {} from '@deepseek-ai/dsh-api-gateway/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import xtermCss from '@xterm/xterm/css/xterm.css'
+import { SKYTERM_CSS } from './styles.ts'
 import { SkyTermClient } from './service.ts'
 import { SkyTermPanel } from './SkyTermPanel.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
@@ -34,7 +34,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 }
 
 /** 客户端半侧所需服务。 */
-export const inject = ['slots', 'locale', 'theme', 'layout', 'remote', 'remote:skyterm', 'shortcuts']
+export const inject = ['slots', 'locale', 'theme', 'layout']
 
 /** 左栏入口图标（接收 sidebar 传入的 size）。 */
 function SkyTermIcon({ size }: PropsRuntime<'sidebar.panellist'>): ReactElement {
@@ -47,11 +47,19 @@ function SkyTermIcon({ size }: PropsRuntime<'sidebar.panellist'>): ReactElement 
   )
 }
 
+/** 注入 SkyTerm 与 xterm 样式。 */
+function injectStyles(): void {
+  const style = document.createElement('style')
+  style.textContent = `${xtermCss}\n${SKYTERM_CSS}`
+  document.head.appendChild(style)
+}
+
 /** 注册 SkyTerm 客户端插件。 */
 export function apply(ctx: Context): void {
+  injectStyles()
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'skyterm: dictionaries')
 
-  const client = new SkyTermClient(ctx)
+  const client = new SkyTermClient()
   const t = ctx.locale.bind(NS)
 
   // 主面板内容（keyed，key = 面板 id）。
@@ -82,18 +90,4 @@ export function apply(ctx: Context): void {
     locale: NS,
     inject: () => ({ client }),
   }, SkyTermSettings)), 'skyterm: settings')
-
-  // 快捷键：打开 SkyTerm 面板。
-  ctx.effect(() => ctx.shortcuts.register({
-    id: 'skyterm.open',
-    label: () => t('title'),
-    aliases: ['skyterm', 'eterm'],
-    defaults: {
-      'desktop:macos': { code: 'KeyE', modifiers: ['primary', 'shift'] },
-      'web:macos': { code: 'KeyE', modifiers: ['primary', 'shift'] },
-    },
-    regions: ['page', 'editable', 'terminal'],
-    modals: [],
-    resolve: () => ({ status: 'handled', run: () => { ctx.layout.selectPanel(PANEL_ID) } }),
-  }), 'skyterm: shortcut')
 }
