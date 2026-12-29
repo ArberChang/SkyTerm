@@ -11,6 +11,27 @@ import {
   type ChangeEvent, type KeyboardEvent, type ReactElement,
 } from 'react'
 import { completeVerb, isDangerous } from '../eterm/commands.ts'
+import { HISTORY_LIMIT, loadHistory, saveHistory } from './history.ts'
+
+export interface CommandBarHandle {
+  focus(): void
+  insert(text: string): void
+  xmit(): void
+  copy(): Promise<boolean>
+  cut(): Promise<boolean>
+  paste(): Promise<boolean>
+  undo(): Promise<boolean>
+  redo(): Promise<boolean>
+}
+
+interface CommandBarProps {
+  readonly onSubmit: (line: string) => void
+  readonly placeholder: string
+  readonly disabled?: boolean
+  readonly onOverwriteChange?: (overwrite: boolean) => void
+  /** 由「设置 → 放置TAB STOP」在终端列上放置的停靠列（1 起始），Tab 时光标跳转。 */
+  readonly tabStops?: readonly number[]
+}
 
 export interface CommandBarHandle {
   focus(): void
@@ -75,10 +96,6 @@ export const CommandBar = forwardRef<CommandBarHandle, CommandBarProps>(function
   }, [value])
 
   useEffect(() => { setSuggestIdx(0) }, [value])
-
-  useEffect(() => {
-    if (!disabled) inputRef.current?.focus()
-  }, [disabled])
 
   const submit = useCallback(() => {
     if (disabled) return

@@ -6400,6 +6400,70 @@ var SKYTERM_CSS = `
   border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
+/* ============ Claude \u9ED1\u76AE\u80A4\uFF08\u6696\u9ED1 + \u6A59\u8272\u5F3A\u8C03\uFF0C\u8986\u76D6 DSH token\uFF09 ============ */
+.skyterm-panel[data-skin='claude-dark'] {
+  --dsw-alias-bg-base: #1f1e1b;
+  --dsw-alias-bg-layer-1: #24231f;
+  --dsw-alias-bg-layer-2: #2b2925;
+  --dsw-alias-bg-layer-3: #33312c;
+  --dsw-alias-bg-module-platform: #2a2824;
+  --dsw-alias-label-primary: #ece8df;
+  --dsw-alias-label-secondary: #b9b3a7;
+  --dsw-alias-label-tertiary: #8b8578;
+  --dsw-alias-label-primary-inverted: #1f1e1b;
+  --dsw-alias-label-on-color: #ffffff;
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.05);
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.10);
+  --dsw-alias-border-l3: rgba(255, 255, 255, 0.17);
+  --dsw-alias-border-selected: #d97757;
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.07);
+  --dsw-alias-button-primary-fill: #d97757;
+  --dsw-alias-button-primary-hover: #e58965;
+  --dsw-alias-button-tool-bar-fill: rgba(255, 255, 255, 0.05);
+  --dsw-alias-button-tool-bar-hover: rgba(255, 255, 255, 0.10);
+  --dsw-alias-state-business-primary: #e08b5f;
+  --dsw-alias-state-success-primary: #8fbf8a;
+  --dsw-alias-state-error-primary: #e58a7d;
+  --dsw-alias-state-warn-primary: #e0b15a;
+  --dsw-alias-state-idle-primary: #6c675e;
+  --dsw-alias-markdown-code-block: #181715;
+  --dsw-alias-settings-card-fill: #24231f;
+  --dsw-alias-settings-card-stroke: rgba(255, 255, 255, 0.09);
+  --dsw-alias-bg-mask-1: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+  background: #1f1e1b;
+  color: #ece8df;
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-titlebar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-menubar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-toolbar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-pluginbar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-tabs,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-workspace-row,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-workspace,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-quick,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-composer,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-statusbar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-messagebar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-infobar {
+  background: #1f1e1b;
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-inputrow {
+  background: #141312;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-inputrow:focus-within {
+  border-color: #d97757;
+  box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.22);
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-tab[data-active='true'] {
+  background: #24231f;
+  border-color: rgba(255, 255, 255, 0.10);
+  border-top-color: #d97757;
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-pane-head { background: #24231f; }
+.skyterm-panel[data-skin='claude-dark'] .skyterm-suggest { background: #24231f; }
+
 .skyterm-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
 
 .skyterm-brand-mark {
@@ -6880,6 +6944,7 @@ var SKYTERM_CSS = `
 
 /* quick chips */
 .skyterm-quick {
+  position: relative;
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   padding: 2px 12px 6px;
   background: var(--dsw-alias-bg-base);
@@ -6899,6 +6964,51 @@ var SKYTERM_CSS = `
 .skyterm-chip:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l3); }
 .skyterm-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .skyterm-chip-ghost { border-color: transparent; }
+
+/* \u5386\u53F2\u6307\u4EE4\u5F39\u5C42\uFF08\u5FEB\u901F\u56DE\u586B\u7EC8\u7AEF\u8F93\u5165\u884C\uFF09 */
+.skyterm-history {
+  position: absolute;
+  right: 12px;
+  bottom: calc(100% + 4px);
+  z-index: 60;
+  width: min(480px, calc(100% - 24px));
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+.skyterm-history-head {
+  padding: 6px 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.skyterm-history-empty { padding: 12px 8px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-history-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 12px;
+  line-height: 18px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skyterm-history-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
 
 /* ============ \u72B6\u6001\u680F ============ */
 .skyterm-statusbar {
@@ -7012,7 +7122,8 @@ var SKYTERM_CSS = `
 .skyterm-settings {
   display: flex; flex-direction: column; gap: 16px;
   padding: 20px 24px 32px;
-  width: 100%; max-width: 920px; margin: 0 auto;
+  width: 100%; max-width: 920px; min-width: 0; margin: 0 auto;
+  overflow-x: clip;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
@@ -7025,19 +7136,32 @@ var SKYTERM_CSS = `
   border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2));
   border-radius: var(--dsw-radius-md, 12px);
   padding: 18px 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 .skyterm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .skyterm-card-title { margin: 0; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .skyterm-card-desc { margin: 3px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .skyterm-serverrow {
-  display: grid;
-  grid-template-columns: minmax(110px, 1.1fr) minmax(150px, 1.6fr) 92px 120px auto;
-  gap: 8px; align-items: center;
-  padding: 8px; margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 10px 12px;
+  margin-bottom: 8px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
   background: var(--dsw-alias-bg-base);
 }
+.skyterm-serverfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.skyterm-serverfield .skyterm-input,
+.skyterm-serverfield .skyterm-select { width: 100%; min-width: 0; flex: none; }
+.skyterm-serverfield-name { flex: 1 1 150px; }
+.skyterm-serverfield-host { flex: 2 1 190px; }
+.skyterm-serverfield-port { flex: 0 1 92px; width: 92px; }
+.skyterm-serverfield-proto { flex: 0 1 124px; width: 124px; }
+.skyterm-server-delete { flex: none; height: 32px; }
 .skyterm-empty {
   border: 1px dashed var(--dsw-alias-border-l3);
   border-radius: 10px;
@@ -7234,7 +7358,6 @@ var SKYTERM_CSS = `
 .skyterm-settings-dialog .skyterm-settings { padding: 16px 20px 22px; max-width: none; background: transparent; }
 
 @media (max-width: 720px) {
-  .skyterm-serverrow { grid-template-columns: 1fr 1fr; }
   .skyterm-titletext { display: none; }
   .skyterm-settings { padding: 16px; }
   .skyterm-infobar { width: 220px; min-width: 200px; }
@@ -7249,7 +7372,7 @@ var DEFAULT_CONFIG = {
   defaultMode: "offline",
   cols: 80,
   rows: 24,
-  skin: "follow-dsh",
+  skin: "claude-dark",
   fontSize: 15,
   auditEnabled: true,
   policy: {
@@ -7468,6 +7591,15 @@ var import_react6 = require("react");
 var ANSI_DARK = ["#484f58", "#ff7b72", "#3fb950", "#d29922", "#58a6ff", "#bc8cff", "#39c5cf", "#b1bac4"];
 var ANSI_LIGHT = ["#1f2328", "#cf222e", "#1a7f37", "#9a6700", "#0969da", "#8250df", "#1b7c83", "#6e7781"];
 var BUILTIN_THEMES = {
+  "claude-dark": {
+    id: "claude-dark",
+    name: "Claude \u9ED1",
+    background: "#181715",
+    foreground: "#ece8df",
+    cursor: "#e08b5f",
+    selection: "#3b352d",
+    ansi: ["#2a2822", "#e08a7a", "#8fbf8a", "#e0b15a", "#7fa6d9", "#c79ad6", "#7fc4c0", "#d8d3c8"]
+  },
   "follow-dsh": {
     id: "follow-dsh",
     name: "\u8DDF\u968F DSH",
@@ -7797,141 +7929,6 @@ function Toolbar({ connected, hasSession, onAction }) {
 var import_react2 = require("react");
 var import_xterm = __toESM(require_xterm(), 1);
 var import_addon_fit = __toESM(require_addon_fit(), 1);
-var import_jsx_runtime4 = require("react/jsx-runtime");
-var DEFAULT_MONO = '"JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace';
-var WELCOME = "\x1B[2mSkyTerm \xB7 ETERM \u9ED1\u5C4F\u4EFF\u771F\u7EC8\u7AEF \u2014 \u79BB\u7EBF\u7EC3\u4E60\u9ED8\u8BA4\u5C31\u7EEA\uFF1B\u5728\u7EBF\u4E1A\u52A1\u8BF7\u5728\u9876\u90E8\u9009\u62E9\u670D\u52A1\u5668\u5E76\u8FDE\u63A5\u3002\x1B[0m\r\n\r\n";
-function TerminalCanvas({
-  output,
-  theme,
-  fontSize,
-  cols,
-  rows,
-  sessionId,
-  clearKey,
-  onCursor,
-  onApi,
-  onGridClick
-}) {
-  const containerRef = (0, import_react2.useRef)(null);
-  const termRef = (0, import_react2.useRef)(null);
-  const writtenRef = (0, import_react2.useRef)(0);
-  const sessionRef = (0, import_react2.useRef)(sessionId);
-  const clearRef = (0, import_react2.useRef)(clearKey ?? 0);
-  const outputRef = (0, import_react2.useRef)(output);
-  outputRef.current = output;
-  const onCursorRef = (0, import_react2.useRef)(onCursor);
-  onCursorRef.current = onCursor;
-  const onApiRef = (0, import_react2.useRef)(onApi);
-  onApiRef.current = onApi;
-  const onGridClickRef = (0, import_react2.useRef)(onGridClick);
-  onGridClickRef.current = onGridClick;
-  (0, import_react2.useEffect)(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const term = new import_xterm.Terminal({
-      cols,
-      rows,
-      fontSize,
-      fontFamily: theme.fontFamily ?? DEFAULT_MONO,
-      cursorBlink: true,
-      cursorStyle: "bar",
-      scrollback: 1e4,
-      disableStdin: true,
-      convertEol: false,
-      theme: toXtermTheme(theme)
-    });
-    const fit = new import_addon_fit.FitAddon();
-    term.loadAddon(fit);
-    term.open(container);
-    term.write(WELCOME);
-    termRef.current = term;
-    writtenRef.current = 0;
-    const reportCursor = () => {
-      onCursorRef.current?.(term.buffer.active.cursorY + 1, term.buffer.active.cursorX + 1);
-    };
-    const cursorDisposable = term.onCursorMove(reportCursor);
-    const api = {
-      getSelection: () => term.getSelection(),
-      clearSelection: () => term.clearSelection(),
-      focus: () => container.focus()
-    };
-    onApiRef.current?.(api);
-    const onClick = (event) => {
-      if (!onGridClickRef.current) return;
-      const screen = container.querySelector(".xterm-screen");
-      const rect = (screen ?? container).getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const col = Math.min(term.cols, Math.max(1, Math.floor((event.clientX - rect.left) / rect.width * term.cols) + 1));
-      const row = Math.min(term.rows, Math.max(1, Math.floor((event.clientY - rect.top) / rect.height * term.rows) + 1));
-      onGridClickRef.current(row, col);
-    };
-    container.addEventListener("click", onClick);
-    const safeFit = () => {
-      if (container.clientWidth < 20 || container.clientHeight < 20) return;
-      try {
-        fit.fit();
-      } catch {
-      }
-    };
-    safeFit();
-    reportCursor();
-    let raf = 0;
-    const scheduleFit = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(safeFit);
-    };
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleFit) : void 0;
-    observer?.observe(container);
-    window.addEventListener("resize", scheduleFit);
-    return () => {
-      cancelAnimationFrame(raf);
-      observer?.disconnect();
-      window.removeEventListener("resize", scheduleFit);
-      container.removeEventListener("click", onClick);
-      cursorDisposable.dispose();
-      onApiRef.current?.(null);
-      term.dispose();
-      termRef.current = null;
-    };
-  }, []);
-  (0, import_react2.useEffect)(() => {
-    const term = termRef.current;
-    if (!term) return;
-    if (sessionRef.current !== sessionId) {
-      sessionRef.current = sessionId;
-      term.reset();
-      writtenRef.current = 0;
-    }
-    if (output.length < writtenRef.current) {
-      term.reset();
-      writtenRef.current = 0;
-    }
-    if (output.length > writtenRef.current) {
-      term.write(output.slice(writtenRef.current));
-      writtenRef.current = output.length;
-    }
-  }, [output, sessionId]);
-  (0, import_react2.useEffect)(() => {
-    if (clearKey === void 0 || clearKey === clearRef.current) return;
-    clearRef.current = clearKey;
-    const term = termRef.current;
-    if (!term) return;
-    term.clear();
-    term.write(WELCOME);
-    writtenRef.current = outputRef.current.length;
-  }, [clearKey]);
-  (0, import_react2.useEffect)(() => {
-    const term = termRef.current;
-    if (!term) return;
-    term.options.fontSize = fontSize;
-    term.options.fontFamily = theme.fontFamily ?? DEFAULT_MONO;
-    term.options.theme = toXtermTheme(theme);
-  }, [theme, fontSize]);
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { ref: containerRef, className: "skyterm-canvas" });
-}
-
-// src/client/CommandBar.tsx
-var import_react3 = require("react");
 
 // src/eterm/commands.ts
 var RES_COMMANDS = [
@@ -8168,11 +8165,9 @@ function isDangerous(line) {
   return DANGEROUS_VERBS.has(verb);
 }
 
-// src/client/CommandBar.tsx
-var import_jsx_runtime5 = require("react/jsx-runtime");
+// src/client/history.ts
 var HISTORY_KEY = "skyterm.history.v1";
 var HISTORY_LIMIT = 200;
-var VERB_PREFIX = /^[$@A-Za-z]+$/;
 function loadHistory() {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
@@ -8190,9 +8185,437 @@ function saveHistory(history) {
   } catch {
   }
 }
+function pushHistory(line) {
+  const next = [line, ...loadHistory().filter((item) => item !== line)].slice(0, HISTORY_LIMIT);
+  saveHistory(next);
+  return next;
+}
+
+// src/client/TerminalCanvas.tsx
+var import_jsx_runtime4 = require("react/jsx-runtime");
+var DEFAULT_MONO = '"JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace';
+var WELCOME = "\x1B[2mSkyTerm \xB7 ETERM \u9ED1\u5C4F\u4EFF\u771F\u7EC8\u7AEF \u2014 \u79BB\u7EBF\u7EC3\u4E60\u9ED8\u8BA4\u5C31\u7EEA\uFF1B\u5728\u7EBF\u4E1A\u52A1\u8BF7\u5728\u9876\u90E8\u9009\u62E9\u670D\u52A1\u5668\u5E76\u8FDE\u63A5\u3002\x1B[0m\r\n\r\n";
+var PROMPT = "\x1B[1m\u276F\x1B[0m ";
+function isWide(ch) {
+  const cp = ch.codePointAt(0) ?? 0;
+  return cp >= 4352 && cp <= 4447 || cp >= 11904 && cp <= 42191 || cp >= 44032 && cp <= 55203 || cp >= 63744 && cp <= 64255 || cp >= 65072 && cp <= 65103 || cp >= 65280 && cp <= 65376 || cp >= 65504 && cp <= 65510 || cp >= 131072 && cp <= 262141;
+}
+function displayWidth(text) {
+  let width = 0;
+  for (const ch of text) width += isWide(ch) ? 2 : 1;
+  return width;
+}
+function TerminalCanvas({
+  output,
+  theme,
+  fontSize,
+  cols,
+  rows,
+  sessionId,
+  clearKey,
+  interactive = false,
+  onSubmit,
+  onCursor,
+  onApi,
+  onGridClick
+}) {
+  const containerRef = (0, import_react2.useRef)(null);
+  const termRef = (0, import_react2.useRef)(null);
+  const writtenRef = (0, import_react2.useRef)(0);
+  const sessionRef = (0, import_react2.useRef)(sessionId);
+  const clearRef = (0, import_react2.useRef)(clearKey ?? 0);
+  const outputRef = (0, import_react2.useRef)(output);
+  outputRef.current = output;
+  const onCursorRef = (0, import_react2.useRef)(onCursor);
+  onCursorRef.current = onCursor;
+  const onApiRef = (0, import_react2.useRef)(onApi);
+  onApiRef.current = onApi;
+  const onGridClickRef = (0, import_react2.useRef)(onGridClick);
+  onGridClickRef.current = onGridClick;
+  const onSubmitRef = (0, import_react2.useRef)(onSubmit);
+  onSubmitRef.current = onSubmit;
+  const interactiveRef = (0, import_react2.useRef)(interactive);
+  interactiveRef.current = interactive;
+  const lineRef = (0, import_react2.useRef)("");
+  const caretRef = (0, import_react2.useRef)(0);
+  const histIdxRef = (0, import_react2.useRef)(-1);
+  const draftRef = (0, import_react2.useRef)("");
+  (0, import_react2.useEffect)(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const term = new import_xterm.Terminal({
+      cols,
+      rows,
+      fontSize,
+      fontFamily: theme.fontFamily ?? DEFAULT_MONO,
+      cursorBlink: true,
+      cursorStyle: "bar",
+      scrollback: 1e4,
+      disableStdin: true,
+      convertEol: false,
+      theme: toXtermTheme(theme)
+    });
+    const fit = new import_addon_fit.FitAddon();
+    term.loadAddon(fit);
+    term.open(container);
+    term.write(WELCOME);
+    termRef.current = term;
+    writtenRef.current = 0;
+    const reportCursor = () => {
+      onCursorRef.current?.(term.buffer.active.cursorY + 1, term.buffer.active.cursorX + 1);
+    };
+    const cursorDisposable = term.onCursorMove(reportCursor);
+    const redrawLine = () => {
+      term.write("\r\x1B[2K");
+      term.write(PROMPT + lineRef.current);
+      const back = displayWidth(lineRef.current.slice(caretRef.current));
+      if (back > 0) term.write(`\x1B[${back}D`);
+      reportCursor();
+    };
+    const submitLine = () => {
+      const value = lineRef.current.trim();
+      if (value.length === 0) {
+        redrawLine();
+        return;
+      }
+      term.write("\r\n");
+      lineRef.current = "";
+      caretRef.current = 0;
+      histIdxRef.current = -1;
+      draftRef.current = "";
+      pushHistory(value);
+      onSubmitRef.current?.(value);
+    };
+    const historyPrev = () => {
+      const history = loadHistory();
+      if (history.length === 0) return;
+      if (histIdxRef.current === -1) {
+        draftRef.current = lineRef.current;
+        histIdxRef.current = history.length - 1;
+      } else {
+        histIdxRef.current = Math.max(0, histIdxRef.current - 1);
+      }
+      lineRef.current = history[histIdxRef.current] ?? "";
+      caretRef.current = lineRef.current.length;
+      redrawLine();
+    };
+    const historyNext = () => {
+      if (histIdxRef.current === -1) return;
+      const history = loadHistory();
+      if (histIdxRef.current >= history.length - 1) {
+        histIdxRef.current = -1;
+        lineRef.current = draftRef.current;
+      } else {
+        histIdxRef.current += 1;
+        lineRef.current = history[histIdxRef.current] ?? "";
+        caretRef.current = lineRef.current.length;
+      }
+      redrawLine();
+    };
+    const eraseBack = () => {
+      const caret = caretRef.current;
+      if (caret <= 0) return;
+      let start = caret - 1;
+      const code = lineRef.current.charCodeAt(start);
+      if (code >= 56320 && code <= 57343 && start > 0) start -= 1;
+      lineRef.current = lineRef.current.slice(0, start) + lineRef.current.slice(caret);
+      caretRef.current = start;
+      histIdxRef.current = -1;
+      redrawLine();
+    };
+    const deleteForward = () => {
+      const caret = caretRef.current;
+      const line = lineRef.current;
+      if (caret >= line.length) return;
+      let end = caret + 1;
+      const code = line.charCodeAt(caret);
+      if (code >= 55296 && code <= 56319 && end < line.length) end += 1;
+      lineRef.current = line.slice(0, caret) + line.slice(end);
+      histIdxRef.current = -1;
+      redrawLine();
+    };
+    const moveLeft = () => {
+      if (caretRef.current <= 0) return;
+      let next = caretRef.current - 1;
+      const code = lineRef.current.charCodeAt(next);
+      if (code >= 56320 && code <= 57343 && next > 0) next -= 1;
+      caretRef.current = next;
+      redrawLine();
+    };
+    const moveRight = () => {
+      const line = lineRef.current;
+      if (caretRef.current >= line.length) return;
+      let next = caretRef.current + 1;
+      const code = line.charCodeAt(caretRef.current);
+      if (code >= 55296 && code <= 56319 && next < line.length) next += 1;
+      caretRef.current = next;
+      redrawLine();
+    };
+    const completeInline = () => {
+      const raw = lineRef.current;
+      if (!/^[$@A-Za-z]+$/.test(raw)) return;
+      const candidates = completeVerb(raw, 8);
+      if (candidates.length === 0) return;
+      let common = candidates[0].verb;
+      for (const c of candidates.slice(1)) {
+        while (!c.verb.startsWith(common)) common = common.slice(0, -1);
+      }
+      let filled;
+      if (candidates.length === 1) {
+        const verb = candidates[0].verb;
+        filled = verb === "@" || verb.startsWith("$$") ? verb : `${verb}:`;
+      } else if (common.length > raw.length) {
+        filled = common;
+      } else {
+        const verb = candidates[0].verb;
+        filled = verb === "@" || verb.startsWith("$$") ? verb : `${verb}:`;
+      }
+      lineRef.current = filled;
+      caretRef.current = filled.length;
+      redrawLine();
+    };
+    const sequences = [
+      ["\x1B[A", historyPrev],
+      ["\x1BOA", historyPrev],
+      ["\x1B[B", historyNext],
+      ["\x1BOB", historyNext],
+      ["\x1B[C", moveRight],
+      ["\x1BOC", moveRight],
+      ["\x1B[D", moveLeft],
+      ["\x1BOD", moveLeft],
+      ["\x1B[3~", deleteForward],
+      ["\x1B[H", () => {
+        caretRef.current = 0;
+        redrawLine();
+      }],
+      ["\x1BOH", () => {
+        caretRef.current = 0;
+        redrawLine();
+      }],
+      ["\x1B[1~", () => {
+        caretRef.current = 0;
+        redrawLine();
+      }],
+      ["\x1B[F", () => {
+        caretRef.current = lineRef.current.length;
+        redrawLine();
+      }],
+      ["\x1BOF", () => {
+        caretRef.current = lineRef.current.length;
+        redrawLine();
+      }],
+      ["\x1B[4~", () => {
+        caretRef.current = lineRef.current.length;
+        redrawLine();
+      }]
+    ];
+    const dataDisposable = term.onData((chunk) => {
+      if (!interactiveRef.current) return;
+      let i = 0;
+      while (i < chunk.length) {
+        const rest = chunk.slice(i);
+        const matched = sequences.find(([seq]) => rest.startsWith(seq));
+        if (matched) {
+          i += matched[0].length;
+          matched[1]();
+          continue;
+        }
+        if (rest.startsWith("\x1B")) {
+          const escape = /^\x1b(?:\[[0-9;?]*[A-Za-z~]|O[A-Za-z]|.)/.exec(rest);
+          i += escape ? escape[0].length : 1;
+          continue;
+        }
+        const cp = chunk.codePointAt(i) ?? 0;
+        const ch = String.fromCodePoint(cp);
+        i += ch.length;
+        if (ch === "\r" || ch === "\n") {
+          submitLine();
+          continue;
+        }
+        if (ch === "\x7F" || ch === "\b") {
+          eraseBack();
+          continue;
+        }
+        if (ch === "	") {
+          completeInline();
+          continue;
+        }
+        if (ch === "") {
+          lineRef.current = "";
+          caretRef.current = 0;
+          histIdxRef.current = -1;
+          term.write("^C\r\n");
+          redrawLine();
+          continue;
+        }
+        if (ch === "\f") {
+          term.clear();
+          redrawLine();
+          continue;
+        }
+        if (ch === "") {
+          lineRef.current = "";
+          caretRef.current = 0;
+          redrawLine();
+          continue;
+        }
+        if (ch === "") {
+          caretRef.current = 0;
+          redrawLine();
+          continue;
+        }
+        if (ch === "") {
+          caretRef.current = lineRef.current.length;
+          redrawLine();
+          continue;
+        }
+        if (ch >= " " && ch !== "\x7F") {
+          lineRef.current = lineRef.current.slice(0, caretRef.current) + ch + lineRef.current.slice(caretRef.current);
+          caretRef.current += ch.length;
+          histIdxRef.current = -1;
+          redrawLine();
+        }
+      }
+    });
+    const api = {
+      getSelection: () => term.getSelection(),
+      clearSelection: () => term.clearSelection(),
+      focus: () => term.focus(),
+      setInputLine: (text) => {
+        lineRef.current = text;
+        caretRef.current = text.length;
+        histIdxRef.current = -1;
+        redrawLine();
+        term.focus();
+      }
+    };
+    onApiRef.current?.(api);
+    const onClick = (event) => {
+      if (!onGridClickRef.current) return;
+      const screen = container.querySelector(".xterm-screen");
+      const rect = (screen ?? container).getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const col = Math.min(term.cols, Math.max(1, Math.floor((event.clientX - rect.left) / rect.width * term.cols) + 1));
+      const row = Math.min(term.rows, Math.max(1, Math.floor((event.clientY - rect.top) / rect.height * term.rows) + 1));
+      onGridClickRef.current(row, col);
+    };
+    container.addEventListener("click", onClick);
+    const safeFit = () => {
+      if (container.clientWidth < 20 || container.clientHeight < 20) return;
+      try {
+        fit.fit();
+      } catch {
+      }
+    };
+    safeFit();
+    reportCursor();
+    let raf = 0;
+    const scheduleFit = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(safeFit);
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleFit) : void 0;
+    observer?.observe(container);
+    window.addEventListener("resize", scheduleFit);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+      window.removeEventListener("resize", scheduleFit);
+      container.removeEventListener("click", onClick);
+      dataDisposable.dispose();
+      cursorDisposable.dispose();
+      onApiRef.current?.(null);
+      term.dispose();
+      termRef.current = null;
+    };
+  }, []);
+  (0, import_react2.useEffect)(() => {
+    interactiveRef.current = interactive;
+    const term = termRef.current;
+    if (!term) return;
+    term.options.disableStdin = !interactive;
+    if (interactive) {
+      const raf = requestAnimationFrame(() => {
+        try {
+          term.focus();
+        } catch {
+        }
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+    return void 0;
+  }, [interactive]);
+  (0, import_react2.useEffect)(() => {
+    const term = termRef.current;
+    if (!term) return;
+    if (sessionRef.current !== sessionId) {
+      sessionRef.current = sessionId;
+      term.reset();
+      writtenRef.current = 0;
+      lineRef.current = "";
+      caretRef.current = 0;
+      histIdxRef.current = -1;
+      draftRef.current = "";
+    }
+    if (output.length < writtenRef.current) {
+      term.reset();
+      writtenRef.current = 0;
+      lineRef.current = "";
+      caretRef.current = 0;
+    }
+    if (output.length > writtenRef.current) {
+      term.write(output.slice(writtenRef.current));
+      writtenRef.current = output.length;
+    }
+  }, [output, sessionId]);
+  (0, import_react2.useEffect)(() => {
+    if (clearKey === void 0 || clearKey === clearRef.current) return;
+    clearRef.current = clearKey;
+    const term = termRef.current;
+    if (!term) return;
+    term.clear();
+    lineRef.current = "";
+    caretRef.current = 0;
+    histIdxRef.current = -1;
+    term.write(WELCOME + PROMPT);
+    writtenRef.current = outputRef.current.length;
+  }, [clearKey]);
+  (0, import_react2.useEffect)(() => {
+    const term = termRef.current;
+    if (!term) return;
+    term.options.fontSize = fontSize;
+    term.options.fontFamily = theme.fontFamily ?? DEFAULT_MONO;
+    term.options.theme = toXtermTheme(theme);
+  }, [theme, fontSize]);
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { ref: containerRef, className: "skyterm-canvas" });
+}
+
+// src/client/CommandBar.tsx
+var import_react3 = require("react");
+var import_jsx_runtime5 = require("react/jsx-runtime");
+var HISTORY_KEY2 = "skyterm.history.v1";
+var HISTORY_LIMIT2 = 200;
+var VERB_PREFIX = /^[$@A-Za-z]+$/;
+function loadHistory2() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY2);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => typeof item === "string").slice(0, HISTORY_LIMIT2);
+  } catch {
+    return [];
+  }
+}
+function saveHistory2(history) {
+  try {
+    localStorage.setItem(HISTORY_KEY2, JSON.stringify(history.slice(0, HISTORY_LIMIT2)));
+  } catch {
+  }
+}
 var CommandBar = (0, import_react3.forwardRef)(function CommandBar2({ onSubmit, placeholder, disabled = false, onOverwriteChange, tabStops = [] }, ref) {
   const [value, setValue] = (0, import_react3.useState)("");
-  const [history, setHistory] = (0, import_react3.useState)(loadHistory);
+  const [history, setHistory] = (0, import_react3.useState)(loadHistory2);
   const [historyIdx, setHistoryIdx] = (0, import_react3.useState)(-1);
   const [confirmDanger, setConfirmDanger] = (0, import_react3.useState)(false);
   const [suggestIdx, setSuggestIdx] = (0, import_react3.useState)(0);
@@ -8206,9 +8629,6 @@ var CommandBar = (0, import_react3.forwardRef)(function CommandBar2({ onSubmit, 
   (0, import_react3.useEffect)(() => {
     setSuggestIdx(0);
   }, [value]);
-  (0, import_react3.useEffect)(() => {
-    if (!disabled) inputRef.current?.focus();
-  }, [disabled]);
   const submit = (0, import_react3.useCallback)(() => {
     if (disabled) return;
     const line = value.trim();
@@ -8219,8 +8639,8 @@ var CommandBar = (0, import_react3.forwardRef)(function CommandBar2({ onSubmit, 
     }
     onSubmit(line);
     setHistory((prev) => {
-      const next = [line, ...prev.filter((item) => item !== line)].slice(0, HISTORY_LIMIT);
-      saveHistory(next);
+      const next = [line, ...prev.filter((item) => item !== line)].slice(0, HISTORY_LIMIT2);
+      saveHistory2(next);
       return next;
     });
     setValue("");
@@ -9106,9 +9526,10 @@ function HelpDialog({ onClose }) {
 // src/client/SkyTermSettings.tsx
 var import_react5 = require("react");
 var import_jsx_runtime7 = require("react/jsx-runtime");
-var SKINS = ["follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
+var SKINS = ["claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
 var SKIN_LABELS = {
-  "follow-dsh": "\u8DDF\u968F DSH\uFF08\u63A8\u8350\uFF09",
+  "claude-dark": "Claude \u9ED1\uFF08\u7EC8\u7AEF\u58A8\u9ED1 \xB7 \u63A8\u8350\uFF09",
+  "follow-dsh": "\u8DDF\u968F DSH",
   "follow-system": "\u8DDF\u968F\u7CFB\u7EDF",
   "classic-green": "\u7ECF\u5178\u7EFF \u2014 ETERM \u9ED1\u5C4F",
   amber: "\u7425\u73C0 \u2014 ETERM \u9ED1\u5C4F",
@@ -9131,7 +9552,7 @@ var DEFAULT_POLICY = {
 function SkyTermSettings({ client }) {
   const [servers, setServers] = (0, import_react5.useState)([]);
   const [defaultMode, setDefaultMode] = (0, import_react5.useState)("offline");
-  const [skin, setSkin] = (0, import_react5.useState)("follow-dsh");
+  const [skin, setSkin] = (0, import_react5.useState)("claude-dark");
   const [cols, setCols] = (0, import_react5.useState)(80);
   const [rows, setRows] = (0, import_react5.useState)(24);
   const [fontSize, setFontSize] = (0, import_react5.useState)(15);
@@ -9191,54 +9612,62 @@ function SkyTermSettings({ client }) {
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: addServer, children: "\uFF0B \u65B0\u589E\u670D\u52A1\u5668" })
       ] }),
       servers.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-empty", children: "\u5C1A\u672A\u767B\u8BB0\u670D\u52A1\u5668\u3002\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u65B0\u589E\u670D\u52A1\u5668\u300D\uFF0C\u586B\u5199\u540D\u79F0\u3001\u4E3B\u673A\u5730\u5740\u4E0E\u7AEF\u53E3\u5373\u53EF\u3002" }) : servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-serverrow", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-          "input",
-          {
-            className: "skyterm-input",
-            value: s.name,
-            placeholder: "\u540D\u79F0",
-            "aria-label": "\u670D\u52A1\u5668\u540D\u79F0",
-            onChange: (e) => updateServer(s.id, { name: e.target.value })
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-          "input",
-          {
-            className: "skyterm-input",
-            value: s.host,
-            placeholder: "\u4E3B\u673A\u5730\u5740\uFF0C\u5982 10.0.0.8",
-            "aria-label": "\u4E3B\u673A\u5730\u5740",
-            spellCheck: false,
-            onChange: (e) => updateServer(s.id, { host: e.target.value })
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-          "input",
-          {
-            className: "skyterm-input-narrow",
-            type: "number",
-            min: 1,
-            max: 65535,
-            value: s.port,
-            "aria-label": "\u7AEF\u53E3",
-            onChange: (e) => updateServer(s.id, { port: Number(e.target.value) || 23 })
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
-          "select",
-          {
-            className: "skyterm-select",
-            value: s.protocol,
-            "aria-label": "\u534F\u8BAE",
-            onChange: (e) => updateServer(s.id, { protocol: e.target.value }),
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "tcp", children: "TCP \u76F4\u8FDE" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "tls", children: "TLS \u52A0\u5BC6" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "gateway", children: "WS \u7F51\u5173" })
-            ]
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm skyterm-btn-danger", onClick: () => removeServer(s.id), children: "\u5220\u9664" })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-name", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-field-label", children: "\u540D\u79F0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              value: s.name,
+              placeholder: "\u5982 \u79BB\u6E2F\u4E3B\u673A",
+              onChange: (e) => updateServer(s.id, { name: e.target.value })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-host", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-field-label", children: "\u4E3B\u673A\u5730\u5740" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              value: s.host,
+              placeholder: "\u5982 10.0.0.8",
+              spellCheck: false,
+              onChange: (e) => updateServer(s.id, { host: e.target.value })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-port", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-field-label", children: "\u7AEF\u53E3" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 1,
+              max: 65535,
+              value: s.port,
+              onChange: (e) => updateServer(s.id, { port: Number(e.target.value) || 23 })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-proto", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-field-label", children: "\u534F\u8BAE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+            "select",
+            {
+              className: "skyterm-select",
+              value: s.protocol,
+              onChange: (e) => updateServer(s.id, { protocol: e.target.value }),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "tcp", children: "TCP \u76F4\u8FDE" }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "tls", children: "TLS \u52A0\u5BC6" }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "gateway", children: "WS \u7F51\u5173" })
+              ]
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm skyterm-btn-danger skyterm-server-delete", onClick: () => removeServer(s.id), children: "\u5220\u9664" })
       ] }, s.id))
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "skyterm-card", children: [
@@ -9454,11 +9883,12 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime8 = require("react/jsx-runtime");
-var APP_VERSION = "0.3.0";
+var APP_VERSION = "0.4.0";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
-var SKINS2 = ["follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
+var SKINS2 = ["claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
 var SKIN_LABELS2 = {
+  "claude-dark": "Claude \u9ED1\uFF08\u7EC8\u7AEF\u58A8\u9ED1\uFF09",
   "follow-dsh": "\u8DDF\u968F DSH",
   "follow-system": "\u8DDF\u968F\u7CFB\u7EDF",
   "classic-green": "\u7ECF\u5178\u7EFF",
@@ -9529,7 +9959,7 @@ function statusLabel(status) {
 function SkyTermPanel({ client, t, useTheme, onExit }) {
   const [cfg, setCfg] = (0, import_react6.useState)(DEFAULT_CONFIG);
   const [state, setState] = (0, import_react6.useState)(client.getState());
-  const [skin, setSkin] = (0, import_react6.useState)("follow-dsh");
+  const [skin, setSkin] = (0, import_react6.useState)("claude-dark");
   const [layout, setLayout] = (0, import_react6.useState)("tabs");
   const [view, setView] = (0, import_react6.useState)(loadView);
   const [infoTab, setInfoTab] = (0, import_react6.useState)("\u822A\u7A7A\u516C\u53F8");
@@ -9545,6 +9975,7 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
   const [batchRunning, setBatchRunning] = (0, import_react6.useState)(false);
   const [hostAudit, setHostAudit] = (0, import_react6.useState)([]);
   const [exitConfirm, setExitConfirm] = (0, import_react6.useState)(false);
+  const [historyOpen, setHistoryOpen] = (0, import_react6.useState)(false);
   const autoStarted = (0, import_react6.useRef)(false);
   const cmdRef = (0, import_react6.useRef)(null);
   const termApis = (0, import_react6.useRef)(/* @__PURE__ */ new Map());
@@ -9589,6 +10020,15 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [placeMode, client]);
+  (0, import_react6.useEffect)(() => {
+    if (!historyOpen) return;
+    const onDown = (event) => {
+      const target = event.target;
+      if (!target?.closest(".skyterm-history, .skyterm-history-btn")) setHistoryOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [historyOpen]);
   const log = (0, import_react6.useCallback)((text, level = "info") => {
     client.log(text, level);
   }, [client]);
@@ -10046,6 +10486,10 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
               rows: cfg.rows,
               sessionId: s.id,
               clearKey: isActive ? clearKey : void 0,
+              interactive: isActive && s.status === "connected",
+              onSubmit: (line) => {
+                void client.send(s.id, line);
+              },
               onCursor: isActive ? (row, col) => setCursor({ row, col }) : void 0,
               onApi: (api) => {
                 if (api) termApis.current.set(s.id, api);
@@ -10059,7 +10503,7 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
       s.id
     );
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-panel", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-panel", "data-skin": skin, children: [
     /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-titlebar", children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-brand", children: [
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-brand-mark", "aria-hidden": "true", children: ">_" }),
@@ -10191,7 +10635,7 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
       {
         ref: cmdRef,
         onSubmit: sendLine,
-        placeholder: connected ? "\u8F93\u5165 ETERM \u6307\u4EE4\uFF0C\u5982 AV:PEKSHA/27DEC" : "\u672A\u8FDE\u63A5 \u2014 \u8BF7\u901A\u8FC7\u300C\u7F51\u7EDC \u2192 \u8FDE\u63A5\u901A\u4FE1\u670D\u52A1\u5668\u300D\u6216\u5DE5\u5177\u680F\u8FDE\u63A5",
+        placeholder: connected ? "\u4E5F\u53EF\u5728\u8FD9\u91CC\u8F93\u5165 ETERM \u6307\u4EE4\u5E76\u56DE\u8F66\uFF08\u4E0A\u65B9\u7EC8\u7AEF\u53EF\u76F4\u63A5\u952E\u5165\uFF0CTab \u8865\u5168 \xB7 \u2191\u2193 \u5386\u53F2\uFF09" : "\u672A\u8FDE\u63A5 \u2014 \u8BF7\u901A\u8FC7\u300C\u7F51\u7EDC \u2192 \u8FDE\u63A5\u901A\u4FE1\u670D\u52A1\u5668\u300D\u6216\u5DE5\u5177\u680F\u8FDE\u63A5",
         disabled: !connected,
         onOverwriteChange: setOverwrite,
         tabStops
@@ -10212,7 +10656,36 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
         command
       )),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-spacer" }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "skyterm-chip skyterm-chip-ghost", title: "\u6E05\u5C4F", onClick: () => setClearKey((k) => k + 1), children: "\u6E05\u5C4F" })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        "button",
+        {
+          type: "button",
+          className: "skyterm-chip skyterm-history-btn",
+          title: "\u5386\u53F2\u6307\u4EE4\uFF1A\u70B9\u51FB\u56DE\u586B\u5230\u7EC8\u7AEF\u8F93\u5165\u884C\uFF08\u7EC8\u7AEF\u5185 \u2191\u2193 \u4E5F\u53EF\u7FFB\u9605\uFF09",
+          onClick: () => setHistoryOpen((v) => !v),
+          children: "\u5386\u53F2 \u25BE"
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "skyterm-chip skyterm-chip-ghost", title: "\u6E05\u5C4F", onClick: () => setClearKey((k) => k + 1), children: "\u6E05\u5C4F" }),
+      historyOpen ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-history", role: "menu", "aria-label": "\u5386\u53F2\u6307\u4EE4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "skyterm-history-head", children: "\u5386\u53F2\u6307\u4EE4 \xB7 \u70B9\u51FB\u56DE\u586B\u5230\u7EC8\u7AEF\u8F93\u5165\u884C" }),
+        loadHistory().slice(0, 30).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "skyterm-history-empty", children: "\u6682\u65E0\u5386\u53F2\u3002\u5728\u7EC8\u7AEF\u8F93\u5165\u6307\u4EE4\u540E\u56DE\u8F66\u5373\u53EF\u8BB0\u5F55\u3002" }) : loadHistory().slice(0, 30).map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          "button",
+          {
+            type: "button",
+            role: "menuitem",
+            className: "skyterm-history-item",
+            onClick: () => {
+              const api = state.activeId ? termApis.current.get(state.activeId) : void 0;
+              if (api) api.setInputLine(item);
+              else cmdRef.current?.insert(item);
+              setHistoryOpen(false);
+            },
+            children: item
+          },
+          `${idx}-${item}`
+        ))
+      ] }) : null
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-statusbar", role: "status", children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "skyterm-status-seg", children: [

@@ -10,7 +10,7 @@ var DEFAULT_CONFIG = {
   defaultMode: "offline",
   cols: 80,
   rows: 24,
-  skin: "follow-dsh",
+  skin: "claude-dark",
   fontSize: 15,
   auditEnabled: true,
   policy: {
@@ -280,11 +280,10 @@ var OfflineAdapter = class {
     this.emit(`\x1B[1mSkyTerm Offline Simulator\x1B[0m  \x1B[2m${opts.cols}\xD7${opts.rows} \xB7 \u4E0D\u8FDE\u63A5\u771F\u5B9E\u4E3B\u673A\x1B[0m\r
 `);
     this.emit("\x1B[2m\u8F93\u5165 HELP:\u52A8\u8BCD \u67E5\u770B\u6307\u4EE4\u5E2E\u52A9\uFF1B\u793A\u4F8B\uFF1AAV:PEKSHA/27DEC \u67E5\u822A\u73ED\uFF0CRT:H3K2LM \u53D6 PNR\uFF0CSY:CA123/27DEC \u770B\u822A\u73ED\u72B6\u6001\x1B[0m\r\n\r\n");
+    this.emit("\x1B[1m\u276F\x1B[0m ");
   }
   send(data) {
     const cmd = parseCommand(data);
-    this.emit(`\x1B[1m\u276F\x1B[0m ${data}\r
-`);
     const scenario = resolveScenario(cmd, this.scenarios);
     const reply = scenario ? scenario.reply(cmd) : "";
     if (reply) this.emit(reply + "\r\n");

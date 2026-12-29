@@ -14,9 +14,10 @@ export interface SkyTermSettingsProps {
   readonly t: (key: string) => string
 }
 
-const SKINS: readonly SkinMode[] = ['follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
+const SKINS: readonly SkinMode[] = ['claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
 const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
-  'follow-dsh': '跟随 DSH（推荐）',
+  'claude-dark': 'Claude 黑（终端墨黑 · 推荐）',
+  'follow-dsh': '跟随 DSH',
   'follow-system': '跟随系统',
   'classic-green': '经典绿 — ETERM 黑屏',
   amber: '琥珀 — ETERM 黑屏',
@@ -34,7 +35,7 @@ const DEFAULT_POLICY: ConnectionPolicy = {
 export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement {
   const [servers, setServers] = useState<readonly ServerProfile[]>([])
   const [defaultMode, setDefaultMode] = useState<'offline' | 'online'>('offline')
-  const [skin, setSkin] = useState<SkinMode>('follow-dsh')
+  const [skin, setSkin] = useState<SkinMode>('claude-dark')
   const [cols, setCols] = useState(80)
   const [rows, setRows] = useState(24)
   const [fontSize, setFontSize] = useState(15)
@@ -102,41 +103,49 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
         ) : (
           servers.map((s) => (
             <div key={s.id} className="skyterm-serverrow">
-              <input
-                className="skyterm-input"
-                value={s.name}
-                placeholder="名称"
-                aria-label="服务器名称"
-                onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { name: e.target.value })}
-              />
-              <input
-                className="skyterm-input"
-                value={s.host}
-                placeholder="主机地址，如 10.0.0.8"
-                aria-label="主机地址"
-                spellCheck={false}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { host: e.target.value })}
-              />
-              <input
-                className="skyterm-input-narrow"
-                type="number"
-                min={1}
-                max={65535}
-                value={s.port}
-                aria-label="端口"
-                onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { port: Number(e.target.value) || 23 })}
-              />
-              <select
-                className="skyterm-select"
-                value={s.protocol}
-                aria-label="协议"
-                onChange={(e: ChangeEvent<HTMLSelectElement>) => updateServer(s.id, { protocol: e.target.value as ServerProfile['protocol'] })}
-              >
-                <option value="tcp">TCP 直连</option>
-                <option value="tls">TLS 加密</option>
-                <option value="gateway">WS 网关</option>
-              </select>
-              <button type="button" className="skyterm-btn skyterm-btn-sm skyterm-btn-danger" onClick={() => removeServer(s.id)}>删除</button>
+              <label className="skyterm-serverfield skyterm-serverfield-name">
+                <span className="skyterm-field-label">名称</span>
+                <input
+                  className="skyterm-input"
+                  value={s.name}
+                  placeholder="如 离港主机"
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { name: e.target.value })}
+                />
+              </label>
+              <label className="skyterm-serverfield skyterm-serverfield-host">
+                <span className="skyterm-field-label">主机地址</span>
+                <input
+                  className="skyterm-input"
+                  value={s.host}
+                  placeholder="如 10.0.0.8"
+                  spellCheck={false}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { host: e.target.value })}
+                />
+              </label>
+              <label className="skyterm-serverfield skyterm-serverfield-port">
+                <span className="skyterm-field-label">端口</span>
+                <input
+                  className="skyterm-input"
+                  type="number"
+                  min={1}
+                  max={65535}
+                  value={s.port}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => updateServer(s.id, { port: Number(e.target.value) || 23 })}
+                />
+              </label>
+              <label className="skyterm-serverfield skyterm-serverfield-proto">
+                <span className="skyterm-field-label">协议</span>
+                <select
+                  className="skyterm-select"
+                  value={s.protocol}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => updateServer(s.id, { protocol: e.target.value as ServerProfile['protocol'] })}
+                >
+                  <option value="tcp">TCP 直连</option>
+                  <option value="tls">TLS 加密</option>
+                  <option value="gateway">WS 网关</option>
+                </select>
+              </label>
+              <button type="button" className="skyterm-btn skyterm-btn-sm skyterm-btn-danger skyterm-server-delete" onClick={() => removeServer(s.id)}>删除</button>
             </div>
           ))
         )}

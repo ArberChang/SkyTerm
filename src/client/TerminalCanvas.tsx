@@ -1,10 +1,12 @@
 /**
- * 终端画布：xterm.js 渲染，消费宿主 SSE 回推的 output 流。
+ * 终端画布：xterm.js 渲染 + 内联命令行编辑（像真实终端一样直接在黑屏里输入）。
  *
- * - 输出按增量写入；会话切换 / 清屏时重置；
- * - 主题、字号即时生效；ResizeObserver + rAF 节流 fit；
- * - 向父组件报告光标行列（状态栏 行/列）、暴露选区 API（编辑复制）、
- *   支持"放置 SOE / TAB STOP"时的网格点击坐标上报。
+ * - 内联编辑：可打印字符 / Backspace / Delete / ←→ / Home End / Ctrl+C / Ctrl+L /
+ *   Ctrl+U / Tab 补全；↑↓ 翻阅历史（与底部 composer 共享 localStorage 历史）。
+ * - Enter 提交：本地换行后由宿主流回显/回复（离线模拟器回复末尾带 `❯ ` 提示符）。
+ * - 对外 API：选区读取 / 清选区 / 聚焦 / setInputLine（历史菜单回填）。
+ * - 光标行列上报（状态栏 行/列）、网格点击上报（放置 SOE / TAB STOP）。
+ * - 主题、字号即时生效；ResizeObserver + rAF 节流 fit。
  */
 
 import { useEffect, useRef, type ReactElement } from 'react'
@@ -12,14 +14,19 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import type { SkyTermTheme } from '../types.ts'
 import { toXtermTheme } from './theme.ts'
+import { completeVerb } from '../eterm/commands.ts'
+import { loadHistory, pushHistory } from './history.ts'
 
 const DEFAULT_MONO = '"JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace'
 const WELCOME = '\x1b[2mSkyTerm · ETERM 黑屏仿真终端 — 离线练习默认就绪；在线业务请在顶部选择服务器并连接。\x1b[0m\r\n\r\n'
+const PROMPT = '\x1b[1m❯\x1b[0m '
+const PROMPT_WIDTH = 2
 
 export interface TerminalApi {
   getSelection(): string
   clearSelection(): void
   focus(): void
+  setInputLine(text: string): void
 }
 
 interface TerminalCanvasProps {
@@ -30,13 +37,29 @@ interface TerminalCanvasProps {
   readonly rows: number
   readonly sessionId?: string
   readonly clearKey?: number
+  readonly interactive?: boolean
+  readonly onSubmit?: (line: string) => void
   readonly onCursor?: (row: number, col: number) => void
   readonly onApi?: (api: TerminalApi | null) => void
   readonly onGridClick?: (row: number, col: number) => void
 }
 
+/** 中日韩全角字符宽度按 2 列计算，用于行内编辑光标定位。 */
+function isWide(ch: string): boolean {
+  const cp = ch.codePointAt(0) ?? 0
+  return (cp >= 0x1100 && cp <= 0x115f) || (cp >= 0x2e80 && cp <= 0xa4cf) || (cp >= 0xac00 && cp <= 0xd7a3)
+    || (cp >= 0xf900 && cp <= 0xfaff) || (cp >= 0xfe30 && cp <= 0xfe4f) || (cp >= 0xff00 && cp <= 0xff60)
+    || (cp >= 0xffe0 && cp <= 0xffe6) || (cp >= 0x20000 && cp <= 0x3fffd)
+}
+
+function displayWidth(text: string): number {
+  let width = 0
+  for (const ch of text) width += isWide(ch) ? 2 : 1
+  return width
+}
+
 export function TerminalCanvas({
-  output, theme, fontSize, cols, rows, sessionId, clearKey, onCursor, onApi, onGridClick,
+  output, theme, fontSize, cols, rows, sessionId, clearKey, interactive = false, onSubmit, onCursor, onApi, onGridClick,
 }: TerminalCanvasProps): ReactElement {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
@@ -45,12 +68,23 @@ export function TerminalCanvas({
   const clearRef = useRef(clearKey ?? 0)
   const outputRef = useRef(output)
   outputRef.current = output
+
   const onCursorRef = useRef(onCursor)
   onCursorRef.current = onCursor
   const onApiRef = useRef(onApi)
   onApiRef.current = onApi
   const onGridClickRef = useRef(onGridClick)
   onGridClickRef.current = onGridClick
+  const onSubmitRef = useRef(onSubmit)
+  onSubmitRef.current = onSubmit
+  const interactiveRef = useRef(interactive)
+  interactiveRef.current = interactive
+
+  // 内联命令行状态。
+  const lineRef = useRef('')
+  const caretRef = useRef(0)
+  const histIdxRef = useRef(-1)
+  const draftRef = useRef('')
 
   // 初始化终端（只跑一次）。
   useEffect(() => {
@@ -80,10 +114,190 @@ export function TerminalCanvas({
     }
     const cursorDisposable = term.onCursorMove(reportCursor)
 
+    // —— 内联编辑：所有输入都写到当前提示符行 ——
+    const redrawLine = (): void => {
+      term.write('\r\x1b[2K')
+      term.write(PROMPT + lineRef.current)
+      const back = displayWidth(lineRef.current.slice(caretRef.current))
+      if (back > 0) term.write(`\x1b[${back}D`)
+      reportCursor()
+    }
+
+    const submitLine = (): void => {
+      const value = lineRef.current.trim()
+      if (value.length === 0) { redrawLine(); return }
+      term.write('\r\n')
+      lineRef.current = ''
+      caretRef.current = 0
+      histIdxRef.current = -1
+      draftRef.current = ''
+      pushHistory(value)
+      onSubmitRef.current?.(value)
+    }
+
+    const historyPrev = (): void => {
+      const history = loadHistory()
+      if (history.length === 0) return
+      if (histIdxRef.current === -1) {
+        draftRef.current = lineRef.current
+        histIdxRef.current = history.length - 1
+      } else {
+        histIdxRef.current = Math.max(0, histIdxRef.current - 1)
+      }
+      lineRef.current = history[histIdxRef.current] ?? ''
+      caretRef.current = lineRef.current.length
+      redrawLine()
+    }
+
+    const historyNext = (): void => {
+      if (histIdxRef.current === -1) return
+      const history = loadHistory()
+      if (histIdxRef.current >= history.length - 1) {
+        histIdxRef.current = -1
+        lineRef.current = draftRef.current
+      } else {
+        histIdxRef.current += 1
+        lineRef.current = history[histIdxRef.current] ?? ''
+        caretRef.current = lineRef.current.length
+      }
+      redrawLine()
+    }
+
+    const eraseBack = (): void => {
+      const caret = caretRef.current
+      if (caret <= 0) return
+      let start = caret - 1
+      const code = lineRef.current.charCodeAt(start)
+      if (code >= 0xdc00 && code <= 0xdfff && start > 0) start -= 1
+      lineRef.current = lineRef.current.slice(0, start) + lineRef.current.slice(caret)
+      caretRef.current = start
+      histIdxRef.current = -1
+      redrawLine()
+    }
+
+    const deleteForward = (): void => {
+      const caret = caretRef.current
+      const line = lineRef.current
+      if (caret >= line.length) return
+      let end = caret + 1
+      const code = line.charCodeAt(caret)
+      if (code >= 0xd800 && code <= 0xdbff && end < line.length) end += 1
+      lineRef.current = line.slice(0, caret) + line.slice(end)
+      histIdxRef.current = -1
+      redrawLine()
+    }
+
+    const moveLeft = (): void => {
+      if (caretRef.current <= 0) return
+      let next = caretRef.current - 1
+      const code = lineRef.current.charCodeAt(next)
+      if (code >= 0xdc00 && code <= 0xdfff && next > 0) next -= 1
+      caretRef.current = next
+      redrawLine()
+    }
+
+    const moveRight = (): void => {
+      const line = lineRef.current
+      if (caretRef.current >= line.length) return
+      let next = caretRef.current + 1
+      const code = line.charCodeAt(caretRef.current)
+      if (code >= 0xd800 && code <= 0xdbff && next < line.length) next += 1
+      caretRef.current = next
+      redrawLine()
+    }
+
+    const completeInline = (): void => {
+      const raw = lineRef.current
+      if (!/^[$@A-Za-z]+$/.test(raw)) return
+      const candidates = completeVerb(raw, 8)
+      if (candidates.length === 0) return
+      let common = candidates[0]!.verb
+      for (const c of candidates.slice(1)) {
+        while (!c.verb.startsWith(common)) common = common.slice(0, -1)
+      }
+      let filled: string
+      if (candidates.length === 1) {
+        const verb = candidates[0]!.verb
+        filled = verb === '@' || verb.startsWith('$$') ? verb : `${verb}:`
+      } else if (common.length > raw.length) {
+        filled = common
+      } else {
+        const verb = candidates[0]!.verb
+        filled = verb === '@' || verb.startsWith('$$') ? verb : `${verb}:`
+      }
+      lineRef.current = filled
+      caretRef.current = filled.length
+      redrawLine()
+    }
+
+    const sequences: readonly [string, () => void][] = [
+      ['\x1b[A', historyPrev], ['\x1bOA', historyPrev],
+      ['\x1b[B', historyNext], ['\x1bOB', historyNext],
+      ['\x1b[C', moveRight], ['\x1bOC', moveRight],
+      ['\x1b[D', moveLeft], ['\x1bOD', moveLeft],
+      ['\x1b[3~', deleteForward],
+      ['\x1b[H', (): void => { caretRef.current = 0; redrawLine() }],
+      ['\x1bOH', (): void => { caretRef.current = 0; redrawLine() }],
+      ['\x1b[1~', (): void => { caretRef.current = 0; redrawLine() }],
+      ['\x1b[F', (): void => { caretRef.current = lineRef.current.length; redrawLine() }],
+      ['\x1bOF', (): void => { caretRef.current = lineRef.current.length; redrawLine() }],
+      ['\x1b[4~', (): void => { caretRef.current = lineRef.current.length; redrawLine() }],
+    ]
+
+    const dataDisposable = term.onData((chunk: string) => {
+      if (!interactiveRef.current) return
+      let i = 0
+      while (i < chunk.length) {
+        const rest = chunk.slice(i)
+        const matched = sequences.find(([seq]) => rest.startsWith(seq))
+        if (matched) {
+          i += matched[0].length
+          matched[1]()
+          continue
+        }
+        if (rest.startsWith('\x1b')) {
+          const escape = /^\x1b(?:\[[0-9;?]*[A-Za-z~]|O[A-Za-z]|.)/.exec(rest)
+          i += escape ? escape[0].length : 1
+          continue
+        }
+        const cp = chunk.codePointAt(i) ?? 0
+        const ch = String.fromCodePoint(cp)
+        i += ch.length
+        if (ch === '\r' || ch === '\n') { submitLine(); continue }
+        if (ch === '\x7f' || ch === '\b') { eraseBack(); continue }
+        if (ch === '\t') { completeInline(); continue }
+        if (ch === '\x03') {
+          lineRef.current = ''
+          caretRef.current = 0
+          histIdxRef.current = -1
+          term.write('^C\r\n')
+          redrawLine()
+          continue
+        }
+        if (ch === '\x0c') { term.clear(); redrawLine(); continue }
+        if (ch === '\x15') { lineRef.current = ''; caretRef.current = 0; redrawLine(); continue }
+        if (ch === '\x01') { caretRef.current = 0; redrawLine(); continue }
+        if (ch === '\x05') { caretRef.current = lineRef.current.length; redrawLine(); continue }
+        if (ch >= ' ' && ch !== '\x7f') {
+          lineRef.current = lineRef.current.slice(0, caretRef.current) + ch + lineRef.current.slice(caretRef.current)
+          caretRef.current += ch.length
+          histIdxRef.current = -1
+          redrawLine()
+        }
+      }
+    })
+
     const api: TerminalApi = {
       getSelection: () => term.getSelection(),
       clearSelection: () => term.clearSelection(),
-      focus: () => container.focus(),
+      focus: () => term.focus(),
+      setInputLine: (text: string) => {
+        lineRef.current = text
+        caretRef.current = text.length
+        histIdxRef.current = -1
+        redrawLine()
+        term.focus()
+      },
     }
     onApiRef.current?.(api)
 
@@ -119,16 +333,30 @@ export function TerminalCanvas({
       observer?.disconnect()
       window.removeEventListener('resize', scheduleFit)
       container.removeEventListener('click', onClick)
+      dataDisposable.dispose()
       cursorDisposable.dispose()
       onApiRef.current?.(null)
       term.dispose()
       termRef.current = null
     }
-    // 初始尺寸/主题只取首帧；后续变更走下方 effect。
+    // 初始化只跑一次；尺寸/主题/交互状态变更走下方 effect。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 输出增量写入；会话切换或输出回退时重置屏幕。
+  // 交互开关：只有当前活动且已连接的终端接收键盘输入。
+  useEffect(() => {
+    interactiveRef.current = interactive
+    const term = termRef.current
+    if (!term) return
+    term.options.disableStdin = !interactive
+    if (interactive) {
+      const raf = requestAnimationFrame(() => { try { term.focus() } catch { /* ignore */ } })
+      return () => cancelAnimationFrame(raf)
+    }
+    return undefined
+  }, [interactive])
+
+  // 输出增量写入；会话切换或输出回退时重置屏幕与内联输入。
   useEffect(() => {
     const term = termRef.current
     if (!term) return
@@ -136,10 +364,16 @@ export function TerminalCanvas({
       sessionRef.current = sessionId
       term.reset()
       writtenRef.current = 0
+      lineRef.current = ''
+      caretRef.current = 0
+      histIdxRef.current = -1
+      draftRef.current = ''
     }
     if (output.length < writtenRef.current) {
       term.reset()
       writtenRef.current = 0
+      lineRef.current = ''
+      caretRef.current = 0
     }
     if (output.length > writtenRef.current) {
       term.write(output.slice(writtenRef.current))
@@ -147,14 +381,17 @@ export function TerminalCanvas({
     }
   }, [output, sessionId])
 
-  // 清屏。
+  // 清屏：重置并在末尾补提示符，保证仍可继续输入。
   useEffect(() => {
     if (clearKey === undefined || clearKey === clearRef.current) return
     clearRef.current = clearKey
     const term = termRef.current
     if (!term) return
     term.clear()
-    term.write(WELCOME)
+    lineRef.current = ''
+    caretRef.current = 0
+    histIdxRef.current = -1
+    term.write(WELCOME + PROMPT)
     writtenRef.current = outputRef.current.length
   }, [clearKey])
 

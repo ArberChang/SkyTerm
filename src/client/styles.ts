@@ -38,6 +38,70 @@ export const SKYTERM_CSS = `
   border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
+/* ============ Claude 黑皮肤（暖黑 + 橙色强调，覆盖 DSH token） ============ */
+.skyterm-panel[data-skin='claude-dark'] {
+  --dsw-alias-bg-base: #1f1e1b;
+  --dsw-alias-bg-layer-1: #24231f;
+  --dsw-alias-bg-layer-2: #2b2925;
+  --dsw-alias-bg-layer-3: #33312c;
+  --dsw-alias-bg-module-platform: #2a2824;
+  --dsw-alias-label-primary: #ece8df;
+  --dsw-alias-label-secondary: #b9b3a7;
+  --dsw-alias-label-tertiary: #8b8578;
+  --dsw-alias-label-primary-inverted: #1f1e1b;
+  --dsw-alias-label-on-color: #ffffff;
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.05);
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.10);
+  --dsw-alias-border-l3: rgba(255, 255, 255, 0.17);
+  --dsw-alias-border-selected: #d97757;
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.07);
+  --dsw-alias-button-primary-fill: #d97757;
+  --dsw-alias-button-primary-hover: #e58965;
+  --dsw-alias-button-tool-bar-fill: rgba(255, 255, 255, 0.05);
+  --dsw-alias-button-tool-bar-hover: rgba(255, 255, 255, 0.10);
+  --dsw-alias-state-business-primary: #e08b5f;
+  --dsw-alias-state-success-primary: #8fbf8a;
+  --dsw-alias-state-error-primary: #e58a7d;
+  --dsw-alias-state-warn-primary: #e0b15a;
+  --dsw-alias-state-idle-primary: #6c675e;
+  --dsw-alias-markdown-code-block: #181715;
+  --dsw-alias-settings-card-fill: #24231f;
+  --dsw-alias-settings-card-stroke: rgba(255, 255, 255, 0.09);
+  --dsw-alias-bg-mask-1: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+  background: #1f1e1b;
+  color: #ece8df;
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-titlebar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-menubar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-toolbar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-pluginbar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-tabs,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-workspace-row,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-workspace,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-quick,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-composer,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-statusbar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-messagebar,
+.skyterm-panel[data-skin='claude-dark'] .skyterm-infobar {
+  background: #1f1e1b;
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-inputrow {
+  background: #141312;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-inputrow:focus-within {
+  border-color: #d97757;
+  box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.22);
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-tab[data-active='true'] {
+  background: #24231f;
+  border-color: rgba(255, 255, 255, 0.10);
+  border-top-color: #d97757;
+}
+.skyterm-panel[data-skin='claude-dark'] .skyterm-pane-head { background: #24231f; }
+.skyterm-panel[data-skin='claude-dark'] .skyterm-suggest { background: #24231f; }
+
 .skyterm-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
 
 .skyterm-brand-mark {
@@ -518,6 +582,7 @@ export const SKYTERM_CSS = `
 
 /* quick chips */
 .skyterm-quick {
+  position: relative;
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   padding: 2px 12px 6px;
   background: var(--dsw-alias-bg-base);
@@ -537,6 +602,51 @@ export const SKYTERM_CSS = `
 .skyterm-chip:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l3); }
 .skyterm-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .skyterm-chip-ghost { border-color: transparent; }
+
+/* 历史指令弹层（快速回填终端输入行） */
+.skyterm-history {
+  position: absolute;
+  right: 12px;
+  bottom: calc(100% + 4px);
+  z-index: 60;
+  width: min(480px, calc(100% - 24px));
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+.skyterm-history-head {
+  padding: 6px 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.skyterm-history-empty { padding: 12px 8px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-history-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 12px;
+  line-height: 18px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skyterm-history-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
 
 /* ============ 状态栏 ============ */
 .skyterm-statusbar {
@@ -650,7 +760,8 @@ export const SKYTERM_CSS = `
 .skyterm-settings {
   display: flex; flex-direction: column; gap: 16px;
   padding: 20px 24px 32px;
-  width: 100%; max-width: 920px; margin: 0 auto;
+  width: 100%; max-width: 920px; min-width: 0; margin: 0 auto;
+  overflow-x: clip;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
@@ -663,19 +774,32 @@ export const SKYTERM_CSS = `
   border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2));
   border-radius: var(--dsw-radius-md, 12px);
   padding: 18px 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 .skyterm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .skyterm-card-title { margin: 0; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .skyterm-card-desc { margin: 3px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .skyterm-serverrow {
-  display: grid;
-  grid-template-columns: minmax(110px, 1.1fr) minmax(150px, 1.6fr) 92px 120px auto;
-  gap: 8px; align-items: center;
-  padding: 8px; margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 10px 12px;
+  margin-bottom: 8px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
   background: var(--dsw-alias-bg-base);
 }
+.skyterm-serverfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.skyterm-serverfield .skyterm-input,
+.skyterm-serverfield .skyterm-select { width: 100%; min-width: 0; flex: none; }
+.skyterm-serverfield-name { flex: 1 1 150px; }
+.skyterm-serverfield-host { flex: 2 1 190px; }
+.skyterm-serverfield-port { flex: 0 1 92px; width: 92px; }
+.skyterm-serverfield-proto { flex: 0 1 124px; width: 124px; }
+.skyterm-server-delete { flex: none; height: 32px; }
 .skyterm-empty {
   border: 1px dashed var(--dsw-alias-border-l3);
   border-radius: 10px;
@@ -872,7 +996,6 @@ export const SKYTERM_CSS = `
 .skyterm-settings-dialog .skyterm-settings { padding: 16px 20px 22px; max-width: none; background: transparent; }
 
 @media (max-width: 720px) {
-  .skyterm-serverrow { grid-template-columns: 1fr 1fr; }
   .skyterm-titletext { display: none; }
   .skyterm-settings { padding: 16px; }
   .skyterm-infobar { width: 220px; min-width: 200px; }

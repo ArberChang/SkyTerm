@@ -13,6 +13,10 @@ const ANSI_DARK: readonly string[] = ['#484f58', '#ff7b72', '#3fb950', '#d29922'
 const ANSI_LIGHT: readonly string[] = ['#1f2328', '#cf222e', '#1a7f37', '#9a6700', '#0969da', '#8250df', '#1b7c83', '#6e7781']
 
 export const BUILTIN_THEMES: Readonly<Record<SkinMode, SkyTermTheme>> = {
+  'claude-dark': {
+    id: 'claude-dark', name: 'Claude 黑', background: '#181715', foreground: '#ece8df', cursor: '#e08b5f', selection: '#3b352d',
+    ansi: ['#2a2822', '#e08a7a', '#8fbf8a', '#e0b15a', '#7fa6d9', '#c79ad6', '#7fc4c0', '#d8d3c8'],
+  },
   'follow-dsh': {
     id: 'follow-dsh', name: '跟随 DSH', background: '#f6f8fa', foreground: '#1f2328', cursor: '#4d6bfe', selection: '#4d6bfe',
     ansi: ANSI_LIGHT,

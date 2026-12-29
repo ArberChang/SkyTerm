@@ -24,6 +24,7 @@ import { Toolbar, type ToolbarAction } from './Toolbar.tsx'
 import { TerminalCanvas, type TerminalApi } from './TerminalCanvas.tsx'
 import { CommandBar, type CommandBarHandle } from './CommandBar.tsx'
 import { Icon } from './icons.tsx'
+import { loadHistory } from './history.ts'
 import {
   AboutDialog, BatchDialog, CalculatorDialog, CalendarDialog, ConnectionDialog, DEFAULT_SYSPARAMS, Dialog,
   HelpDialog, LogDialog, NotepadDialog, PluginDialog, PrintPreviewDialog,
@@ -33,12 +34,12 @@ import {
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
-const APP_VERSION = '0.3.0'
+const APP_VERSION = '0.4.0'
 const VIEW_KEY = 'skyterm.view.v1'
 const PARAMS_KEY = 'skyterm.params.v1'
-const SKINS: readonly SkinMode[] = ['follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
+const SKINS: readonly SkinMode[] = ['claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
 const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
-  'follow-dsh': '跟随 DSH', 'follow-system': '跟随系统', 'classic-green': '经典绿', amber: '琥珀',
+  'claude-dark': 'Claude 黑（终端墨黑）', 'follow-dsh': '跟随 DSH', 'follow-system': '跟随系统', 'classic-green': '经典绿', amber: '琥珀',
   paper: '白底', 'high-contrast': '高对比', midnight: '深蓝',
 }
 
@@ -119,7 +120,7 @@ export interface SkyTermPanelProps {
 export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps): ReactElement {
   const [cfg, setCfg] = useState<SkyTermConfigState>(DEFAULT_CONFIG)
   const [state, setState] = useState<SkyTermClientState>(client.getState())
-  const [skin, setSkin] = useState<SkinMode>('follow-dsh')
+  const [skin, setSkin] = useState<SkinMode>('claude-dark')
   const [layout, setLayout] = useState<Layout>('tabs')
   const [view, setView] = useState<ViewFlags>(loadView)
   const [infoTab, setInfoTab] = useState<InfoTab>('航空公司')
@@ -135,6 +136,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   const [batchRunning, setBatchRunning] = useState(false)
   const [hostAudit, setHostAudit] = useState<readonly LogTableEntry[]>([])
   const [exitConfirm, setExitConfirm] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const autoStarted = useRef(false)
   const cmdRef = useRef<CommandBarHandle>(null)
@@ -183,6 +185,17 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [placeMode, client])
+
+  // 点击历史弹层外部时关闭。
+  useEffect(() => {
+    if (!historyOpen) return
+    const onDown = (event: MouseEvent): void => {
+      const target = event.target as HTMLElement | null
+      if (!target?.closest('.skyterm-history, .skyterm-history-btn')) setHistoryOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [historyOpen])
 
   // —— 基础动作 ——
   const log = useCallback((text: string, level: 'info' | 'warn' | 'error' = 'info') => {
@@ -574,6 +587,8 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
             rows={cfg.rows}
             sessionId={s.id}
             clearKey={isActive ? clearKey : undefined}
+            interactive={isActive && s.status === 'connected'}
+            onSubmit={(line) => { void client.send(s.id, line) }}
             onCursor={isActive ? (row, col) => setCursor({ row, col }) : undefined}
             onApi={(api) => {
               if (api) termApis.current.set(s.id, api)
@@ -587,7 +602,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   }
 
   return (
-    <div className="skyterm-panel">
+    <div className="skyterm-panel" data-skin={skin}>
       {/* 标题栏 */}
       <div className="skyterm-titlebar">
         <div className="skyterm-brand">
@@ -724,7 +739,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
       <CommandBar
         ref={cmdRef}
         onSubmit={sendLine}
-        placeholder={connected ? '输入 ETERM 指令，如 AV:PEKSHA/27DEC' : '未连接 — 请通过「网络 → 连接通信服务器」或工具栏连接'}
+        placeholder={connected ? '也可在这里输入 ETERM 指令并回车（上方终端可直接键入，Tab 补全 · ↑↓ 历史）' : '未连接 — 请通过「网络 → 连接通信服务器」或工具栏连接'}
         disabled={!connected}
         onOverwriteChange={setOverwrite}
         tabStops={tabStops}
@@ -747,7 +762,34 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
           >{command}</button>
         ))}
         <span className="skyterm-spacer" />
+        <button
+          type="button"
+          className="skyterm-chip skyterm-history-btn"
+          title="历史指令：点击回填到终端输入行（终端内 ↑↓ 也可翻阅）"
+          onClick={() => setHistoryOpen((v) => !v)}
+        >历史 ▾</button>
         <button type="button" className="skyterm-chip skyterm-chip-ghost" title="清屏" onClick={() => setClearKey((k) => k + 1)}>清屏</button>
+        {historyOpen ? (
+          <div className="skyterm-history" role="menu" aria-label="历史指令">
+            <div className="skyterm-history-head">历史指令 · 点击回填到终端输入行</div>
+            {loadHistory().slice(0, 30).length === 0 ? (
+              <div className="skyterm-history-empty">暂无历史。在终端输入指令后回车即可记录。</div>
+            ) : loadHistory().slice(0, 30).map((item, idx) => (
+              <button
+                key={`${idx}-${item}`}
+                type="button"
+                role="menuitem"
+                className="skyterm-history-item"
+                onClick={() => {
+                  const api = state.activeId ? termApis.current.get(state.activeId) : undefined
+                  if (api) api.setInputLine(item)
+                  else cmdRef.current?.insert(item)
+                  setHistoryOpen(false)
+                }}
+              >{item}</button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* 状态栏（仿 eTerm 状态栏分段） */}

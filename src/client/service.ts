@@ -49,7 +49,7 @@ export interface SkyTermConfigState {
 }
 
 export const DEFAULT_CONFIG: SkyTermConfigState = {
-  servers: [], defaultMode: 'offline', cols: 80, rows: 24, skin: 'follow-dsh', fontSize: 15, auditEnabled: true,
+  servers: [], defaultMode: 'offline', cols: 80, rows: 24, skin: 'claude-dark', fontSize: 15, auditEnabled: true,
   policy: {
     heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
     keepAlive: true, keepAliveDelayMs: 30_000, reconnect: true, maxReconnect: 0,
