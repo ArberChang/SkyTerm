@@ -9292,6 +9292,28 @@ function Dialog({ title, onClose, children, footer, width, className }) {
     }
   );
 }
+var LOGIN_PARAM_STORAGE_KEY = "skyterm.params.settings.v1";
+var BUILTIN_LOGIN_SERVERS = ["pek3.eterm.com.cn", "pek8.eterm.com.cn", "pek1.eterm.com.cn", "10.6.168.100", "10.6.168.103", "10.6.168.104", "10.6.168.108", "10.6.168.118", "10.6.185.118"];
+function loadUserLoginPrefs() {
+  const fallback = { username: "", server: BUILTIN_LOGIN_SERVERS[0], port: 443, servers: BUILTIN_LOGIN_SERVERS, secureTransport: true, authMode: "\u5BC6\u7801\u8BA4\u8BC1" };
+  try {
+    const raw = localStorage.getItem(LOGIN_PARAM_STORAGE_KEY);
+    if (!raw) return fallback;
+    const user = JSON.parse(raw).user;
+    if (!user) return fallback;
+    const servers = Array.isArray(user.servers) && user.servers.length > 0 ? user.servers.filter((x) => typeof x === "string") : fallback.servers;
+    return {
+      username: typeof user.username === "string" ? user.username : "",
+      server: typeof user.server === "string" && user.server ? user.server : servers[0] ?? fallback.server,
+      port: typeof user.port === "number" && user.port > 0 ? user.port : 443,
+      servers,
+      secureTransport: user.secureTransport !== false,
+      authMode: typeof user.authMode === "string" ? user.authMode : "\u5BC6\u7801\u8BA4\u8BC1"
+    };
+  } catch {
+    return fallback;
+  }
+}
 var REMEMBERED_LOGIN_KEY = "skyterm.rememberedLogin.v1";
 function loadRememberedLogin() {
   try {
@@ -9317,20 +9339,23 @@ function saveRememberedLogin(value) {
 }
 function ConnectionDialog({ initialMode, servers, onClose, onConnect }) {
   const [remembered] = (0, import_react3.useState)(loadRememberedLogin);
+  const [prefs] = (0, import_react3.useState)(loadUserLoginPrefs);
   const [mode, setMode] = (0, import_react3.useState)(initialMode);
-  const [serverId, setServerId] = (0, import_react3.useState)(() => {
-    if (remembered.serverId && servers.some((s) => s.id === remembered.serverId)) return remembered.serverId;
-    return servers[0]?.id ?? "";
+  const serverOptions = prefs.servers.length > 0 ? prefs.servers : BUILTIN_LOGIN_SERVERS;
+  const [serverAddress, setServerAddress] = (0, import_react3.useState)(() => {
+    if (remembered.serverId && serverOptions.includes(remembered.serverId)) return remembered.serverId;
+    return serverOptions.includes(prefs.server) ? prefs.server : serverOptions[0];
   });
-  const [account, setAccount] = (0, import_react3.useState)(remembered.account);
+  const [account, setAccount] = (0, import_react3.useState)(prefs.username || remembered.account);
   const [password, setPassword] = (0, import_react3.useState)(remembered.password);
+  void servers;
   const [remember, setRemember] = (0, import_react3.useState)(remembered.remember);
   const [error, setError] = (0, import_react3.useState)(void 0);
   const [busy, setBusy] = (0, import_react3.useState)(false);
   const submit = async () => {
     if (mode === "online") {
-      if (!serverId) {
-        setError(servers.length === 0 ? "\u5C1A\u672A\u4FDD\u5B58\u670D\u52A1\u5668\u5730\u5740\u3002\u8BF7\u5148\u5728\u300C\u8BBE\u7F6E \u2192 SkyTerm \u2192 \u8FDC\u7A0B\u670D\u52A1\u5668\u300D\u4E2D\u6DFB\u52A0\uFF0C\u6216\u6253\u5F00\u53C2\u6570\u8BBE\u7F6E \u2192 \u7528\u6237\u8BBE\u5B9A\u3002" : "\u8BF7\u9009\u62E9\u670D\u52A1\u5668\u5730\u5740\u3002");
+      if (!serverAddress) {
+        setError("\u8BF7\u9009\u62E9\u670D\u52A1\u5668\u5730\u5740\u3002");
         return;
       }
       if (!account.trim()) {
@@ -9344,13 +9369,17 @@ function ConnectionDialog({ initialMode, servers, onClose, onConnect }) {
     }
     setError(void 0);
     setBusy(true);
-    const ok = await onConnect({ mode, serverId: mode === "online" ? serverId : void 0, account: mode === "online" ? account.trim() : void 0 });
+    const ok = await onConnect({
+      mode,
+      account: mode === "online" ? account.trim() : void 0,
+      loginServer: mode === "online" ? { host: serverAddress, port: prefs.port, secureTransport: prefs.secureTransport } : void 0
+    });
     setBusy(false);
     if (!ok) {
       setError("\u767B\u5F55\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u5E95\u90E8\u6D88\u606F\u680F\u4E0E Log \u7A97\u53E3\u3002");
       return;
     }
-    if (mode === "online") saveRememberedLogin({ account: account.trim(), password, remember, serverId });
+    if (mode === "online") saveRememberedLogin({ account: account.trim(), password, remember, serverId: serverAddress });
     onClose();
   };
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
@@ -9396,16 +9425,11 @@ function ConnectionDialog({ initialMode, servers, onClose, onConnect }) {
             mode === "online" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
               /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-login-row", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u670D\u52A1\u5668\u5730\u5740\uFF1A" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("select", { className: "skyterm-input", value: serverId, onChange: (e) => setServerId(e.target.value), "aria-label": "\u5DF2\u4FDD\u5B58\u7684\u670D\u52A1\u5668\u5730\u5740", children: [
-                  servers.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "", children: "\uFF08\u5C1A\u672A\u4FDD\u5B58\u670D\u52A1\u5668\u5730\u5740\uFF09" }) : null,
-                  servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("option", { value: s.id, children: [
-                    s.name,
-                    " \u2014 ",
-                    s.host,
-                    ":",
-                    s.port
-                  ] }, s.id))
-                ] })
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("select", { className: "skyterm-input", value: serverAddress, onChange: (e) => setServerAddress(e.target.value), "aria-label": "\u9ED8\u8BA4\u670D\u52A1\u5668\u5730\u5740\uFF08\u4E0D\u53EF\u81EA\u5B9A\u4E49\uFF09", children: serverOptions.map((address) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("option", { value: address, children: [
+                  address,
+                  ":",
+                  prefs.port
+                ] }, address)) })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "skyterm-login-row", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u7528\u6237\u540D\uFF1A" }),
@@ -9419,7 +9443,13 @@ function ConnectionDialog({ initialMode, servers, onClose, onConnect }) {
                 /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { type: "checkbox", checked: remember, onChange: (e) => setRemember(e.target.checked) }),
                 /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u8BB0\u4F4F\u5BC6\u7801" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "skyterm-card-desc", children: "\u670D\u52A1\u5668\u5730\u5740\u6765\u81EA\u8BBE\u7F6E\u4E2D\u4FDD\u5B58\u7684\u8FDC\u7A0B\u670D\u52A1\u5668\uFF1B\u8D26\u53F7\u4E0E\u5BC6\u7801\u5728\u52FE\u9009\u300C\u8BB0\u4F4F\u5BC6\u7801\u300D\u65F6\u4FDD\u5B58\u5230\u672C\u673A\u6D4F\u89C8\u5668\u3002" })
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "skyterm-card-desc", children: [
+                "\u670D\u52A1\u5668\u5730\u5740\u4E3A\u9ED8\u8BA4\u63D0\u4F9B\u5217\u8868\uFF08\u53EF\u5728\u300C\u53C2\u6570\u8BBE\u7F6E \u2192 \u7528\u6237\u8BBE\u5B9A\u300D\u4E2D\u9009\u62E9\u9ED8\u8BA4\u670D\u52A1\u5668\uFF09\uFF0C\u6B64\u5904\u4E0D\u53EF\u81EA\u5B9A\u4E49\uFF1B\u8BA4\u8BC1\u6A21\u5F0F\uFF1A",
+                prefs.authMode,
+                " \xB7 ",
+                prefs.secureTransport ? "\u5B89\u5168\u4F20\u8F93" : "\u666E\u901A\u4F20\u8F93",
+                "\u3002\u8D26\u53F7\u4E0E\u5BC6\u7801\u5728\u52FE\u9009\u300C\u8BB0\u4F4F\u5BC6\u7801\u300D\u65F6\u4FDD\u5B58\u5230\u672C\u673A\u6D4F\u89C8\u5668\u3002"
+              ] })
             ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "skyterm-login-offline", children: [
               /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "skyterm-login-offline-title", children: "\u79BB\u7EBF\u7EC3\u4E60" }),
               /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "skyterm-card-desc", children: "\u4F7F\u7528\u672C\u5730 ETERM \u79BB\u7EBF\u6A21\u62DF\u5668\uFF08\u8BA2\u5EA7 / \u79BB\u6E2F\u5185\u7F6E\u5267\u672C\uFF09\uFF0C\u4E0D\u8FDE\u63A5\u771F\u5B9E\u4E3B\u673A\uFF0C\u4E5F\u4E0D\u9700\u8981\u7F51\u7EDC\u3001\u8D26\u53F7\u6216\u5BC6\u7801\u3002\u70B9\u51FB\u300C\u786E\u5B9A\u300D\u5373\u53EF\u8FDB\u5165\u79BB\u7EBF\u9ED1\u5C4F\u7EC8\u7AEF\u3002" })
@@ -10022,7 +10052,7 @@ var DEFAULT_SETTINGS = {
     monitorPrinter: true,
     maxHistoryScreens: 20
   },
-  user: { username: "", authMode: "\u5BC6\u7801\u8BA4\u8BC1", secureTransport: true, remember: true, server: "119.254.234.92", port: 443, servers: ["119.254.234.92"] },
+  user: { username: "", authMode: "\u5BC6\u7801\u8BA4\u8BC1", secureTransport: true, remember: true, server: "pek3.eterm.com.cn", port: 443, servers: ["pek3.eterm.com.cn", "pek8.eterm.com.cn", "pek1.eterm.com.cn", "10.6.168.100", "10.6.168.103", "10.6.168.104", "10.6.168.108", "10.6.168.118", "10.6.185.118"] },
   proxy: { enabled: false, noAuth: true, username: "", remember: false, type: "Socks5", host: "", port: 1080 },
   mail: { useOutlook: true, noAuth: true, username: "", remember: false, smtpHost: "", smtpPort: 25 },
   db: { noAuth: true, username: "", remember: false, dsn: "", table: "", useBackend: false, host: "", database: "", user: "" },
@@ -10034,6 +10064,13 @@ var DEFAULT_SETTINGS = {
   airlines: DEFAULT_AIRLINES,
   appearance: { fontFamily: "", fontSize: 15, foreground: "#33ff33", background: "#000000" }
 };
+function loadProxyPassword() {
+  try {
+    return localStorage.getItem("skyterm.proxyPassword.v1") ?? "";
+  } catch {
+    return "";
+  }
+}
 function loadParamSettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -10041,7 +10078,11 @@ function loadParamSettings() {
     const parsed = JSON.parse(raw);
     return {
       general: { ...DEFAULT_SETTINGS.general, ...parsed.general ?? {} },
-      user: { ...DEFAULT_SETTINGS.user, ...parsed.user ?? {} },
+      user: (() => {
+        const merged = { ...DEFAULT_SETTINGS.user, ...parsed.user ?? {} };
+        if (merged.server === "119.254.234.92" || Array.isArray(merged.servers) && merged.servers.length === 1 && merged.servers[0] === "119.254.234.92") return DEFAULT_SETTINGS.user;
+        return merged;
+      })(),
       proxy: { ...DEFAULT_SETTINGS.proxy, ...parsed.proxy ?? {} },
       mail: { ...DEFAULT_SETTINGS.mail, ...parsed.mail ?? {} },
       db: { ...DEFAULT_SETTINGS.db, ...parsed.db ?? {} },
@@ -10113,7 +10154,7 @@ function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance }) {
   const [settings, setSettings] = (0, import_react4.useState)(loadParamSettings);
   const [page, setPage] = (0, import_react4.useState)(initialPage ?? "general");
   const [dirty, setDirty] = (0, import_react4.useState)(false);
-  const [passwords, setPasswords] = (0, import_react4.useState)({});
+  const [passwords, setPasswords] = (0, import_react4.useState)({ proxy: loadProxyPassword() });
   const setSlice = (key, value) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
@@ -10123,12 +10164,20 @@ function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance }) {
     setPasswords((prev) => ({ ...prev, [name]: value }));
     setDirty(true);
   };
+  const persistCredentials = () => {
+    try {
+      localStorage.setItem("skyterm.proxyPassword.v1", passwords.proxy ?? "");
+    } catch {
+    }
+  };
   const apply2 = () => {
+    persistCredentials();
     saveSettings(settings);
     setDirty(false);
     onLog?.("\u53C2\u6570\u8BBE\u7F6E\u5DF2\u5E94\u7528\u5230\u672C\u673A");
   };
   const confirm2 = () => {
+    persistCredentials();
     saveSettings(settings);
     setDirty(false);
     onClose();
@@ -10431,8 +10480,7 @@ function ProxyPage({ value, onChange, password, onPassword }) {
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u4EE3\u7406\u7C7B\u578B", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", disabled: !value.enabled, value: value.type, onChange: (e) => set({ type: e.target.value }), children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "Socks5" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "HTTP" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "Socks4" })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "HTTP" })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u670D\u52A1\u5668\u5730\u5740", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: !value.enabled, value: value.host, onChange: (e) => set({ host: e.target.value }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7AEF\u53E3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: value.port, min: 1, max: 65535, onChange: (n) => set({ port: n }), width: 96 }) })
@@ -13167,7 +13215,7 @@ function SelfHelpDialog({ onClose }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.7 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.8 \u7248\uFF09",
       onClose,
       width: 1060,
       className: "skyterm-selfhelp-modal",
@@ -13620,7 +13668,7 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.7";
+var APP_VERSION = "0.1.8";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
@@ -13833,10 +13881,22 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
   }, [client]);
   const connectRequest = (0, import_react7.useCallback)(async (request) => {
     const c = client.getConfig();
+    const params = loadParamSettings();
+    const proxy = request.mode === "online" && params.proxy.enabled && params.proxy.host.trim() ? {
+      enabled: true,
+      type: params.proxy.type,
+      host: params.proxy.host.trim(),
+      port: params.proxy.port,
+      noAuth: params.proxy.noAuth,
+      username: params.proxy.username,
+      password: loadProxyPassword()
+    } : void 0;
     const id = await client.connect({
       mode: request.mode,
       serverId: request.serverId,
       account: request.account,
+      loginServer: request.loginServer,
+      proxy,
       cols: c.cols,
       rows: c.rows
     });

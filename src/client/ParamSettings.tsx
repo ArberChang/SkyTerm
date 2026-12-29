@@ -189,7 +189,7 @@ const DEFAULT_SETTINGS: ParamSettings = {
     sealCallback: true, viewNews: true, ringOnMessage: true, startMinimized: false, showSplash: true,
     testMode: false, startAi: false, autoUpdate: true, monitorPrinter: true, maxHistoryScreens: 20,
   },
-  user: { username: '', authMode: '密码认证', secureTransport: true, remember: true, server: '119.254.234.92', port: 443, servers: ['119.254.234.92'] },
+  user: { username: '', authMode: '密码认证', secureTransport: true, remember: true, server: 'pek3.eterm.com.cn', port: 443, servers: ["pek3.eterm.com.cn","pek8.eterm.com.cn","pek1.eterm.com.cn","10.6.168.100","10.6.168.103","10.6.168.104","10.6.168.108","10.6.168.118","10.6.185.118"] },
   proxy: { enabled: false, noAuth: true, username: '', remember: false, type: 'Socks5', host: '', port: 1080 },
   mail: { useOutlook: true, noAuth: true, username: '', remember: false, smtpHost: '', smtpPort: 25 },
   db: { noAuth: true, username: '', remember: false, dsn: '', table: '', useBackend: false, host: '', database: '', user: '' },
@@ -202,6 +202,10 @@ const DEFAULT_SETTINGS: ParamSettings = {
   appearance: { fontFamily: '', fontSize: 15, foreground: '#33ff33', background: '#000000' },
 }
 
+export function loadProxyPassword(): string {
+  try { return localStorage.getItem('skyterm.proxyPassword.v1') ?? '' } catch { return '' }
+}
+
 export function loadParamSettings(): ParamSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -209,7 +213,7 @@ export function loadParamSettings(): ParamSettings {
     const parsed = JSON.parse(raw) as Partial<ParamSettings>
     return {
       general: { ...DEFAULT_SETTINGS.general, ...(parsed.general ?? {}) },
-      user: { ...DEFAULT_SETTINGS.user, ...(parsed.user ?? {}) },
+      user: (() => { const merged = { ...DEFAULT_SETTINGS.user, ...(parsed.user ?? {}) }; if (merged.server === '119.254.234.92' || (Array.isArray(merged.servers) && merged.servers.length === 1 && merged.servers[0] === '119.254.234.92')) return DEFAULT_SETTINGS.user; return merged })(),
       proxy: { ...DEFAULT_SETTINGS.proxy, ...(parsed.proxy ?? {}) },
       mail: { ...DEFAULT_SETTINGS.mail, ...(parsed.mail ?? {}) },
       db: { ...DEFAULT_SETTINGS.db, ...(parsed.db ?? {}) },
@@ -321,7 +325,7 @@ export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance 
   const [settings, setSettings] = useState<ParamSettings>(loadParamSettings)
   const [page, setPage] = useState<PageId>(initialPage ?? 'general')
   const [dirty, setDirty] = useState(false)
-  const [passwords, setPasswords] = useState<Record<string, string>>({})
+  const [passwords, setPasswords] = useState<Record<string, string>>({ proxy: loadProxyPassword() })
 
   const setSlice = <K extends keyof ParamSettings>(key: K, value: ParamSettings[K]): void => {
     setSettings((prev) => ({ ...prev, [key]: value }))
@@ -334,13 +338,19 @@ export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance 
     setDirty(true)
   }
 
+  const persistCredentials = (): void => {
+    try { localStorage.setItem('skyterm.proxyPassword.v1', passwords.proxy ?? '') } catch { /* ignore */ }
+  }
+
   const apply = (): void => {
+    persistCredentials()
     saveSettings(settings)
     setDirty(false)
     onLog?.('参数设置已应用到本机')
   }
 
   const confirm = (): void => {
+    persistCredentials()
     saveSettings(settings)
     setDirty(false)
     onClose()
@@ -648,7 +658,7 @@ function ProxyPage({ value, onChange, password, onPassword }: {
         <div className="skyterm-ps-row2">
           <Field label="代理类型">
             <select className="skyterm-select" disabled={!value.enabled} value={value.type} onChange={(e) => set({ type: e.target.value })}>
-              <option>Socks5</option><option>HTTP</option><option>Socks4</option>
+              <option>Socks5</option><option>HTTP</option>
             </select>
           </Field>
           <Field label="服务器地址"><input className="skyterm-input" disabled={!value.enabled} value={value.host} onChange={(e) => set({ host: e.target.value })} /></Field>

@@ -61,25 +61,22 @@ export class TcpAdapter implements EtermAdapter {
     // 清掉可能残留的旧 socket 与定时器，防止重连时累积。
     this.teardownSocket()
 
-    const isTls = profile.protocol === 'tls'
-    const socket = isTls
-      ? tls.connect({ host: profile.host, port: profile.port, rejectUnauthorized: true })
-      : net.connect({ host: profile.host, port: profile.port })
+    let socket: net.Socket | tls.TLSSocket
+    try {
+      socket = await this.openSocket(profile, opts)
+    } catch (error) {
+      if (this.disposed || this.closed) return
+      this.setStatus('error', error instanceof Error ? error : new Error(String(error)))
+      this.scheduleReconnect()
+      return
+    }
+    if (this.disposed || this.closed) { socket.destroy(); return }
     this.socket = socket
 
     if (this.policy.keepAlive) {
       socket.setKeepAlive(true, this.policy.keepAliveDelayMs)
     }
     socket.setNoDelay(true)
-
-    socket.on('connect', () => {
-      if (this.socket !== socket) return // 已过期连接，忽略
-      this.attempt = 0
-      this.lastActivity = Date.now()
-      this.setStatus('connected')
-      if (profile.handshake) this.writeRaw(profile.handshake)
-      this.startHeartbeat()
-    })
 
     socket.on('data', (buf: Buffer) => {
       if (this.socket !== socket) return
@@ -104,6 +101,124 @@ export class TcpAdapter implements EtermAdapter {
       // 意外断线 → 自动重连。
       this.scheduleReconnect()
     })
+
+    // openSocket 完成时连接（或 TLS 握手）已就绪。
+    this.attempt = 0
+    this.lastActivity = Date.now()
+    this.setStatus('connected')
+    if (profile.handshake) this.writeRaw(profile.handshake)
+    this.startHeartbeat()
+  }
+
+  /** 建立到目标主机的连接：直连，或经 HTTP CONNECT / SOCKS5 代理隧道。 */
+  private async openSocket(profile: ServerProfile, opts: ConnectOptions): Promise<net.Socket | tls.TLSSocket> {
+    const isTls = profile.protocol === 'tls'
+    const proxy = opts.proxy
+    if (!proxy?.enabled || !proxy.host.trim()) {
+      return await new Promise<net.Socket | tls.TLSSocket>((resolve, reject) => {
+        const socket = isTls
+          ? tls.connect({ host: profile.host, port: profile.port, rejectUnauthorized: true })
+          : net.connect({ host: profile.host, port: profile.port })
+        const readyEvent = isTls ? 'secureConnect' : 'connect'
+        const onReady = (): void => { cleanup(); resolve(socket) }
+        const onError = (error: Error): void => { cleanup(); socket.destroy(); reject(error) }
+        const cleanup = (): void => { socket.off(readyEvent, onReady); socket.off('error', onError) }
+        socket.once(readyEvent, onReady)
+        socket.once('error', onError)
+      })
+    }
+    const raw = await this.tunnelThroughProxy(proxy, profile)
+    if (!isTls) return raw
+    return await new Promise<tls.TLSSocket>((resolve, reject) => {
+      const secured = tls.connect({ socket: raw, servername: profile.host, rejectUnauthorized: true })
+      const onReady = (): void => { cleanup(); resolve(secured) }
+      const onError = (error: Error): void => { cleanup(); raw.destroy(); reject(error) }
+      const cleanup = (): void => { secured.off('secureConnect', onReady); secured.off('error', onError) }
+      secured.once('secureConnect', onReady)
+      secured.once('error', onError)
+    })
+  }
+
+  /** 通过 SOCKS5 或 HTTP CONNECT 代理建立到目标主机端口的 TCP 隧道。 */
+  private async tunnelThroughProxy(proxy: NonNullable<ConnectOptions['proxy']>, profile: ServerProfile): Promise<net.Socket> {
+    const raw = net.connect({ host: proxy.host.trim(), port: proxy.port })
+    await new Promise<void>((resolve, reject) => {
+      const onConnect = (): void => { cleanup(); resolve() }
+      const onError = (error: Error): void => { cleanup(); reject(error) }
+      const cleanup = (): void => { raw.off('connect', onConnect); raw.off('error', onError) }
+      raw.once('connect', onConnect)
+      raw.once('error', onError)
+    }).catch((error: unknown) => { raw.destroy(); throw error })
+
+    let inbox = Buffer.alloc(0)
+    const readMore = (): Promise<Buffer> => new Promise<Buffer>((resolve, reject) => {
+      const onData = (chunk: Buffer): void => { cleanup(); resolve(chunk) }
+      const onError = (error: Error): void => { cleanup(); reject(error) }
+      const onClose = (): void => { cleanup(); reject(new Error('代理服务器关闭了连接')) }
+      const cleanup = (): void => { raw.off('data', onData); raw.off('error', onError); raw.off('close', onClose) }
+      raw.once('data', onData)
+      raw.once('error', onError)
+      raw.once('close', onClose)
+    })
+    const readAtLeast = async (count: number): Promise<Buffer> => {
+      while (inbox.length < count) inbox = Buffer.concat([inbox, await readMore()])
+      const out = inbox.subarray(0, count)
+      inbox = inbox.subarray(count)
+      return out
+    }
+    try {
+      const type = (proxy.type || 'Socks5').toLowerCase()
+      if (type.includes('http')) {
+        const credentials = !proxy.noAuth && (proxy.username || proxy.password)
+          ? `Proxy-Authorization: Basic ${Buffer.from(`${proxy.username ?? ''}:${proxy.password ?? ''}`).toString('base64')}\r\n` : ''
+        raw.write(`CONNECT ${profile.host}:${profile.port} HTTP/1.1\r\nHost: ${profile.host}:${profile.port}\r\n${credentials}Proxy-Connection: keep-alive\r\n\r\n`)
+        let header = ''
+        while (!header.includes('\r\n\r\n')) {
+          const chunk = await readMore()
+          header += chunk.toString('latin1')
+          inbox = Buffer.concat([inbox, chunk])
+        }
+        const headerText = header.slice(0, header.indexOf('\r\n\r\n'))
+        const status = /^HTTP\/1\.[01]\s+(\d{3})/.exec(headerText)?.[1]
+        if (status !== '200') throw new Error(`HTTP 代理 CONNECT 失败（${status ?? '无响应'}）`)
+        return raw
+      }
+      // SOCKS5
+      const useAuth = !proxy.noAuth && Boolean(proxy.username || proxy.password)
+      raw.write(useAuth ? Buffer.from([0x05, 0x02, 0x00, 0x02]) : Buffer.from([0x05, 0x01, 0x00]))
+      const selected = await readAtLeast(2)
+      if (selected[0] !== 0x05) throw new Error('SOCKS5 代理响应无效')
+      const method = selected[1]
+      if (method === 0xff) throw new Error('SOCKS5 代理拒绝了认证方式')
+      if (method === 0x02) {
+        const user = Buffer.from(proxy.username ?? '')
+        const pass = Buffer.from(proxy.password ?? '')
+        if (user.length > 255 || pass.length > 255) throw new Error('SOCKS5 代理用户名或密码过长')
+        raw.write(Buffer.concat([Buffer.from([0x01, user.length]), user, Buffer.from([pass.length]), pass]))
+        const auth = await readAtLeast(2)
+        if (auth[1] !== 0x00) throw new Error('SOCKS5 代理用户名/密码认证失败')
+      } else if (method !== 0x00) {
+        throw new Error('SOCKS5 代理要求不支持的认证方式')
+      }
+      const targetHost = Buffer.from(profile.host)
+      const port = Buffer.alloc(2)
+      port.writeUInt16BE(profile.port, 0)
+      raw.write(Buffer.concat([Buffer.from([0x05, 0x01, 0x00, 0x03, targetHost.length]), targetHost, port]))
+      const reply = await readAtLeast(4)
+      if (reply[1] !== 0x00) throw new Error(`SOCKS5 代理连接目标失败（代码 ${reply[1]}）`)
+      let addressLength = 0
+      if (reply[3] === 0x01) addressLength = 4
+      else if (reply[3] === 0x04) addressLength = 16
+      else if (reply[3] === 0x03) {
+        const lengthByte = await readAtLeast(1)
+        addressLength = lengthByte[0]!
+      } else throw new Error('SOCKS5 代理返回了未知地址类型')
+      await readAtLeast(addressLength + 2)
+      return raw
+    } catch (error) {
+      raw.destroy()
+      throw error
+    }
   }
 
   /** 单一定时器：发心跳 + 判超时。 */

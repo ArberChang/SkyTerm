@@ -369,21 +369,24 @@ var TcpAdapter = class {
     const opts = this.opts;
     if (!profile || !opts) return;
     this.teardownSocket();
-    const isTls = profile.protocol === "tls";
-    const socket = isTls ? tls.connect({ host: profile.host, port: profile.port, rejectUnauthorized: true }) : net.connect({ host: profile.host, port: profile.port });
+    let socket;
+    try {
+      socket = await this.openSocket(profile, opts);
+    } catch (error) {
+      if (this.disposed || this.closed) return;
+      this.setStatus("error", error instanceof Error ? error : new Error(String(error)));
+      this.scheduleReconnect();
+      return;
+    }
+    if (this.disposed || this.closed) {
+      socket.destroy();
+      return;
+    }
     this.socket = socket;
     if (this.policy.keepAlive) {
       socket.setKeepAlive(true, this.policy.keepAliveDelayMs);
     }
     socket.setNoDelay(true);
-    socket.on("connect", () => {
-      if (this.socket !== socket) return;
-      this.attempt = 0;
-      this.lastActivity = Date.now();
-      this.setStatus("connected");
-      if (profile.handshake) this.writeRaw(profile.handshake);
-      this.startHeartbeat();
-    });
     socket.on("data", (buf) => {
       if (this.socket !== socket) return;
       this.lastActivity = Date.now();
@@ -404,6 +407,165 @@ var TcpAdapter = class {
       }
       this.scheduleReconnect();
     });
+    this.attempt = 0;
+    this.lastActivity = Date.now();
+    this.setStatus("connected");
+    if (profile.handshake) this.writeRaw(profile.handshake);
+    this.startHeartbeat();
+  }
+  /** 建立到目标主机的连接：直连，或经 HTTP CONNECT / SOCKS5 代理隧道。 */
+  async openSocket(profile, opts) {
+    const isTls = profile.protocol === "tls";
+    const proxy = opts.proxy;
+    if (!proxy?.enabled || !proxy.host.trim()) {
+      return await new Promise((resolve, reject) => {
+        const socket = isTls ? tls.connect({ host: profile.host, port: profile.port, rejectUnauthorized: true }) : net.connect({ host: profile.host, port: profile.port });
+        const readyEvent = isTls ? "secureConnect" : "connect";
+        const onReady = () => {
+          cleanup();
+          resolve(socket);
+        };
+        const onError = (error) => {
+          cleanup();
+          socket.destroy();
+          reject(error);
+        };
+        const cleanup = () => {
+          socket.off(readyEvent, onReady);
+          socket.off("error", onError);
+        };
+        socket.once(readyEvent, onReady);
+        socket.once("error", onError);
+      });
+    }
+    const raw = await this.tunnelThroughProxy(proxy, profile);
+    if (!isTls) return raw;
+    return await new Promise((resolve, reject) => {
+      const secured = tls.connect({ socket: raw, servername: profile.host, rejectUnauthorized: true });
+      const onReady = () => {
+        cleanup();
+        resolve(secured);
+      };
+      const onError = (error) => {
+        cleanup();
+        raw.destroy();
+        reject(error);
+      };
+      const cleanup = () => {
+        secured.off("secureConnect", onReady);
+        secured.off("error", onError);
+      };
+      secured.once("secureConnect", onReady);
+      secured.once("error", onError);
+    });
+  }
+  /** 通过 SOCKS5 或 HTTP CONNECT 代理建立到目标主机端口的 TCP 隧道。 */
+  async tunnelThroughProxy(proxy, profile) {
+    const raw = net.connect({ host: proxy.host.trim(), port: proxy.port });
+    await new Promise((resolve, reject) => {
+      const onConnect = () => {
+        cleanup();
+        resolve();
+      };
+      const onError = (error) => {
+        cleanup();
+        reject(error);
+      };
+      const cleanup = () => {
+        raw.off("connect", onConnect);
+        raw.off("error", onError);
+      };
+      raw.once("connect", onConnect);
+      raw.once("error", onError);
+    }).catch((error) => {
+      raw.destroy();
+      throw error;
+    });
+    let inbox = Buffer.alloc(0);
+    const readMore = () => new Promise((resolve, reject) => {
+      const onData = (chunk) => {
+        cleanup();
+        resolve(chunk);
+      };
+      const onError = (error) => {
+        cleanup();
+        reject(error);
+      };
+      const onClose = () => {
+        cleanup();
+        reject(new Error("\u4EE3\u7406\u670D\u52A1\u5668\u5173\u95ED\u4E86\u8FDE\u63A5"));
+      };
+      const cleanup = () => {
+        raw.off("data", onData);
+        raw.off("error", onError);
+        raw.off("close", onClose);
+      };
+      raw.once("data", onData);
+      raw.once("error", onError);
+      raw.once("close", onClose);
+    });
+    const readAtLeast = async (count) => {
+      while (inbox.length < count) inbox = Buffer.concat([inbox, await readMore()]);
+      const out = inbox.subarray(0, count);
+      inbox = inbox.subarray(count);
+      return out;
+    };
+    try {
+      const type = (proxy.type || "Socks5").toLowerCase();
+      if (type.includes("http")) {
+        const credentials = !proxy.noAuth && (proxy.username || proxy.password) ? `Proxy-Authorization: Basic ${Buffer.from(`${proxy.username ?? ""}:${proxy.password ?? ""}`).toString("base64")}\r
+` : "";
+        raw.write(`CONNECT ${profile.host}:${profile.port} HTTP/1.1\r
+Host: ${profile.host}:${profile.port}\r
+${credentials}Proxy-Connection: keep-alive\r
+\r
+`);
+        let header = "";
+        while (!header.includes("\r\n\r\n")) {
+          const chunk = await readMore();
+          header += chunk.toString("latin1");
+          inbox = Buffer.concat([inbox, chunk]);
+        }
+        const headerText = header.slice(0, header.indexOf("\r\n\r\n"));
+        const status = /^HTTP\/1\.[01]\s+(\d{3})/.exec(headerText)?.[1];
+        if (status !== "200") throw new Error(`HTTP \u4EE3\u7406 CONNECT \u5931\u8D25\uFF08${status ?? "\u65E0\u54CD\u5E94"}\uFF09`);
+        return raw;
+      }
+      const useAuth = !proxy.noAuth && Boolean(proxy.username || proxy.password);
+      raw.write(useAuth ? Buffer.from([5, 2, 0, 2]) : Buffer.from([5, 1, 0]));
+      const selected = await readAtLeast(2);
+      if (selected[0] !== 5) throw new Error("SOCKS5 \u4EE3\u7406\u54CD\u5E94\u65E0\u6548");
+      const method = selected[1];
+      if (method === 255) throw new Error("SOCKS5 \u4EE3\u7406\u62D2\u7EDD\u4E86\u8BA4\u8BC1\u65B9\u5F0F");
+      if (method === 2) {
+        const user = Buffer.from(proxy.username ?? "");
+        const pass = Buffer.from(proxy.password ?? "");
+        if (user.length > 255 || pass.length > 255) throw new Error("SOCKS5 \u4EE3\u7406\u7528\u6237\u540D\u6216\u5BC6\u7801\u8FC7\u957F");
+        raw.write(Buffer.concat([Buffer.from([1, user.length]), user, Buffer.from([pass.length]), pass]));
+        const auth = await readAtLeast(2);
+        if (auth[1] !== 0) throw new Error("SOCKS5 \u4EE3\u7406\u7528\u6237\u540D/\u5BC6\u7801\u8BA4\u8BC1\u5931\u8D25");
+      } else if (method !== 0) {
+        throw new Error("SOCKS5 \u4EE3\u7406\u8981\u6C42\u4E0D\u652F\u6301\u7684\u8BA4\u8BC1\u65B9\u5F0F");
+      }
+      const targetHost = Buffer.from(profile.host);
+      const port = Buffer.alloc(2);
+      port.writeUInt16BE(profile.port, 0);
+      raw.write(Buffer.concat([Buffer.from([5, 1, 0, 3, targetHost.length]), targetHost, port]));
+      const reply = await readAtLeast(4);
+      if (reply[1] !== 0) throw new Error(`SOCKS5 \u4EE3\u7406\u8FDE\u63A5\u76EE\u6807\u5931\u8D25\uFF08\u4EE3\u7801 ${reply[1]}\uFF09`);
+      let addressLength = 0;
+      if (reply[3] === 1) addressLength = 4;
+      else if (reply[3] === 4) addressLength = 16;
+      else if (reply[3] === 3) {
+        const lengthByte = await readAtLeast(1);
+        addressLength = lengthByte[0];
+      } else throw new Error("SOCKS5 \u4EE3\u7406\u8FD4\u56DE\u4E86\u672A\u77E5\u5730\u5740\u7C7B\u578B");
+      await readAtLeast(addressLength + 2);
+      return raw;
+    } catch (error) {
+      raw.destroy();
+      throw error;
+    }
   }
   /** 单一定时器：发心跳 + 判超时。 */
   startHeartbeat() {
@@ -1071,29 +1233,45 @@ var SkyTermHost = class {
   async connect(opts) {
     const sessionId = randomUUID();
     let serverName;
+    let serverProfile;
+    let effectiveOpts = opts;
     if (opts.mode === "online") {
-      if (!opts.serverId) throw new Error("\u5728\u7EBF\u6A21\u5F0F\u9700\u6307\u5B9A\u5DF2\u767B\u8BB0\u670D\u52A1\u5668");
-      const server = resolveServer(this.config.servers, opts.serverId);
-      if (!server) throw new Error(`\u672A\u767B\u8BB0\u7684\u670D\u52A1\u5668: ${opts.serverId}`);
-      if (opts.account && this.registry.size > 0 && !this.registry.canConnect(opts.account, opts.serverId)) {
-        this.audit.record({ event: "deny", mode: "online", serverId: opts.serverId, account: opts.account, detail: "\u6743\u9650\u6821\u9A8C\u5931\u8D25" });
+      let server;
+      if (opts.serverId) {
+        server = resolveServer(this.config.servers, opts.serverId);
+        if (!server) throw new Error(`\u672A\u767B\u8BB0\u7684\u670D\u52A1\u5668: ${opts.serverId}`);
+      } else if (opts.loginServer?.host) {
+        const login = opts.loginServer;
+        server = this.config.servers.find((s) => s.host === login.host && s.port === login.port) ?? {
+          id: `login:${login.host}:${login.port}`,
+          name: login.host,
+          host: login.host,
+          port: login.port,
+          protocol: login.secureTransport ? "tls" : "tcp"
+        };
+      }
+      if (!server) throw new Error("\u5728\u7EBF\u6A21\u5F0F\u9700\u6307\u5B9A\u5DF2\u767B\u8BB0\u670D\u52A1\u5668\u6216\u9ED8\u8BA4\u670D\u52A1\u5668\u5730\u5740");
+      if (opts.account && this.registry.size > 0 && !this.registry.canConnect(opts.account, server.id)) {
+        this.audit.record({ event: "deny", mode: "online", serverId: server.id, account: opts.account, detail: "\u6743\u9650\u6821\u9A8C\u5931\u8D25" });
         throw new Error("\u8D26\u53F7\u65E0\u6743\u9650\u8FDE\u63A5\u8BE5\u670D\u52A1\u5668");
       }
       serverName = server.name;
+      serverProfile = server;
+      effectiveOpts = { ...opts, serverId: server.id };
     }
-    const adapter = this.createAdapter(opts);
+    const adapter = this.createAdapter(effectiveOpts, serverProfile);
     const snapshot = {
       sessionId,
       status: "connecting",
       mode: opts.mode,
-      serverId: opts.serverId,
+      serverId: effectiveOpts.serverId,
       serverName
     };
     const session = {
       sessionId,
       adapter,
       snapshot,
-      opts,
+      opts: effectiveOpts,
       outbox: [],
       outboxBytes: 0,
       maxBufferedBytes: this.config.policy.maxBufferedBytes,
@@ -1106,8 +1284,8 @@ var SkyTermHost = class {
       session.snapshot = { ...session.snapshot, status };
       this.push(session, { type: "status", status, error: error?.message });
     });
-    this.audit.record({ event: "connect", mode: opts.mode, serverId: opts.serverId, account: opts.account, detail: sessionId });
-    await adapter.connect(opts, opts.serverId ? resolveServer(this.config.servers, opts.serverId) : void 0);
+    this.audit.record({ event: "connect", mode: opts.mode, serverId: effectiveOpts.serverId, account: opts.account, detail: sessionId });
+    await adapter.connect(effectiveOpts, serverProfile);
     return session.snapshot;
   }
   send(sessionId, data) {
@@ -1167,9 +1345,9 @@ var SkyTermHost = class {
       session.subscribers.delete(send);
     });
   }
-  createAdapter(opts) {
+  createAdapter(opts, resolvedProfile) {
     if (opts.mode === "offline") return new OfflineAdapter();
-    const server = opts.serverId ? resolveServer(this.config.servers, opts.serverId) : void 0;
+    const server = resolvedProfile ?? (opts.serverId ? resolveServer(this.config.servers, opts.serverId) : void 0);
     if (server?.protocol === "gateway") return new GatewayAdapter();
     return new TcpAdapter(this.config.policy);
   }

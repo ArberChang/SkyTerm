@@ -60,6 +60,38 @@ export interface ConnectionRequest {
   readonly mode: EtermMode
   readonly serverId?: string
   readonly account?: string
+  readonly loginServer?: { readonly host: string; readonly port: number; readonly secureTransport: boolean }
+}
+
+const LOGIN_PARAM_STORAGE_KEY = 'skyterm.params.settings.v1'
+const BUILTIN_LOGIN_SERVERS = ['pek3.eterm.com.cn', 'pek8.eterm.com.cn', 'pek1.eterm.com.cn', '10.6.168.100', '10.6.168.103', '10.6.168.104', '10.6.168.108', '10.6.168.118', '10.6.185.118']
+
+interface UserLoginPrefs {
+  readonly username: string
+  readonly server: string
+  readonly port: number
+  readonly servers: readonly string[]
+  readonly secureTransport: boolean
+  readonly authMode: string
+}
+
+function loadUserLoginPrefs(): UserLoginPrefs {
+  const fallback: UserLoginPrefs = { username: '', server: BUILTIN_LOGIN_SERVERS[0]!, port: 443, servers: BUILTIN_LOGIN_SERVERS, secureTransport: true, authMode: '密码认证' }
+  try {
+    const raw = localStorage.getItem(LOGIN_PARAM_STORAGE_KEY)
+    if (!raw) return fallback
+    const user = (JSON.parse(raw) as { user?: Partial<UserLoginPrefs> }).user
+    if (!user) return fallback
+    const servers = Array.isArray(user.servers) && user.servers.length > 0 ? user.servers.filter((x): x is string => typeof x === 'string') : fallback.servers
+    return {
+      username: typeof user.username === 'string' ? user.username : '',
+      server: typeof user.server === 'string' && user.server ? user.server : (servers[0] ?? fallback.server),
+      port: typeof user.port === 'number' && user.port > 0 ? user.port : 443,
+      servers,
+      secureTransport: user.secureTransport !== false,
+      authMode: typeof user.authMode === 'string' ? user.authMode : '密码认证',
+    }
+  } catch { return fallback }
 }
 
 export interface ConnectionDialogProps {
@@ -103,29 +135,36 @@ function saveRememberedLogin(value: RememberedLogin): void {
 
 export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: ConnectionDialogProps): ReactElement {
   const [remembered] = useState<RememberedLogin>(loadRememberedLogin)
+  const [prefs] = useState<UserLoginPrefs>(loadUserLoginPrefs)
   const [mode, setMode] = useState<EtermMode>(initialMode)
-  const [serverId, setServerId] = useState<string>(() => {
-    if (remembered.serverId && servers.some((s) => s.id === remembered.serverId)) return remembered.serverId
-    return servers[0]?.id ?? ''
+  const serverOptions = prefs.servers.length > 0 ? prefs.servers : BUILTIN_LOGIN_SERVERS
+  const [serverAddress, setServerAddress] = useState<string>(() => {
+    if (remembered.serverId && serverOptions.includes(remembered.serverId)) return remembered.serverId
+    return serverOptions.includes(prefs.server) ? prefs.server : serverOptions[0]!
   })
-  const [account, setAccount] = useState(remembered.account)
+  const [account, setAccount] = useState(prefs.username || remembered.account)
   const [password, setPassword] = useState(remembered.password)
+  void servers
   const [remember, setRemember] = useState(remembered.remember)
   const [error, setError] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
 
   const submit = async (): Promise<void> => {
     if (mode === 'online') {
-      if (!serverId) { setError(servers.length === 0 ? '尚未保存服务器地址。请先在「设置 → SkyTerm → 远程服务器」中添加，或打开参数设置 → 用户设定。' : '请选择服务器地址。'); return }
+      if (!serverAddress) { setError('请选择服务器地址。'); return }
       if (!account.trim()) { setError('请输入用户名。'); return }
       if (!password) { setError('请输入密码。'); return }
     }
     setError(undefined)
     setBusy(true)
-    const ok = await onConnect({ mode, serverId: mode === 'online' ? serverId : undefined, account: mode === 'online' ? account.trim() : undefined })
+    const ok = await onConnect({
+      mode,
+      account: mode === 'online' ? account.trim() : undefined,
+      loginServer: mode === 'online' ? { host: serverAddress, port: prefs.port, secureTransport: prefs.secureTransport } : undefined,
+    })
     setBusy(false)
     if (!ok) { setError('登录失败，请查看底部消息栏与 Log 窗口。'); return }
-    if (mode === 'online') saveRememberedLogin({ account: account.trim(), password, remember, serverId })
+    if (mode === 'online') saveRememberedLogin({ account: account.trim(), password, remember, serverId: serverAddress })
     onClose()
   }
 
@@ -164,9 +203,8 @@ export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: C
               <>
                 <label className="skyterm-login-row">
                   <span>服务器地址：</span>
-                  <select className="skyterm-input" value={serverId} onChange={(e: ChangeEvent<HTMLSelectElement>) => setServerId(e.target.value)} aria-label="已保存的服务器地址">
-                    {servers.length === 0 ? <option value="">（尚未保存服务器地址）</option> : null}
-                    {servers.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.host}:{s.port}</option>)}
+                  <select className="skyterm-input" value={serverAddress} onChange={(e: ChangeEvent<HTMLSelectElement>) => setServerAddress(e.target.value)} aria-label="默认服务器地址（不可自定义）">
+                    {serverOptions.map((address) => <option key={address} value={address}>{address}:{prefs.port}</option>)}
                   </select>
                 </label>
                 <label className="skyterm-login-row">
@@ -181,7 +219,7 @@ export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: C
                   <input type="checkbox" checked={remember} onChange={(e: ChangeEvent<HTMLInputElement>) => setRemember(e.target.checked)} />
                   <span>记住密码</span>
                 </label>
-                <p className="skyterm-card-desc">服务器地址来自设置中保存的远程服务器；账号与密码在勾选「记住密码」时保存到本机浏览器。</p>
+                <p className="skyterm-card-desc">服务器地址为默认提供列表（可在「参数设置 → 用户设定」中选择默认服务器），此处不可自定义；认证模式：{prefs.authMode} · {prefs.secureTransport ? '安全传输' : '普通传输'}。账号与密码在勾选「记住密码」时保存到本机浏览器。</p>
               </>
             ) : (
               <div className="skyterm-login-offline">

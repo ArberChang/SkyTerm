@@ -30,12 +30,12 @@ import {
   SystemParamsDialog, WizardDialog,
   type ConnectionRequest, type SystemParams, type LogTableEntry,
 } from './dialogs.tsx'
-import { ParamSettingsDialog, loadParamSettings, type AppearanceSettings, type PageId } from './ParamSettings.tsx'
+import { ParamSettingsDialog, loadParamSettings, loadProxyPassword, type AppearanceSettings, type PageId } from './ParamSettings.tsx'
 import { SelfHelpDialog } from './SelfHelp.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
-const APP_VERSION = '0.1.7'
+const APP_VERSION = '0.1.8'
 const VIEW_KEY = 'skyterm.view.v1'
 const PARAMS_KEY = 'skyterm.params.v1'
 const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
@@ -266,8 +266,16 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
 
   const connectRequest = useCallback(async (request: ConnectionRequest): Promise<boolean> => {
     const c = client.getConfig()
+    const params = loadParamSettings()
+    const proxy = request.mode === 'online' && params.proxy.enabled && params.proxy.host.trim()
+      ? {
+          enabled: true, type: params.proxy.type, host: params.proxy.host.trim(), port: params.proxy.port,
+          noAuth: params.proxy.noAuth, username: params.proxy.username, password: loadProxyPassword(),
+        }
+      : undefined
     const id = await client.connect({
       mode: request.mode, serverId: request.serverId, account: request.account,
+      loginServer: request.loginServer, proxy,
       cols: c.cols, rows: c.rows,
     })
     return id !== undefined

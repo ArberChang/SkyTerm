@@ -50,8 +50,27 @@ export type SkinMode =
   | 'midnight'
 
 /** 连接请求参数。 */
+export interface ProxyConfig {
+  readonly enabled: boolean
+  readonly type: string
+  readonly host: string
+  readonly port: number
+  readonly noAuth: boolean
+  readonly username?: string
+  readonly password?: string
+}
+
+/** 登录时使用的默认服务器（来自参数设置 → 用户设定，不可在登录框自定义）。 */
+export interface LoginServer {
+  readonly host: string
+  readonly port: number
+  readonly secureTransport: boolean
+}
+
 export interface ConnectOptions {
   readonly mode: EtermMode
+  readonly loginServer?: LoginServer
+  readonly proxy?: ProxyConfig
   readonly serverId?: string
   readonly account?: string
   readonly cols: number

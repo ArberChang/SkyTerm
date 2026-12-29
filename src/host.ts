@@ -288,24 +288,41 @@ export class SkyTermHost {
   private async connect(opts: ConnectOptions & { account?: string }): Promise<EtermSessionSnapshot> {
     const sessionId = randomUUID()
     let serverName: string | undefined
+    let serverProfile: ServerProfile | undefined
+    let effectiveOpts: ConnectOptions & { account?: string } = opts
 
     if (opts.mode === 'online') {
-      if (!opts.serverId) throw new Error('在线模式需指定已登记服务器')
-      const server = resolveServer(this.config.servers, opts.serverId)
-      if (!server) throw new Error(`未登记的服务器: ${opts.serverId}`)
-      if (opts.account && this.registry.size > 0 && !this.registry.canConnect(opts.account, opts.serverId)) {
-        this.audit.record({ event: 'deny', mode: 'online', serverId: opts.serverId, account: opts.account, detail: '权限校验失败' })
+      let server: ServerProfile | undefined
+      if (opts.serverId) {
+        server = resolveServer(this.config.servers, opts.serverId)
+        if (!server) throw new Error(`未登记的服务器: ${opts.serverId}`)
+      } else if (opts.loginServer?.host) {
+        const login = opts.loginServer
+        server = this.config.servers.find((s) => s.host === login.host && s.port === login.port)
+          ?? {
+            id: `login:${login.host}:${login.port}`,
+            name: login.host,
+            host: login.host,
+            port: login.port,
+            protocol: login.secureTransport ? 'tls' : 'tcp',
+          }
+      }
+      if (!server) throw new Error('在线模式需指定已登记服务器或默认服务器地址')
+      if (opts.account && this.registry.size > 0 && !this.registry.canConnect(opts.account, server.id)) {
+        this.audit.record({ event: 'deny', mode: 'online', serverId: server.id, account: opts.account, detail: '权限校验失败' })
         throw new Error('账号无权限连接该服务器')
       }
       serverName = server.name
+      serverProfile = server
+      effectiveOpts = { ...opts, serverId: server.id }
     }
 
-    const adapter = this.createAdapter(opts)
+    const adapter = this.createAdapter(effectiveOpts, serverProfile)
     const snapshot: EtermSessionSnapshot = {
-      sessionId, status: 'connecting', mode: opts.mode, serverId: opts.serverId, serverName,
+      sessionId, status: 'connecting', mode: opts.mode, serverId: effectiveOpts.serverId, serverName,
     }
     const session: ActiveSession = {
-      sessionId, adapter, snapshot, opts,
+      sessionId, adapter, snapshot, opts: effectiveOpts,
       outbox: [], outboxBytes: 0,
       maxBufferedBytes: this.config.policy.maxBufferedBytes,
       subscribers: new Set(), closed: false,
@@ -318,8 +335,8 @@ export class SkyTermHost {
       this.push(session, { type: 'status', status, error: error?.message })
     })
 
-    this.audit.record({ event: 'connect', mode: opts.mode, serverId: opts.serverId, account: opts.account, detail: sessionId })
-    await adapter.connect(opts, opts.serverId ? resolveServer(this.config.servers, opts.serverId) : undefined)
+    this.audit.record({ event: 'connect', mode: opts.mode, serverId: effectiveOpts.serverId, account: opts.account, detail: sessionId })
+    await adapter.connect(effectiveOpts, serverProfile)
     return session.snapshot
   }
 
@@ -387,9 +404,9 @@ export class SkyTermHost {
     })
   }
 
-  private createAdapter(opts: ConnectOptions): EtermAdapter {
+  private createAdapter(opts: ConnectOptions, resolvedProfile?: ServerProfile): EtermAdapter {
     if (opts.mode === 'offline') return new OfflineAdapter()
-    const server = opts.serverId ? resolveServer(this.config.servers, opts.serverId) : undefined
+    const server = resolvedProfile ?? (opts.serverId ? resolveServer(this.config.servers, opts.serverId) : undefined)
     if (server?.protocol === 'gateway') return new GatewayAdapter()
     return new TcpAdapter(this.config.policy)
   }
