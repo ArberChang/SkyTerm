@@ -11042,7 +11042,7 @@ function SelfHelpDialog({ onClose }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.1 \u7248\uFF09",
       onClose,
       width: 880,
       className: "skyterm-selfhelp-modal",
@@ -11499,7 +11499,7 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.0";
+var APP_VERSION = "0.1.1";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];

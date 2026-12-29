@@ -1,4 +1,4 @@
-# eTerm 3 功能对照（SkyTerm 0.1.0）
+# eTerm 3 功能对照（SkyTerm 0.1.1 · 开发子版本）
 
 按 eTerm 3 截图逐项落地。视觉使用 DSH design token，版式沿用 eTerm 的
 标题栏 / 菜单栏 / 工具栏 / 会话标签 / 工作区 / 信息栏 / 消息栏 / 状态栏（对齐最新 eTerm 3 口令版：无旧版插件菜单与独立插件栏）。

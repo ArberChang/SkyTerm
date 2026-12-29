@@ -185,7 +185,7 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
 
   return (
     <Dialog
-      title="eTerm 自助培训（SkyTerm 0.1 版）"
+      title="eTerm 自助培训（SkyTerm 0.1.1 版）"
       onClose={onClose}
       width={880}
       className="skyterm-selfhelp-modal"
