@@ -1448,8 +1448,11 @@ export const SKYTERM_CSS = `
 .skyterm-set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: end; min-width: 0; }
 .skyterm-set-grid-user { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 12px 16px; align-items: end; min-width: 0; }
 .skyterm-set-grid-proxy { grid-template-columns: 128px minmax(0, 1fr) 92px; }
+.skyterm-set-stack { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-width: 0; }
 .skyterm-set-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
 .skyterm-set-field-full { grid-column: 1 / -1; }
+.skyterm-set-field-narrow { width: 100%; max-width: 200px; flex: none; }
+.skyterm-set-stack > .skyterm-set-field-narrow { width: 200px; max-width: 100%; align-self: flex-start; }
 .skyterm-set-field > .skyterm-input,
 .skyterm-set-field > .skyterm-select {
   display: block; width: 100%; min-width: 0; max-width: 100%; flex: none; margin: 0;

@@ -23,6 +23,9 @@ export interface GeneralSettings {
 
 export interface UserSettings {
   username: string
+  /** 在线登录密码；仅在「记住密码」勾选时写入本机存储。 */
+  password: string
+  rememberPassword: boolean
   secureTransport: boolean
   server: string
   port: number
@@ -102,7 +105,7 @@ const DEFAULT_APPEARANCE: AppearanceSettings = { fontFamily: '', fontSize: 15, f
 
 const DEFAULT_SETTINGS: ParamSettings = {
   general: { sealCallback: true, monitorPrinter: true, maxHistoryScreens: 20 },
-  user: { username: '', secureTransport: true, server: DEFAULT_SERVER, port: 443, system: 'ICS' },
+  user: { username: '', password: '', rememberPassword: true, secureTransport: true, server: DEFAULT_SERVER, port: 443, system: 'ICS' },
   proxy: { enabled: false, noAuth: true, username: '', type: 'Socks5', host: '', port: 1080 },
   keys: KEY_ACTIONS,
   batch: { bindings: DEFAULT_BATCH },
@@ -177,6 +180,16 @@ export function saveProxyPassword(password: string): void {
   try { localStorage.setItem(PROXY_PASSWORD_KEY, password) } catch { /* 本机存储不可用时忽略 */ }
 }
 
+/** 兼容旧版：密码曾单独存在 rememberedLogin 里；新版本统一到用户设定并同步写入两处。 */
+function loadLegacyRemembered(): { password: string; remember: boolean } {
+  try {
+    const raw = localStorage.getItem('skyterm.rememberedLogin.v1')
+    if (!raw) return { password: '', remember: true }
+    const parsed = JSON.parse(raw) as { password?: unknown; remember?: unknown }
+    return { password: typeof parsed.password === 'string' ? parsed.password : '', remember: parsed.remember !== false }
+  } catch { return { password: '', remember: true } }
+}
+
 export function loadParamSettings(): ParamSettings {
   const fallback = (): ParamSettings => ({ ...DEFAULT_SETTINGS, user: { ...DEFAULT_SETTINGS.user }, batch: { bindings: [...DEFAULT_BATCH] } })
   try {
@@ -186,13 +199,22 @@ export function loadParamSettings(): ParamSettings {
       general?: Partial<GeneralSettings>; user?: Partial<UserSettings>; proxy?: Partial<ProxySettings>
       keys?: unknown; batch?: { bindings?: unknown }; appearance?: Partial<AppearanceSettings>
     }
-    const userMerged = { ...DEFAULT_SETTINGS.user, ...(parsed.user ?? {}) }
+    const userMerged = { ...DEFAULT_SETTINGS.user, ...(parsed.user ?? {}) } as UserSettings & { remember?: boolean }
     const storedServer = typeof userMerged.server === 'string' ? userMerged.server.trim() : ''
     const system = userMerged.system === 'DCS' || userMerged.system === 'CRS' || userMerged.system === 'ICS' ? userMerged.system : 'ICS'
+    const rawRememberPassword = (parsed.user as { rememberPassword?: unknown } | undefined)?.rememberPassword
+    const usersRemember = typeof rawRememberPassword === 'boolean' ? rawRememberPassword : undefined
+    const legacy = loadLegacyRemembered()
+    const rememberPassword = usersRemember ?? legacy.remember
+    const password = typeof (parsed.user as { password?: unknown } | undefined)?.password === 'string'
+      ? (rememberPassword ? userMerged.password : '')
+      : (rememberPassword ? legacy.password : '')
     return {
       general: { ...DEFAULT_SETTINGS.general, ...(parsed.general ?? {}) },
       user: {
         username: typeof userMerged.username === 'string' ? userMerged.username : '',
+        password,
+        rememberPassword,
         secureTransport: userMerged.secureTransport !== false,
         server: DEFAULT_SERVERS.includes(storedServer) ? storedServer : DEFAULT_SERVER,
         port: Number.isFinite(userMerged.port) ? userMerged.port : 443,
@@ -212,7 +234,15 @@ export function loadParamSettings(): ParamSettings {
 export function saveParamSettings(settings: ParamSettings): void {
   const cleaned: ParamSettings = {
     general: { ...settings.general },
-    user: { username: settings.user.username, secureTransport: settings.user.secureTransport, server: DEFAULT_SERVERS.includes(settings.user.server) ? settings.user.server : DEFAULT_SERVER, port: settings.user.port, system: settings.user.system },
+    user: {
+      username: settings.user.username,
+      password: settings.user.rememberPassword ? settings.user.password : '',
+      rememberPassword: settings.user.rememberPassword,
+      secureTransport: settings.user.secureTransport,
+      server: DEFAULT_SERVERS.includes(settings.user.server) ? settings.user.server : DEFAULT_SERVER,
+      port: settings.user.port,
+      system: settings.user.system,
+    },
     proxy: { ...settings.proxy, host: settings.proxy.host.trim(), username: settings.proxy.username.trim() },
     keys: settings.keys.map((k) => ({ func: k.func, desc: k.desc, key: normalizeHotkey(k.key) })),
     batch: { bindings: settings.batch.bindings.map((b) => ({ key: normalizeHotkey(b.key), name: b.name.trim(), content: b.content })) },
@@ -328,6 +358,8 @@ export function validateParamSettings(draft: ParamSettings, password: string, cf
   else if (!DEFAULT_SERVERS.includes(user.server)) add('connection', '默认服务器必须从内置服务器地址列表中选择（列表固定，不可自定义）')
   if (!isIntInRange(user.port, 1, 65535)) add('connection', '用户设定端口需为 1–65535 的整数')
   if (/[\r\n\t]/.test(user.username)) add('connection', '用户名不能包含控制字符')
+  if (user.password.length > 256) add('connection', '密码过长（最多 256 个字符）')
+  if (/[\r\n]/.test(user.password)) add('connection', '密码不能包含换行符')
   if (!SERVER_SYSTEMS.includes(user.system)) add('connection', '系统类型只能是 ICS、DCS 或 CRS')
   if (proxy.enabled) {
     if (!proxy.host.trim()) add('connection', '已启用代理服务器：请填写代理服务器地址')
@@ -626,13 +658,29 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
 
   const connectionPage = (
     <>
-      <Card title="用户设定" desc="用户名、默认服务器与系统类型会带入在线登录框。服务器地址为内置固定列表，只能下拉选择，不可增加、删除或修改。">
-        <div className="skyterm-set-grid-user">
-          <label className="skyterm-set-field skyterm-set-field-full">
+      <Card title="用户设定" desc="用户名、密码、默认服务器与系统类型会带入在线登录框。服务器地址为内置固定列表，只能下拉选择，不可增加、删除或修改。">
+        <div className="skyterm-set-stack">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">用户名</span>
             <input className="skyterm-input" value={draft.user.username} spellCheck={false} autoComplete="off"
               onChange={(e: ChangeEvent<HTMLInputElement>) => setUser({ username: e.target.value })} />
           </label>
+          <label className="skyterm-set-field">
+            <span className="skyterm-field-label">密码</span>
+            <input className="skyterm-input" type="password" value={draft.user.password} spellCheck={false} autoComplete="new-password"
+              placeholder="在线登录密码" onChange={(e: ChangeEvent<HTMLInputElement>) => setUser({ password: e.target.value })} />
+          </label>
+          <div className="skyterm-set-rowcheck">
+            <Check checked={draft.user.rememberPassword} onChange={(v) => setUser({ rememberPassword: v, password: v ? draft.user.password : '' })} label="记住密码，下次登录不再输入" hint={draft.user.rememberPassword ? '密码随用户设定保存在本机浏览器，在线登录框自动带出' : '不保存密码，下次在线登录时需重新输入'} />
+          </div>
+          <label className="skyterm-set-field skyterm-set-field-narrow">
+            <span className="skyterm-field-label">认证模式</span>
+            <select className="skyterm-select" value="密码认证" disabled aria-label="认证模式（固定为密码认证）">
+              <option value="密码认证">密码认证</option>
+            </select>
+          </label>
+        </div>
+        <div className="skyterm-set-grid-user">
           <label className="skyterm-set-field">
             <span className="skyterm-field-label">服务器/域名地址（固定 {DEFAULT_SERVERS.length} 个）</span>
             <select className="skyterm-select" value={draft.user.server} onChange={(e: ChangeEvent<HTMLSelectElement>) => setUser({ server: e.target.value })}>

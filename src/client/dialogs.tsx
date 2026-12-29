@@ -78,6 +78,8 @@ const SYSTEM_LABELS: Readonly<Record<EtermSystem, string>> = { ICS: '订座系�
 
 interface UserLoginPrefs {
   readonly username: string
+  readonly password: string
+  readonly remember: boolean
   readonly server: string
   readonly port: number
   readonly servers: readonly string[]
@@ -87,17 +89,25 @@ interface UserLoginPrefs {
 }
 
 function loadUserLoginPrefs(): UserLoginPrefs {
-  const fallback: UserLoginPrefs = { username: '', server: DEFAULT_LOGIN_SERVER, port: 443, servers: BUILTIN_LOGIN_SERVERS, secureTransport: true, system: 'ICS', authMode: '密码认证' }
+  const legacy = loadRememberedLogin()
+  const fallback: UserLoginPrefs = {
+    username: legacy.account, password: legacy.remember ? legacy.password : '', remember: legacy.remember,
+    server: DEFAULT_LOGIN_SERVER, port: 443, servers: BUILTIN_LOGIN_SERVERS, secureTransport: true, system: 'ICS', authMode: '密码认证',
+  }
   try {
     const raw = localStorage.getItem(LOGIN_PARAM_STORAGE_KEY)
     if (!raw) return fallback
-    const user = (JSON.parse(raw) as { user?: Partial<UserLoginPrefs> }).user
+    const user = (JSON.parse(raw) as { user?: Partial<UserLoginPrefs> & { rememberPassword?: boolean } }).user
     if (!user) return fallback
     const servers = BUILTIN_LOGIN_SERVERS
     const server = typeof user.server === 'string' && (servers as readonly string[]).includes(user.server) ? user.server : DEFAULT_LOGIN_SERVER
     const system = user.system === 'DCS' || user.system === 'CRS' || user.system === 'ICS' ? user.system : 'ICS'
+    const remember = typeof user.rememberPassword === 'boolean' ? user.rememberPassword : legacy.remember
+    const storedPassword = typeof user.password === 'string' ? user.password : legacy.password
     return {
       username: typeof user.username === 'string' ? user.username : '',
+      password: remember ? storedPassword : '',
+      remember,
       server,
       port: typeof user.port === 'number' && user.port > 0 ? user.port : 443,
       servers,
@@ -106,6 +116,18 @@ function loadUserLoginPrefs(): UserLoginPrefs {
       authMode: typeof user.authMode === 'string' ? user.authMode : '密码认证',
     }
   } catch { return fallback }
+}
+
+/** 登录成功后把用户名 / 密码 / 服务器 / 系统类型回写「参数设置 → 用户设定」，保持两处一致。 */
+function persistUserLoginPrefs(patch: { username: string; password: string; rememberPassword: boolean; server: string; port: number; secureTransport: boolean; system: EtermSystem }): void {
+  try {
+    const raw = localStorage.getItem(LOGIN_PARAM_STORAGE_KEY)
+    const data = (raw ? JSON.parse(raw) : {}) as Record<string, unknown>
+    const user = { ...((data.user as Record<string, unknown> | undefined) ?? {}), ...patch, password: patch.rememberPassword ? patch.password : '' }
+    delete (user as { servers?: unknown }).servers
+    localStorage.setItem(LOGIN_PARAM_STORAGE_KEY, JSON.stringify({ ...data, user }))
+    window.dispatchEvent(new CustomEvent('skyterm:params-changed'))
+  } catch { /* 存储不可用时忽略 */ }
 }
 
 export interface ConnectionDialogProps {
@@ -148,18 +170,14 @@ function saveRememberedLogin(value: RememberedLogin): void {
 }
 
 export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: ConnectionDialogProps): ReactElement {
-  const [remembered] = useState<RememberedLogin>(loadRememberedLogin)
   const [prefs] = useState<UserLoginPrefs>(loadUserLoginPrefs)
   const [mode, setMode] = useState<EtermMode>(initialMode)
   const serverOptions = prefs.servers.length > 0 ? prefs.servers : BUILTIN_LOGIN_SERVERS
-  const [serverAddress, setServerAddress] = useState<string>(() => {
-    if (remembered.serverId && serverOptions.includes(remembered.serverId)) return remembered.serverId
-    return serverOptions.includes(prefs.server) ? prefs.server : serverOptions[0]!
-  })
-  const [account, setAccount] = useState(prefs.username || remembered.account)
-  const [password, setPassword] = useState(remembered.password)
+  const [serverAddress, setServerAddress] = useState<string>(() => (serverOptions.includes(prefs.server) ? prefs.server : serverOptions[0]!))
+  const [account, setAccount] = useState(prefs.username)
+  const [password, setPassword] = useState(prefs.password)
   void servers
-  const [remember, setRemember] = useState(remembered.remember)
+  const [remember, setRemember] = useState(prefs.remember)
   const [system, setSystem] = useState<EtermSystem>(prefs.system)
   const [error, setError] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -179,7 +197,10 @@ export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: C
     })
     setBusy(false)
     if (!ok) { setError('登录失败，请查看底部消息栏与 Log 窗口。'); return }
-    if (mode === 'online') saveRememberedLogin({ account: account.trim(), password, remember, serverId: serverAddress })
+    if (mode === 'online') {
+      saveRememberedLogin({ account: account.trim(), password, remember, serverId: serverAddress })
+      persistUserLoginPrefs({ username: account.trim(), password, rememberPassword: remember, server: serverAddress, port: prefs.port, secureTransport: prefs.secureTransport, system })
+    }
     onClose()
   }
 

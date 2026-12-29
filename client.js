@@ -7810,8 +7810,11 @@ var SKYTERM_CSS = `
 .skyterm-set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: end; min-width: 0; }
 .skyterm-set-grid-user { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 12px 16px; align-items: end; min-width: 0; }
 .skyterm-set-grid-proxy { grid-template-columns: 128px minmax(0, 1fr) 92px; }
+.skyterm-set-stack { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-width: 0; }
 .skyterm-set-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
 .skyterm-set-field-full { grid-column: 1 / -1; }
+.skyterm-set-field-narrow { width: 100%; max-width: 200px; flex: none; }
+.skyterm-set-stack > .skyterm-set-field-narrow { width: 200px; max-width: 100%; align-self: flex-start; }
 .skyterm-set-field > .skyterm-input,
 .skyterm-set-field > .skyterm-select {
   display: block; width: 100%; min-width: 0; max-width: 100%; flex: none; margin: 0;
@@ -9548,7 +9551,18 @@ var DEFAULT_LOGIN_SERVER = "pek3.eterm.com.cn";
 var SYSTEM_MODES = ["ICS", "DCS", "CRS"];
 var SYSTEM_LABELS = { ICS: "\u8BA2\u5EA7\u7CFB\u7EDF", DCS: "\u79BB\u6E2F\u7CFB\u7EDF", CRS: "\u4EE3\u7406\u4EBA\u7CFB\u7EDF" };
 function loadUserLoginPrefs() {
-  const fallback = { username: "", server: DEFAULT_LOGIN_SERVER, port: 443, servers: BUILTIN_LOGIN_SERVERS, secureTransport: true, system: "ICS", authMode: "\u5BC6\u7801\u8BA4\u8BC1" };
+  const legacy = loadRememberedLogin();
+  const fallback = {
+    username: legacy.account,
+    password: legacy.remember ? legacy.password : "",
+    remember: legacy.remember,
+    server: DEFAULT_LOGIN_SERVER,
+    port: 443,
+    servers: BUILTIN_LOGIN_SERVERS,
+    secureTransport: true,
+    system: "ICS",
+    authMode: "\u5BC6\u7801\u8BA4\u8BC1"
+  };
   try {
     const raw = localStorage.getItem(LOGIN_PARAM_STORAGE_KEY);
     if (!raw) return fallback;
@@ -9557,8 +9571,12 @@ function loadUserLoginPrefs() {
     const servers = BUILTIN_LOGIN_SERVERS;
     const server = typeof user.server === "string" && servers.includes(user.server) ? user.server : DEFAULT_LOGIN_SERVER;
     const system = user.system === "DCS" || user.system === "CRS" || user.system === "ICS" ? user.system : "ICS";
+    const remember = typeof user.rememberPassword === "boolean" ? user.rememberPassword : legacy.remember;
+    const storedPassword = typeof user.password === "string" ? user.password : legacy.password;
     return {
       username: typeof user.username === "string" ? user.username : "",
+      password: remember ? storedPassword : "",
+      remember,
       server,
       port: typeof user.port === "number" && user.port > 0 ? user.port : 443,
       servers,
@@ -9568,6 +9586,17 @@ function loadUserLoginPrefs() {
     };
   } catch {
     return fallback;
+  }
+}
+function persistUserLoginPrefs(patch) {
+  try {
+    const raw = localStorage.getItem(LOGIN_PARAM_STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    const user = { ...data.user ?? {}, ...patch, password: patch.rememberPassword ? patch.password : "" };
+    delete user.servers;
+    localStorage.setItem(LOGIN_PARAM_STORAGE_KEY, JSON.stringify({ ...data, user }));
+    window.dispatchEvent(new CustomEvent("skyterm:params-changed"));
+  } catch {
   }
 }
 var REMEMBERED_LOGIN_KEY = "skyterm.rememberedLogin.v1";
@@ -9594,18 +9623,14 @@ function saveRememberedLogin(value) {
   }
 }
 function ConnectionDialog({ initialMode, servers, onClose, onConnect }) {
-  const [remembered] = (0, import_react3.useState)(loadRememberedLogin);
   const [prefs] = (0, import_react3.useState)(loadUserLoginPrefs);
   const [mode, setMode] = (0, import_react3.useState)(initialMode);
   const serverOptions = prefs.servers.length > 0 ? prefs.servers : BUILTIN_LOGIN_SERVERS;
-  const [serverAddress, setServerAddress] = (0, import_react3.useState)(() => {
-    if (remembered.serverId && serverOptions.includes(remembered.serverId)) return remembered.serverId;
-    return serverOptions.includes(prefs.server) ? prefs.server : serverOptions[0];
-  });
-  const [account, setAccount] = (0, import_react3.useState)(prefs.username || remembered.account);
-  const [password, setPassword] = (0, import_react3.useState)(remembered.password);
+  const [serverAddress, setServerAddress] = (0, import_react3.useState)(() => serverOptions.includes(prefs.server) ? prefs.server : serverOptions[0]);
+  const [account, setAccount] = (0, import_react3.useState)(prefs.username);
+  const [password, setPassword] = (0, import_react3.useState)(prefs.password);
   void servers;
-  const [remember, setRemember] = (0, import_react3.useState)(remembered.remember);
+  const [remember, setRemember] = (0, import_react3.useState)(prefs.remember);
   const [system, setSystem] = (0, import_react3.useState)(prefs.system);
   const [error, setError] = (0, import_react3.useState)(void 0);
   const [busy, setBusy] = (0, import_react3.useState)(false);
@@ -9636,7 +9661,10 @@ function ConnectionDialog({ initialMode, servers, onClose, onConnect }) {
       setError("\u767B\u5F55\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u5E95\u90E8\u6D88\u606F\u680F\u4E0E Log \u7A97\u53E3\u3002");
       return;
     }
-    if (mode === "online") saveRememberedLogin({ account: account.trim(), password, remember, serverId: serverAddress });
+    if (mode === "online") {
+      saveRememberedLogin({ account: account.trim(), password, remember, serverId: serverAddress });
+      persistUserLoginPrefs({ username: account.trim(), password, rememberPassword: remember, server: serverAddress, port: prefs.port, secureTransport: prefs.secureTransport, system });
+    }
     onClose();
   };
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
@@ -10299,7 +10327,7 @@ var DEFAULT_BATCH = DEFAULT_BATCH_NAMES.map((name, i) => ({
 var DEFAULT_APPEARANCE = { fontFamily: "", fontSize: 15, foreground: "#33ff33", background: "#000000" };
 var DEFAULT_SETTINGS = {
   general: { sealCallback: true, monitorPrinter: true, maxHistoryScreens: 20 },
-  user: { username: "", secureTransport: true, server: DEFAULT_SERVER, port: 443, system: "ICS" },
+  user: { username: "", password: "", rememberPassword: true, secureTransport: true, server: DEFAULT_SERVER, port: 443, system: "ICS" },
   proxy: { enabled: false, noAuth: true, username: "", type: "Socks5", host: "", port: 1080 },
   keys: KEY_ACTIONS,
   batch: { bindings: DEFAULT_BATCH },
@@ -10380,6 +10408,16 @@ function saveProxyPassword(password) {
   } catch {
   }
 }
+function loadLegacyRemembered() {
+  try {
+    const raw = localStorage.getItem("skyterm.rememberedLogin.v1");
+    if (!raw) return { password: "", remember: true };
+    const parsed = JSON.parse(raw);
+    return { password: typeof parsed.password === "string" ? parsed.password : "", remember: parsed.remember !== false };
+  } catch {
+    return { password: "", remember: true };
+  }
+}
 function loadParamSettings() {
   const fallback = () => ({ ...DEFAULT_SETTINGS, user: { ...DEFAULT_SETTINGS.user }, batch: { bindings: [...DEFAULT_BATCH] } });
   try {
@@ -10389,10 +10427,17 @@ function loadParamSettings() {
     const userMerged = { ...DEFAULT_SETTINGS.user, ...parsed.user ?? {} };
     const storedServer = typeof userMerged.server === "string" ? userMerged.server.trim() : "";
     const system = userMerged.system === "DCS" || userMerged.system === "CRS" || userMerged.system === "ICS" ? userMerged.system : "ICS";
+    const rawRememberPassword = parsed.user?.rememberPassword;
+    const usersRemember = typeof rawRememberPassword === "boolean" ? rawRememberPassword : void 0;
+    const legacy = loadLegacyRemembered();
+    const rememberPassword = usersRemember ?? legacy.remember;
+    const password = typeof parsed.user?.password === "string" ? rememberPassword ? userMerged.password : "" : rememberPassword ? legacy.password : "";
     return {
       general: { ...DEFAULT_SETTINGS.general, ...parsed.general ?? {} },
       user: {
         username: typeof userMerged.username === "string" ? userMerged.username : "",
+        password,
+        rememberPassword,
         secureTransport: userMerged.secureTransport !== false,
         server: DEFAULT_SERVERS.includes(storedServer) ? storedServer : DEFAULT_SERVER,
         port: Number.isFinite(userMerged.port) ? userMerged.port : 443,
@@ -10410,7 +10455,15 @@ function loadParamSettings() {
 function saveParamSettings(settings) {
   const cleaned = {
     general: { ...settings.general },
-    user: { username: settings.user.username, secureTransport: settings.user.secureTransport, server: DEFAULT_SERVERS.includes(settings.user.server) ? settings.user.server : DEFAULT_SERVER, port: settings.user.port, system: settings.user.system },
+    user: {
+      username: settings.user.username,
+      password: settings.user.rememberPassword ? settings.user.password : "",
+      rememberPassword: settings.user.rememberPassword,
+      secureTransport: settings.user.secureTransport,
+      server: DEFAULT_SERVERS.includes(settings.user.server) ? settings.user.server : DEFAULT_SERVER,
+      port: settings.user.port,
+      system: settings.user.system
+    },
     proxy: { ...settings.proxy, host: settings.proxy.host.trim(), username: settings.proxy.username.trim() },
     keys: settings.keys.map((k) => ({ func: k.func, desc: k.desc, key: normalizeHotkey(k.key) })),
     batch: { bindings: settings.batch.bindings.map((b) => ({ key: normalizeHotkey(b.key), name: b.name.trim(), content: b.content })) },
@@ -10517,6 +10570,8 @@ function validateParamSettings(draft, password, cfg) {
   else if (!DEFAULT_SERVERS.includes(user.server)) add("connection", "\u9ED8\u8BA4\u670D\u52A1\u5668\u5FC5\u987B\u4ECE\u5185\u7F6E\u670D\u52A1\u5668\u5730\u5740\u5217\u8868\u4E2D\u9009\u62E9\uFF08\u5217\u8868\u56FA\u5B9A\uFF0C\u4E0D\u53EF\u81EA\u5B9A\u4E49\uFF09");
   if (!isIntInRange(user.port, 1, 65535)) add("connection", "\u7528\u6237\u8BBE\u5B9A\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
   if (/[\r\n\t]/.test(user.username)) add("connection", "\u7528\u6237\u540D\u4E0D\u80FD\u5305\u542B\u63A7\u5236\u5B57\u7B26");
+  if (user.password.length > 256) add("connection", "\u5BC6\u7801\u8FC7\u957F\uFF08\u6700\u591A 256 \u4E2A\u5B57\u7B26\uFF09");
+  if (/[\r\n]/.test(user.password)) add("connection", "\u5BC6\u7801\u4E0D\u80FD\u5305\u542B\u6362\u884C\u7B26");
   if (!SERVER_SYSTEMS.includes(user.system)) add("connection", "\u7CFB\u7EDF\u7C7B\u578B\u53EA\u80FD\u662F ICS\u3001DCS \u6216 CRS");
   if (proxy.enabled) {
     if (!proxy.host.trim()) add("connection", "\u5DF2\u542F\u7528\u4EE3\u7406\u670D\u52A1\u5668\uFF1A\u8BF7\u586B\u5199\u4EE3\u7406\u670D\u52A1\u5668\u5730\u5740");
@@ -10791,9 +10846,9 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }) {
     patch("batch", { bindings: draft.batch.bindings.filter((_, i) => i !== index) });
   };
   const connectionPage = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { title: "\u7528\u6237\u8BBE\u5B9A", desc: "\u7528\u6237\u540D\u3001\u9ED8\u8BA4\u670D\u52A1\u5668\u4E0E\u7CFB\u7EDF\u7C7B\u578B\u4F1A\u5E26\u5165\u5728\u7EBF\u767B\u5F55\u6846\u3002\u670D\u52A1\u5668\u5730\u5740\u4E3A\u5185\u7F6E\u56FA\u5B9A\u5217\u8868\uFF0C\u53EA\u80FD\u4E0B\u62C9\u9009\u62E9\uFF0C\u4E0D\u53EF\u589E\u52A0\u3001\u5220\u9664\u6216\u4FEE\u6539\u3002", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid-user", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-full", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { title: "\u7528\u6237\u8BBE\u5B9A", desc: "\u7528\u6237\u540D\u3001\u5BC6\u7801\u3001\u9ED8\u8BA4\u670D\u52A1\u5668\u4E0E\u7CFB\u7EDF\u7C7B\u578B\u4F1A\u5E26\u5165\u5728\u7EBF\u767B\u5F55\u6846\u3002\u670D\u52A1\u5668\u5730\u5740\u4E3A\u5185\u7F6E\u56FA\u5B9A\u5217\u8868\uFF0C\u53EA\u80FD\u4E0B\u62C9\u9009\u62E9\uFF0C\u4E0D\u53EF\u589E\u52A0\u3001\u5220\u9664\u6216\u4FEE\u6539\u3002", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-stack", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u7528\u6237\u540D" }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "input",
@@ -10806,6 +10861,28 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }) {
             }
           )
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u5BC6\u7801" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "password",
+              value: draft.user.password,
+              spellCheck: false,
+              autoComplete: "new-password",
+              placeholder: "\u5728\u7EBF\u767B\u5F55\u5BC6\u7801",
+              onChange: (e) => setUser({ password: e.target.value })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-set-rowcheck", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: draft.user.rememberPassword, onChange: (v) => setUser({ rememberPassword: v, password: v ? draft.user.password : "" }), label: "\u8BB0\u4F4F\u5BC6\u7801\uFF0C\u4E0B\u6B21\u767B\u5F55\u4E0D\u518D\u8F93\u5165", hint: draft.user.rememberPassword ? "\u5BC6\u7801\u968F\u7528\u6237\u8BBE\u5B9A\u4FDD\u5B58\u5728\u672C\u673A\u6D4F\u89C8\u5668\uFF0C\u5728\u7EBF\u767B\u5F55\u6846\u81EA\u52A8\u5E26\u51FA" : "\u4E0D\u4FDD\u5B58\u5BC6\u7801\uFF0C\u4E0B\u6B21\u5728\u7EBF\u767B\u5F55\u65F6\u9700\u91CD\u65B0\u8F93\u5165" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-narrow", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u8BA4\u8BC1\u6A21\u5F0F" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { className: "skyterm-select", value: "\u5BC6\u7801\u8BA4\u8BC1", disabled: true, "aria-label": "\u8BA4\u8BC1\u6A21\u5F0F\uFF08\u56FA\u5B9A\u4E3A\u5BC6\u7801\u8BA4\u8BC1\uFF09", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "\u5BC6\u7801\u8BA4\u8BC1", children: "\u5BC6\u7801\u8BA4\u8BC1" }) })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid-user", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "skyterm-field-label", children: [
             "\u670D\u52A1\u5668/\u57DF\u540D\u5730\u5740\uFF08\u56FA\u5B9A ",
@@ -13631,7 +13708,7 @@ function SelfHelpDialog({ onClose }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.12 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.13 \u7248\uFF09",
       onClose,
       width: 1060,
       className: "skyterm-selfhelp-modal",
@@ -13716,7 +13793,7 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.12";
+var APP_VERSION = "0.1.13";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
