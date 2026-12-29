@@ -9,6 +9,7 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { Dialog } from './dialogs.tsx'
 import { Icon } from './icons.tsx'
+import { WORKFLOW_CHAPTERS } from './workflowHelp.ts'
 
 interface HelpRow {
   readonly label: string
@@ -21,6 +22,8 @@ interface HelpTopic {
   readonly paragraphs?: readonly string[]
   readonly rows?: readonly HelpRow[]
   readonly pairs?: readonly (readonly [string, string])[]
+  /** 日常工作流程章节的原始行文本（含 > 指令高亮）。 */
+  readonly body?: string
 }
 
 const TOPICS: readonly HelpTopic[] = [
@@ -147,19 +150,50 @@ const TOPICS: readonly HelpTopic[] = [
   },
 ]
 
+/** 日常工作流程：总览 + 12 个章节（来自 eTerm 日常工作流程培训内容）。 */
+const WORKFLOW_TOPICS: readonly HelpTopic[] = [
+  { id: 'workflow', title: '日常工作流程' },
+  ...WORKFLOW_CHAPTERS.map((chapter): HelpTopic => ({ id: chapter.id, title: chapter.title, body: chapter.body })),
+]
+/** 原参考信息主题（移除旧的「登录」，登录内容已完整并入日常工作流程）。 */
+const REFERENCE_TOPICS: readonly HelpTopic[] = TOPICS.filter((t) => t.id !== 'login')
+const ALL_TOPICS: readonly HelpTopic[] = [...WORKFLOW_TOPICS, ...REFERENCE_TOPICS]
+
 const FONT_SCALES = [12.5, 14, 16] as const
 const FONT_LABELS = ['标准字号', '较大字号', '特大字号'] as const
 
+/** 渲染日常工作流程章节：> 后作为高亮指令，其余作为说明行/小标题。 */
+function WorkflowBody({ body }: { readonly body: string }): ReactElement {
+  const lines = body.split(/\r?\n/).map((line) => line.replace(/\s+$/, '')).filter((line) => line.trim().length > 0)
+  return (
+    <div className="skyterm-sh-workflow">
+      {lines.map((line, idx) => {
+        const gt = line.indexOf('>')
+        if (gt >= 0) {
+          return (
+            <div key={idx} className="skyterm-sh-line">
+              <span className="skyterm-sh-linelabel">{line.slice(0, gt)}</span>
+              <code className="skyterm-sh-code">{line.slice(gt)}</code>
+            </div>
+          )
+        }
+        const heading = /^[一二三四五六七八九十]+、/.test(line) || /^(常用特殊服务代码|操作流程示例|机位申请|特殊餐食|其他)[：:]?$/.test(line)
+        return <div key={idx} className={`skyterm-sh-line${heading ? ' skyterm-sh-line-heading' : ''}`}>{line}</div>
+      })}
+    </div>
+  )
+}
+
 export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): ReactElement {
-  const [topicId, setTopicId] = useState('login')
-  const [history, setHistory] = useState<string[]>(['login'])
+  const [topicId, setTopicId] = useState('workflow')
+  const [history, setHistory] = useState<string[]>(['workflow'])
   const [historyIndex, setHistoryIndex] = useState(0)
   const [sideOpen, setSideOpen] = useState(true)
   const [leftTab, setLeftTab] = useState<'目录' | '索引'>('目录')
   const [scaleIndex, setScaleIndex] = useState(0)
   const [showToc, setShowToc] = useState(false)
 
-  const topic = useMemo(() => TOPICS.find((t) => t.id === topicId) ?? TOPICS[0]!, [topicId])
+  const topic = useMemo(() => ALL_TOPICS.find((t) => t.id === topicId) ?? ALL_TOPICS[0]!, [topicId])
   const go = (id: string): void => {
     const nextHistory = [...history.slice(0, historyIndex + 1), id]
     setHistory(nextHistory)
@@ -181,11 +215,22 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
     setTopicId(history[idx]!)
     setShowToc(false)
   }
-  const indexed = useMemo(() => [...TOPICS].sort((a, b) => a.title.localeCompare(b.title, 'zh-Hans-CN')), [])
+  const indexed = useMemo(() => [...ALL_TOPICS].sort((a, b) => a.title.localeCompare(b.title, 'zh-Hans-CN')), [])
+  const topicButton = (t: HelpTopic): ReactElement => (
+    <button
+      key={t.id}
+      type="button"
+      className="skyterm-sh-topic"
+      data-active={!showToc && t.id === topicId}
+      onClick={() => go(t.id)}
+    >
+      <span className="skyterm-sh-q" aria-hidden="true">?</span><span>{t.title}</span>
+    </button>
+  )
 
   return (
     <Dialog
-      title="eTerm 自助培训（SkyTerm 0.1.1 版）"
+      title="eTerm 自助培训（SkyTerm 0.1.2 版）"
       onClose={onClose}
       width={880}
       className="skyterm-selfhelp-modal"
@@ -201,7 +246,7 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
           <button type="button" className="skyterm-sh-tool" disabled={historyIndex >= history.length - 1} onClick={forward}>
             <Icon name="redo" size={17} /><span>前进</span>
           </button>
-          <button type="button" className="skyterm-sh-tool" onClick={() => go('login')}>
+          <button type="button" className="skyterm-sh-tool" onClick={() => go('workflow')}>
             <Icon name="hotel" size={17} /><span>主页</span>
           </button>
           <button type="button" className="skyterm-sh-tool" onClick={() => setScaleIndex((i) => (i + 1) % FONT_SCALES.length)}>
@@ -217,17 +262,14 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
                 <button type="button" data-active={leftTab === '索引'} onClick={() => setLeftTab('索引')}>索引(N)</button>
               </div>
               <div className="skyterm-sh-list">
-                {(leftTab === '目录' ? TOPICS : indexed).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className="skyterm-sh-topic"
-                    data-active={!showToc && t.id === topicId}
-                    onClick={() => go(t.id)}
-                  >
-                    <span className="skyterm-sh-q" aria-hidden="true">?</span><span>{t.title}</span>
-                  </button>
-                ))}
+                {leftTab === '目录' ? (
+                  <>
+                    <div className="skyterm-sh-group">日常工作流程</div>
+                    {WORKFLOW_TOPICS.map(topicButton)}
+                    <div className="skyterm-sh-group">参考信息</div>
+                    {REFERENCE_TOPICS.map(topicButton)}
+                  </>
+                ) : indexed.map(topicButton)}
               </div>
             </aside>
           ) : null}
@@ -236,7 +278,7 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
               <>
                 <h3 className="skyterm-sh-title">目录</h3>
                 <div className="skyterm-sh-toc">
-                  {TOPICS.map((t) => (
+                  {ALL_TOPICS.map((t) => (
                     <button key={t.id} type="button" className="skyterm-sh-tocitem" onClick={() => go(t.id)}>
                       <span className="skyterm-sh-q" aria-hidden="true">?</span>{t.title}
                     </button>
@@ -246,30 +288,56 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
             ) : (
               <>
                 <h3 className="skyterm-sh-title">{topic.title}</h3>
-                {topic.paragraphs?.map((p, i) => <p key={i} className="skyterm-sh-para">{p}</p>)}
-                {topic.rows ? (
-                  <ol className="skyterm-sh-rows">
-                    {topic.rows.map((row) => (
-                      <li key={row.label}>
-                        <span className="skyterm-sh-rowlabel">{row.label}</span>
-                        {row.code ? <code className="skyterm-sh-code">{row.code}</code> : null}
-                      </li>
-                    ))}
-                  </ol>
-                ) : null}
-                {topic.pairs ? (
-                  <div className="skyterm-sh-pairs">
-                    {topic.pairs.map(([left, right]) => (
-                      <div key={`${left}-${right}`} className="skyterm-sh-pair">
-                        <span className="skyterm-sh-pairleft">{left}</span>
-                        <code className="skyterm-sh-code">{right}</code>
+                {topic.id === 'workflow' ? (
+                  <>
+                    <p className="skyterm-sh-para">日常工作流程共 12 个章节，点击章节标题查看详细指令；左侧「目录」可直接切换章节。</p>
+                    <div className="skyterm-sh-workflow-overview">
+                      {WORKFLOW_CHAPTERS.map((chapter, idx) => (
+                        <button key={chapter.id} type="button" className="skyterm-sh-ovitem" onClick={() => go(chapter.id)}>
+                          <span className="skyterm-sh-ovnum">{idx + 1}</span><span>{chapter.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : topic.body !== undefined ? (
+                  <WorkflowBody body={topic.body} />
+                ) : (
+                  <>
+                    {topic.paragraphs?.map((p, i) => <p key={i} className="skyterm-sh-para">{p}</p>)}
+                    {topic.rows ? (
+                      <ol className="skyterm-sh-rows">
+                        {topic.rows.map((row) => (
+                          <li key={row.label}>
+                            <span className="skyterm-sh-rowlabel">{row.label}</span>
+                            {row.code ? <code className="skyterm-sh-code">{row.code}</code> : null}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : null}
+                    {topic.pairs ? (
+                      <div className="skyterm-sh-pairs">
+                        {topic.pairs.map(([left, right]) => (
+                          <div key={`${left}-${right}`} className="skyterm-sh-pair">
+                            <span className="skyterm-sh-pairleft">{left}</span>
+                            <code className="skyterm-sh-code">{right}</code>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    ) : null}
+                  </>
+                )}
+                {topic.id !== 'workflow' ? (
+                  <div className="skyterm-sh-return">
+                    <button
+                      type="button"
+                      className="skyterm-sh-link"
+                      onClick={() => {
+                        if (topic.id.startsWith('wf-')) go('workflow')
+                        else { setShowToc(true); setSideOpen(true) }
+                      }}
+                    >返回目录</button>
                   </div>
                 ) : null}
-                <div className="skyterm-sh-return">
-                  <button type="button" className="skyterm-sh-link" onClick={() => { setShowToc(true); setSideOpen(true) }}>返回目录</button>
-                </div>
               </>
             )}
           </main>

@@ -1309,4 +1309,25 @@ export const SKYTERM_CSS = `
 .skyterm-ps-fontpage .skyterm-ps-fontbuttons { margin-top: 8px; }
 .skyterm-ps-fontpage .skyterm-ps-fontmeta { margin-top: 6px; }
 .skyterm-ps-fontpage .skyterm-btn { height: 28px; font-size: 12px; padding: 0 10px; }
+
+/* 自助培训：日常工作流程 */
+.skyterm-sh-group {
+  padding: 8px 8px 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.4px;
+  color: var(--dsw-alias-label-tertiary); user-select: none;
+}
+.skyterm-sh-workflow-overview { display: flex; flex-direction: column; gap: 3px; max-width: 560px; }
+.skyterm-sh-ovitem {
+  display: flex; align-items: center; gap: 10px; text-align: left; border: none; background: transparent;
+  padding: 6px 8px; border-radius: 7px; font: inherit; font-size: 1em; line-height: 1.5;
+  color: var(--dsw-alias-label-primary); cursor: pointer;
+}
+.skyterm-sh-ovitem:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-sh-ovnum { width: 24px; flex: none; text-align: right; color: var(--dsw-alias-label-tertiary); font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 0.85em; }
+.skyterm-sh-workflow { display: flex; flex-direction: column; gap: 1px; }
+.skyterm-sh-line { white-space: pre-wrap; word-break: break-word; line-height: 1.75; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-line-heading { font-weight: 600; margin-top: 10px; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-workflow .skyterm-sh-code {
+  display: inline; white-space: pre-wrap; word-break: break-word; padding: 1px 6px; margin: 1px 2px;
+  font-weight: 600; line-height: 1.6;
+}
 `

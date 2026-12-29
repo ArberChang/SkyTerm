@@ -1,6 +1,6 @@
 {
   "name": "dsh-skyterm",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "SkyTerm — eTerm 3 风格 ETERM 终端工作台（DSH 插件）：多会话、菜单/工具栏/信息栏/状态栏、订座+离港指令、离线/在线、心跳重连、皮肤联动",
   "license": "MIT",
   "author": "ArberChang",

@@ -7671,6 +7671,27 @@ var SKYTERM_CSS = `
 .skyterm-ps-fontpage .skyterm-ps-fontbuttons { margin-top: 8px; }
 .skyterm-ps-fontpage .skyterm-ps-fontmeta { margin-top: 6px; }
 .skyterm-ps-fontpage .skyterm-btn { height: 28px; font-size: 12px; padding: 0 10px; }
+
+/* \u81EA\u52A9\u57F9\u8BAD\uFF1A\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B */
+.skyterm-sh-group {
+  padding: 8px 8px 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.4px;
+  color: var(--dsw-alias-label-tertiary); user-select: none;
+}
+.skyterm-sh-workflow-overview { display: flex; flex-direction: column; gap: 3px; max-width: 560px; }
+.skyterm-sh-ovitem {
+  display: flex; align-items: center; gap: 10px; text-align: left; border: none; background: transparent;
+  padding: 6px 8px; border-radius: 7px; font: inherit; font-size: 1em; line-height: 1.5;
+  color: var(--dsw-alias-label-primary); cursor: pointer;
+}
+.skyterm-sh-ovitem:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-sh-ovnum { width: 24px; flex: none; text-align: right; color: var(--dsw-alias-label-tertiary); font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 0.85em; }
+.skyterm-sh-workflow { display: flex; flex-direction: column; gap: 1px; }
+.skyterm-sh-line { white-space: pre-wrap; word-break: break-word; line-height: 1.75; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-line-heading { font-weight: 600; margin-top: 10px; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-workflow .skyterm-sh-code {
+  display: inline; white-space: pre-wrap; word-break: break-word; padding: 1px 6px; margin: 1px 2px;
+  font-weight: 600; line-height: 1.6;
+}
 `;
 
 // src/client/service.ts
@@ -10771,6 +10792,430 @@ function ColumnListPage({ title, columns, rows, onChange, onSave }) {
 
 // src/client/SelfHelp.tsx
 var import_react5 = require("react");
+
+// src/client/workflowHelp.ts
+var WORKFLOW_CHAPTERS = [
+  {
+    id: "wf-login",
+    title: "\u767B\u5F55",
+    body: `1.\u8FDB\u5165\u7CFB\u7EDF >$$OPEN TIPC3
+2.\u8F93\u5165\u5DE5\u4F5C\u53F7 >SI\uFF1A\u5DE5\u4F5C\u53F7/\u5BC6\u7801
+3.\u67E5\u770BPID\u72B6\u6001 >DA
+4.\u9000\u51FA\u7CFB\u7EDF >SO
+5.\u4FEE\u6539\u5BC6\u7801 >AN\uFF1A\u65E7\u5BC6\u7801/\u65B0\u5BC6\u7801
+6.\u968F\u65F6\u67E5\u770BSIGN-IN\u4FE1\u606F >SIIF:
+7.\u6307\u4EE4\u4F7F\u7528\u5E2E\u52A9 >HELP: \u6307\u4EE4
+8.\u5C4F\u5E55\u5411\u4E0A\u4E00\u9875 >PB
+9.\u5C4F\u5E55\u5411\u4E0B\u4E00\u9875 >PN
+10.\u6E05\u5C4F\u6307\u4EE4 >CP
+11.\u91CD\u590D\u663E\u793A\u5F53\u524D\u9875 >PG
+12.\u4E00\u5C4F\u663E\u793A\u6240\u6709\u5185\u5BB9 >PN1`
+  },
+  {
+    id: "wf-query",
+    title: "\u67E5\u8BE2",
+    body: `1. \u822A\u73ED\u5EA7\u4F4D\u53EF\u5229\u7528\u663E\u793A >AV: H/\u57CE\u5E02\u5BF9/\u65E5\u671F/\u65F6\u95F4/ \u822A\u7A7A\u516C\u53F8\u4EE3\u7801\uFF08\u6216GDS\u4EE3\u7801)
+2. \u6700\u65E9\u6709\u5EA7\u4F4D\u822A\u73ED\u67E5\u8BE2 >FV: \u57CE\u5E02\u5BF9/\u65E5\u671F/\u8D77\u98DE\u65F6\u95F4/\u5EA7\u4F4D\u6570/\u822A\u7A7A\u516C\u53F8\u4EE3\u7801\uFF08\u6216GDS\u4EE3\u7801)/\u7ECF\u505C\u6807\u5FD7 / \u8231\u4F4D
+3. \u822A\u73ED\u98DE\u884C\u5468\u671F\u7684\u67E5\u8BE2 >SK: \u57CE\u5E02\u5BF9/\u65E5\u671F/\u65F6\u95F4/\u822A\u7A7A\u516C\u53F8\u4EE3\u7801/ \u8231\u4F4D
+4. \u822A\u73ED\u7ECF\u505C\u70B9\u548C\u8D77\u964D\u65F6\u95F4\u7684\u663E\u793A\u6307\u4EE4 >FF: \u822A\u73ED\u53F7/\u65E5\u671F
+5. \u6307\u5B9A\u65E5\u671F\u7684\u822A\u6BB5\u4E0A\u7684\u822A\u73ED\u8BE6\u7EC6\u4FE1\u606F\u663E\u793A >DSG:C/\u822A\u73ED\u53F7/\u5EA7\u4F4D\u7B49\u7EA7/\u65E5\u671F/\u822A\u6BB5
+\u6216 RT\u4E4B\u540E\uFF0C >DSG: \u822A\u73ED\u5E8F\u53F7`
+  },
+  {
+    id: "wf-info",
+    title: "\u4FE1\u606F\u67E5\u8BE2\u53CA\u8F85\u52A9\u529F\u80FD",
+    body: `\u4E00\u300124\u5C0F\u65F6\u5317\u4EAC\u5929\u6C14\u9884\u62A5 WF >WF \u57CE\u5E02\u4E09\u5B57\u4EE3\u7801
+
+\u4E8C\u3001\u673A\u573A\u8F6C\u673A\u4FE1\u606F\u67E5\u8BE2 DSM >DSM: PEK
+
+\u4E09\u3001\u673A\u573A\u3001\u56FD\u5BB6\u3001\u822A\u7A7A\u516C\u53F8\u4EE3\u7801\u67E5\u8BE2 CNTD/CD
+1)\u67E5\u8BE2\u57CE\u5E02\u4E09\u5B57\u4EE3\u7801>CNTD T/BEIJING
+2)\u67E5\u8BE2\u57CE\u5E02\u540D\u79F0>CD PEK
+3)\u67E5\u8BE2\u4E00\u4E2A\u56FD\u5BB6\u6240\u6709\u57CE\u5E02>CNTD A/CN
+4)\u67E5\u8BE2\u56FD\u5BB6\u5168\u79F0>CNTD C/CN
+5)\u67E5\u8BE2\u56FD\u5BB6\u4E24\u5B57\u7801>CNTD N/CHINA
+6)\u67E5\u8BE2\u822A\u7A7A\u516C\u53F8\u4FE1\u606F>CNTD D/CA
+7)\u67E5\u8BE2\u822A\u7A7A\u516C\u53F8\u4E24\u5B57\u4EE3\u7801>CNTD M/AIR CHINA
+
+\u56DB\u3001\u8BA1\u7B97CO
+1)\u56DB\u5219\u8FD0\u7B97>CO 100+2
+2)\u8BA1\u7B97\u5317\u4EAC\u548C\u5DF4\u9ECE\u7684\u65F6\u5DEE>CO T/PEKCDG
+3)\u663E\u793A\u5DF4\u9ECE10\u67081\u65E50\u70B9\u7684GMT\u6807\u51C6\u65F6\u95F4>CO T/CDG/1OCT/0000
+4)\u82F1\u91CC\u6362\u7B97\u6210\u516C\u91CC>CO K/\u82F1\u91CC\u6570
+5)\u516C\u91CC\u6362\u7B97\u6210\u82F1\u91CC>CO M/\u516C\u91CC\u6570
+
+\u4E94\u3001\u65E5\u671F\u67E5\u8BE2DATE
+1)\u663E\u793A\u5F53\u524D\u65E5\u671F\u548C\u661F\u671F\u51E0>DATE
+2)\u663E\u793A10\u5929\uFF0C90\u5929\u540E\u7684\u65E5\u671F>DATE 10/90
+3)\u663E\u793A2004\u5E741\u67081\u65E5\u7684\u524D2\u5929\uFF0C\u53CA\u540E20\u5929\u7684\u65E5\u671F>DATE 1JAN04/-2/20
+
+\u516D\u3001\u65F6\u95F4\u67E5\u8BE2TIME
+1)\u663E\u793A\u5F53\u524D\u65F6\u95F4>TIME
+2)\u5317\u4EAC\u65F6\u95F42004\u5E741\u67081\u65E5\u96F6\u70B9\u7684\u5DF4\u9ECE\u65F6\u95F4>TIME 1JAN04/0000/CDG
+3)\u7EBD\u7EA6\u65F6\u95F42004\u5E741\u67081\u65E5\u96F6\u70B9\u7684\u5317\u4EAC\u3001\u5DF4\u9ECE\u65F6\u95F4>TIME NYC/1JAN/0000/PEK/CDG
+
+\u4E03\u3001\u957F\u5EA6\u3001\u91CD\u91CF\u3001\u6E29\u5EA6\u6362\u7B97 CV
+1)100\u516C\u91CC\u6362\u7B97\u6210\u82F1\u91CC>CV 100KM
+2)100\u82F1\u91CC\u6362\u7B97\u6210\u516C\u91CC>CV 100MI
+3)\u6444\u6C0F35\u5EA6\u8F6C\u5316\u4E3A\u534E\u6C0F\u5EA6>CV 35C
+4)\u534E\u6C0F95\u5EA6\u8F6C\u5316\u4E3A\u6444\u6C0F\u5EA6>CV 95F
+5)10\u82F1\u9551\u8F6C\u5316\u4E3A\u516C\u65A4>CV 10LB
+6)10\u516C\u65A4\u8F6C\u5316\u4E3A\u82F1\u9551\uFF0D\u78C5>CV 10KG
+
+\u516B\u3001\u67E5\u8BE2\u4E2D\u6587\u4FE1\u606FYI
+1)\u663E\u793A\u6240\u6709\u9759\u6001\u4FE1\u606F\u7684\u76EE\u5F55>YI
+2)\u663E\u793A\u4E0D\u542B\u526F\u6807\u9898\u7684\u516C\u544A>YI\u6807\u9898
+3)\u663E\u793A\u6709\u526F\u6807\u9898\u7684\u516C\u544A>YI I/\u67D0\u6807\u9898
+
+\u4E5D\u3001\u65C5\u6E38\u4FE1\u606F\u67E5\u8BE2TIM
+1)\u67E5\u8BE2\u7B7E\u8BC1\u4FE1\u606F>TIM TIFV
+2)\u67E5\u8BE2\u5065\u5EB7\u68C0\u75AB\u4FE1\u606F>TIM TIFH
+3)\u540C\u65F6\u67E5\u8BE2\u7B7E\u8BC1\u3001\u5065\u5EB7\u68C0\u75AB\u4FE1\u606F >TIM TIFA
+4)\u67E5\u8BE2\u4E0E\u51FA\u5165\u5883\u6709\u5173\u7684\u4FE1\u606F>TIM TIDFT/\u57CE\u5E02/\u7AE0\u8282/\u5C0F\u6807\u9898/\u9875\u7801
+5)\u663E\u793ATIM\u5E2E\u52A9\u529F\u80FD>TIM TIHELP
+6)\u663E\u793ATIM\u4E2D\u6709\u5173\u89C4\u5219>TIM TIRULES
+7)\u663E\u793A\u7EFC\u5408\u65C5\u6E38\u4FE1\u606F\u65B0\u95FB>TIM TINEWS
+8)\u663E\u793A\u4E0B\u4E00\u9875>TIPN
+9)\u663E\u793A\u4E0A\u4E00\u9875>TIPB`
+  },
+  {
+    id: "wf-pnr",
+    title: "\u5EFA\u7ACBPNR",
+    body: `\u4E00\u3001\u822A\u6BB5\u9884\u8BA2
+1)\u76F4\u63A5\u5EFA\u7ACB\u822A\u6BB5\u7EC4 SS>SS CA1537/Y/1OCT/PEKNKGNN1/1225 1400
+2)\u95F4\u63A5\u5EFA\u7ACB\u822A\u6BB5\u7EC4 SD>AV PEKCAN
+>SD 1Y1
+3)OPEN\u822A\u6BB5\u7684\u5EFA\u7ACB SN>SN YY/F/PEKCAN
+>SN CZ/F/PEKCAN
+4)ARNK\u6BB5\u7684\u5EFA\u7ACB SA >SA TSNPEK
+5) \u65C5\u5BA2\u884C\u7A0B\u63D0\u793A>SA MU5119Y1OCT SHAPEK HK
+6)\u8C03\u6574\u822A\u6BB5\u987A\u5E8F CS>CS 2/1
+
+\u4E8C\u3001\u59D3\u540D\u8F93\u5165 NM
+1)\u82F1\u6587\u59D3\u540D\u7684\u8F93\u5165>NM 1STEPHEN/HAETTI 1ZHU/QI
+2)\u540C\u59D3\u65C5\u5BA2\u82F1\u6587\u540D\u7684\u8F93\u5165>NM 2ZHANG/JIAN/QIANG
+3)\u4E2D\u6587\u59D3\u540D\u7684\u8F93\u5165>NM 1\u6768\u632F\u632F 1\u9A6C\u6C38
+4)\u65E0\u4EBA\u966A\u4F34\u513F\u7AE5\u59D3\u540D\u8F93\u5165>NM 1\u9A6C\u6653\u6D8C(UM4)
+5)\u5E26\u4E00\u4E2A\u5A74\u513F\u7684\u6210\u4EBA\u8F93\u5165\u59D3\u540D>NM 1\u9A6C\u6C38
+>XN IN/\u9A6C\u6653\u6D8CINF(MAR01)P1
+6)\u5EFA\u7ACB\u4E00\u4E2A\u56E2\u540D\u4E3ACHANGYOU\u768412\u4EBA\u7684\u56E2\u4F53PNR>GN 12CHANGYOU
+
+\u4E09\u3001\u8054\u7CFB\u65B9\u5F0F CT >CT PEK/1234567
+
+\u56DB\u3001\u8BC1\u4EF6\u4FE1\u606F\u8F93\u5165 SSR (\u6CE8\u610F\uFF1ACA\u8868\u793A\u76F8\u5E94\u7684\u822A\u7A7A\u516C\u53F8\u4EE3\u7801)
+1) \u56FD\u5185\u65C5\u5BA2 >SSR FOID CA HK/\u8BC1\u4EF6\u4EE3\u7801\u53CA\u53F7\u7801/Pn \u8BC1\u4EF6\u79CD\u7C7B\u4EE3\u7801\uFF1ANI-\u8EAB\u4EFD\u8BC1\uFF1B PP-\u62A4\u7167\uFF1B ID-\u5176\u4ED6\u8BC1\u4EF6
+2) \u56FD\u9645\u65C5\u5BA2>SSR PSPT CA HK/\u62A4\u7167\u53F7\u7801/\u56FD\u7C4D/\u65C5\u5BA2\u751F\u65E5/\u65C5\u5BA2\u59D3/\u65C5\u5BA2\u540D/\u6027\u522B\u53CA\u5A74\u513F\u6807\u8BC6/\u6301\u6709\u4EBA\u6807\u8BC6/Pn
+\u6CE8\uFF1A\u4E0B\u5212\u7EBF\u90E8\u5206\u4E3A\u5FC5\u8F93\u9879
+
+\u4E94\u3001\u51FA\u7968\u65F6\u9650 TKTL >TK:TL/1200/01OCT/BJS123
+
+\u516D\u3001\u624B\u5DE5\u7968\u53F7\u8F93\u5165 TKT>TKT/783-2203752149/P1
+
+\u4E03\u3001\u7968\u4EF7\u4FE1\u606F\u7684\u7B80\u6613\u8F93\u5165 FC/FN
+
+\u516B\u3001\u9009\u62E9\u5236\u5B9A\u822A\u6BB5\u8FDB\u884C\u7968\u4EF7\u8BA1\u7B97\u6216\u6253\u7968SEL>SEL: \u6307\u5B9A\u822A\u6BB5\u5E8F\u53F7
+
+\u4E5D\u3001 \u56FD\u5185BSP\u5BA2\u7968\u81EA\u52A8\u751F\u6210FN/FC/FP\u9879\uFF1A>PAT:
+
+\u5341\u3001\u56FD\u9645\u5BA2\u7968\u7ECF\u8FC7QTE/XS FSQ, \u81EA\u52A8\u751F\u6210FN/FC\u9879\uFF1A >DFSQ:
+
+\u5341\u4E00\u3001\u4ED8\u6B3E\u65B9\u5F0F\u7EC4 FP>FP:CASH/ CHECK,CNY
+
+\u5341\u4E8C\u3001\u7B7E\u6CE8\u4FE1\u606F\u7EC4 EI
+
+\u5341\u4E09\u3001\u65C5\u6E38\u4EE3\u7801\u7EC4 TC (\u4E00\u822C\u6309\u7167\u822A\u7A7A\u516C\u53F8\u8981\u6C42\u8F93\u5165)
+
+\u5341\u56DB\u3001\u6253\u7968\u9884\u89C8 TKTV>TKTV: \u6253\u7968\u673A\u5E8F\u53F7
+
+\u5341\u4E94\u3001\u7968\u53F7\u81EA\u52A8\u4F20\u8F93 STN>STN: \u7968\u53F7/Pn/\u6307\u5B9A\u822A\u6BB5\u5E8F\u53F7
+
+\u5341\u516D\u3001\u5BA2\u7968\u6253\u5370 DZ
+\u6253\u5370PNR\u4E2D\u6240\u6709\u4EBA\u7684\u5BA2\u7968>DZ:1
+\u4EC5\u6253\u5370\u7B2C\u4E00\u4E2A\u6210\u4EBA\u6240\u643A\u5E26\u7684\u5A74\u513F\u5BA2\u7968>DZ:1/P1, INF
+\u4EC5\u6253\u5370\u7B2C\u4E00\u4E2A\u6210\u4EBA\u7684\u5BA2\u7968>DZ:1/P1, ADL
+\u6253\u5370PNR\u4E2D\u6240\u6709\u5A74\u513F\u5BA2\u7968>DZ:1,INF
+\u6253\u5370PNR\u4E2D\u6240\u6709\u6210\u4EBA\u5BA2\u7968>DZ:1, ADL`
+  },
+  {
+    id: "wf-ssr",
+    title: "\u7279\u6B8A\u670D\u52A1 SSR",
+    body: `\u4E00\u3001\u67E5\u770B\u822A\u73ED\u5EA7\u4F4D\u56FEADM>ADM:\u822A\u6BB5\u5E8F\u53F7/\u822A\u6BB5
+\u4E8C\u3001\u8FDB\u884C\u673A\u4E0A\u5EA7\u4F4D\u9884\u8BA2 ASR>ASR: \u822A\u6BB5\u5E8F\u53F7/\u5EA7\u4F4D\u53F7
+\u4E09\u3001\u91CC\u7A0B\u8F93\u5165 >SSR FQTV\u627F\u8FD0\u822A\u7A7A\u516C\u53F8\u4EE3\u7801HK1/\u53D1\u5361\u822A\u7A7A\u516C\u53F8\u4EE3\u7801 \u5361\u53F7/Pn
+\u56DB\u3001\u5176\u4ED6\u7279\u6B8A\u670D\u52A1\u7684\u7533\u8BF7
+>SSR \u7279\u6B8A\u670D\u52A1\u4EE3\u7801 \u822A\u7A7A\u516C\u53F8 NN\u6570\u91CF/Pn/Sn
+
+\u5E38\u7528\u7279\u6B8A\u670D\u52A1\u4EE3\u7801\uFF1A
+\u673A\u4F4D\u7533\u8BF7
+NSSA\uFF1A\u65E0\u70DF\u9760\u8D70\u5ECA\u7684\u5EA7\u4F4D   NSSW\uFF1A\u65E0\u70DF\u9760\u7A97\u7684\u5EA7\u4F4D
+NSST\uFF1A\u65E0\u70DF\u5EA7\u4F4D   SMSA\uFF1A\u5438\u70DF\u9760\u8D70\u5ECA\u7684\u5EA7\u4F4D
+SMSW\uFF1A\u5438\u70DF\u9760\u7A97\u7684\u5EA7\u4F4D  SMST\uFF1A\u5438\u70DF\u5EA7\u4F4D
+
+\u7279\u6B8A\u9910\u98DF
+AVML\uFF1A\u4E9A\u6D32\u7D20\u98DF   BLML\uFF1A\u6D41\u98DF
+CHML\uFF1A\u513F\u7AE5\u9910   DBML\uFF1A\u7CD6\u5C3F\u75C5\u60A3\u8005\u9910
+FPML\uFF1A\u6C34\u679C\u62FC\u76D8   SFML\uFF1A\u6D77\u6D0B\u9910
+HFML\uFF1A\u9AD8\u7EA4\u7EF4\u9910   HNML\uFF1A\u5370\u5EA6\u9910
+BBML\uFF1A\u5A74\u513F\u9910   KSML\uFF1A\u72B9\u592A\u6559\u9910
+LCML\uFF1A\u4F4E\u5361\u8DEF\u91CC\u9910   LFML\uFF1A\u4F4E\u80C6\u56FA\u9187\u3001\u4F4E\u8102\u80AA\u9910
+LSML\uFF1A\u65E0\u76D0\u9910   MOML\uFF1A\u7A46\u65AF\u6797\u9910
+VLML\uFF1A\u7D20\u98DF\uFF08\u542B\u7CD6\u3001\u9E21\u86CB)  VGML\uFF1A\u7D20\u98DF\uFF08\u65E0\u7CD6)
+
+\u5176\u4ED6
+PETC\uFF1A\u5BA0\u7269\uFF08\u9700\u8981\u8BE6\u7EC6\u8BF4\u660E)   BSCT\uFF1A\u6447\u7BEE\u8F66/\u540A\u5E8A/\u5A74\u513F\u6447\u7BEE
+BIKE\uFF1A\u81EA\u884C\u8F66\uFF08\u987B\u8BF4\u660E\u6570\u91CF)   SLPR\uFF1A\u673A\u8231\u5185\u5E8A\u94FA\uFF08\u4E0D\u5305\u62EC\u62C5\u67B6)
+BLND\uFF1A\u76F2\u4EBA\u65C5\u5BA2\uFF08\u5982\u679C\u6709\u5BFC\u76F2\u72AC\u6216\u5176\u4ED6\u52A8\u7269\u966A\u4F34\uFF0C\u987B\u8BE6\u7EC6\u8BF4\u660E)
+BULK\uFF1A\u8D85\u5927\u884C\u674E\uFF08\u987B\u8BF4\u660E\u6570\u91CF\u3001\u91CD\u91CF\u548C\u5C3A\u5BF8)
+CBBG\uFF1A\u653E\u7F6E\u673A\u8231\u884C\u674E\uFF08\u8D2D\u4E70\u4E86\u989D\u5916\u5EA7\u4F4D\uFF0C\u987B\u8BF4\u660E\u6570\u91CF\uFF0C\u91CD\u91CF\u53CA\u5C3A\u5BF8)
+DEAF\uFF1A\u804B\u54D1\u65C5\u5BA2\uFF08\u5982\u679C\u6709\u52A9\u542C\u72D7\u6216\u5176\u4ED6\u52A8\u7269\u966A\u4F34\uFF0C\u987B\u8BE6\u7EC6\u8BF4\u660E)
+DEPA\uFF1A\u88AB\u9A71\u9010\u51FA\u5883\uFF08\u6709\u4EBA\u966A\u4F34)   DEPU\uFF1A\u88AB\u9A71\u9010\u5904\u5883\uFF08\u65E0\u4EBA\u966A\u4F34)
+XBAG\uFF1A\u989D\u5916\u884C\u674E\uFF08\u987B\u8BF4\u660E\u6570\u91CF\u3001\u91CD\u91CF\u548C\u5C3A\u5BF8)
+FRAG\uFF1A\u6613\u788E\u884C\u674E\uFF08\u987B\u8BF4\u660E\u6570\u91CF\u3001\u91CD\u91CF\u548C\u5C3A\u5BF8)
+MEDA\uFF1A\u5065\u5EB7\u72B6\u51B5\uFF08\u9700\u8981\u65C5\u5BA2\u533B\u7597\u72B6\u51B5\u8BC1\u660E)
+SPEQ\uFF1A\u4F53\u80B2\u8BBE\u65BD\uFF08\u987B\u6307\u660E\u8BBE\u5907\u7C7B\u578B\u3001\u6570\u91CF\u3001\u91CD\u91CF\u548C\u5C3A\u5BF8)
+STCR\uFF1A\u62C5\u67B6\u65C5\u5BA2   UMNR\uFF1A\u65E0\u4EBA\u966A\u4F34\u513F\u7AE5`
+  },
+  {
+    id: "wf-retrieve",
+    title: "PNR\u63D0\u53D6\u548C\u4FEE\u6539",
+    body: `\u4E00\u3001PNR\u63D0\u53D6
+1)\u8BB0\u5F55\u7F16\u53F7\u63D0\u53D6PNR >RT \u8BB0\u5F55\u7F16\u53F7
+2)\u6839\u636E\u65C5\u5BA2\u540D\u5355\u63D0\u53D6PNR >RT\u65C5\u5BA2\u59D3\u540D/\u822A\u73ED\u53F7/\u65E5\u671F
+3)\u63D0\u53D6\u5B8C\u6574PNR >RT C/\u8BB0\u5F55\u7F16\u53F7
+4)\u63D0\u53D6PNR\u7684\u5386\u53F2\u90E8\u5206 >RT U
+5)\u8FD4\u56DE\u5230PNR\u7684\u73B0\u884C\u90E8\u5206 >RT A
+6)\u6309\u7167\u822A\u73ED\u7684\u65C5\u5BA2\u540D\u5355\u63D0\u53D6>ML C/CA1301/10DEC >RT \u5E8F\u53F7
+7) \u63D0\u53D6\u672C\u90E8\u95E8\u5728\u8BE5\u822A\u73ED\u7684\u6240\u6709\u8BA2\u5EA7\u8BB0\u5F55\uFF08RR\u3001HK\u3001HN\u3001HL\u3001HX\uFF09>ML C/CA1321/7OCT
+8)\u63D0\u53D6\u6240\u6709\u56E2\u4F53PNR\u8BB0\u5F55>ML G/CA1321/7OCT
+9)\u63D0\u53D6\u6240\u6709\u8BA2\u59A5\u5EA7\u4F4D\u7684\u8BB0\u5F55>ML B/CA1321/7OCT
+10)\u63D0\u53D6\u6240\u6709\u672A\u8BC1\u5B9E\u5EA7\u4F4D\u7684\u8BB0\u5F55>ML U/CA1321/7OCT
+11)\u63D0\u53D6\u6240\u6709\u975E\u56E2\u4F53PNR\u8BB0\u5F55>ML NG/CA1321/7OCT
+
+\u4E8C\u3001\u56FD\u5185\u822A\u7A7A\u516C\u53F8\u8BB0\u5F55\u7684\u63D0\u53D6\u548C\u8F6C\u6362
+>RRT: V/\u822A\u7A7A\u516C\u53F8\u8BB0\u5F55\u7F16\u53F7/\u822A\u73ED\u53F7/\u65E5\u671F
+>@OK
+
+\u4E09\u3001\u8BB0\u5F55\u5206\u79BBSP >SP 1/3
+
+\u56DB\u3001\u8BB0\u5F55\u4FEE\u6539
+1)\u65C5\u5BA2\u59D3\u540D\u4FEE\u6539>1/1\u6768\u632F
+2)\u5220\u9664\u59D3\u540D\u7EC4\u4EE5\u5916\u7684\u5185\u5BB9>XE \u5E8F\u53F7
+3)\u53D6\u6D88PNR>XEPNR@
+
+\u4E94\u3001\u8BB0\u5F55\u5C01\u53E3 @
+1)\u6B63\u5E38\u5C01\u53E3>@
+2)\u4EE5\u4E0B\u51E0\u79CD\u60C5\u51B5\u53EF\u4F7F\u7528@K\u5C01\u53E3>@K
+a)\u5C06KK,KL\u6216TK\u53D8\u4E3AHK
+b)\u5C06UU,US\u6216TL\u53D8\u4E3AHL
+c)\u5C06TN\u53D8\u4E3AHN
+d)\u5C06\u5E26\u6709NI,UC,UN\u7684\u9879\u79FB\u5230PNR\u7684\u5386\u53F2\u90E8\u5206
+3)\u4EE5\u4E0B\u60C5\u51B5\u53EF\u4F7F\u7528@I\u5C01\u53E3>@I
+a)\u822A\u6BB5\u4E0D\u8FDE\u7EED
+b)\u6709\u822A\u73ED\u53D8\u66F4\u6807\u8BC6
+c)\u4E24\u4E2A\u8FDE\u63A5\u822A\u6BB5\u7684\u505C\u7559\u65F6\u95F4\u5C0F\u4E8E\u6700\u5C0F\u8FDE\u63A5\u65F6\u95F4`
+  },
+  {
+    id: "wf-fare",
+    title: "\u516C\u5E03\u8FD0\u4EF7\u7684\u67E5\u8BE2",
+    body: `\u4E00\u3001\u56FD\u5185\u516C\u5E03\u8FD0\u4EF7\u67E5\u8BE2\uFF1A
+1).\u67E5\u8BE2\u57CE\u5E02\u5BF9\u95F4\u5F53\u524D\u53EF\u7528\u7968\u4EF7FD
+>FD:\u57CE\u5E02\u5BF9/\u65E5\u671F/\u822A\u7A7A\u516C\u53F8\u4EE3\u7801/\u67E5\u8BE2\u9009\u9879\uFF08S\u6392\u5E8F\u7531\u4F4E\u5230\u9AD8\uFF1BL\u6700\u4F4E\u4EF7)
+2).\u8FD0\u4EF7\u9650\u5236\u6761\u4EF6\u4FE1\u606F\u67E5\u8BE2PFN
+>PFN: \u89C4\u5219\u53F7/ \u627F\u8FD0\u4EBA \u6216 \u5728FD\u7684\u57FA\u7840\u4E0A >PFN: \u8FD0\u4EF7\u5E8F\u53F7
+3).\u67E5\u8BE2\u8FD0\u4EF7\u7684\u822A\u7EBF\u9650\u5236 PFR
+\u5728FD\u57FA\u7840\u4E0A\u6709\u822A\u7EBF\u9650\u5236\u6807\u8BC6\u7684\u60C5\u51B5\u4E0B >PFR: \u8FD0\u4EF7\u5E8F\u53F7
+
+\u4E8C\u3001\u822A\u7A7A\u516C\u53F8\u51C0\u4EF7\u67E5\u8BE2\uFF1A\uFF08\u9700\u8981\u822A\u7A7A\u516C\u53F8\u6388\u6743)
+1.\u67E5\u8BE2\u8FD0\u4EF7\u603B\u5219 >NFN:GR00/CA
+2.\u6309\u57CE\u5E02\u5BF9\u67E5\u8BE2\u7968\u4EF7\u4FE1\u606F\uFF1A >NFD:PEKLON/CA
+3.\u6307\u5B9A\u65C5\u884C\u65E5\u671F\u67E5\u8BE2\uFF1A >NFD:PEKLON/21MAY04/CA
+4.\u67E5\u8BE2\u5355\u7A0B\u7968\u4EF7 >NFD:PEKLON/CA*OW
+5.\u67E5\u8BE2M\u8231\u7968\u4EF7 >NFD:PEKLON/CA#M
+6.\u67E5\u8BE2\u8FD0\u4EF7\u57FA\u7840\u4E3AHIT\u7684\u7968\u4EF7 >NFD:PEKLON/CA@HIT
+7.\u67E5\u8BE2\u5B66\u751F\u7968\u4EF7 >NFD:PEKLON/CA*SD
+8.\u67E5\u8BE2\u56E2\u961F\u7968\u4EF7 >NFD:PEKLON/CA*GC
+9.\u663E\u793A\u7B2C3\u6761\u7968\u4EF7\u7684\u89C4\u5219\u9650\u5236 >NFN:3
+10.\u663E\u793A\u7B2C3\u6761\u7968\u4EF7\u7684\u822A\u7EBF\u89C4\u5B9A >NFR:3
+11.\u663E\u793A\u7B2C4\u6761\u7968\u4EF7\u7684\u7B7E\u6CE8\u4FE1\u606F >NFE:4
+12. \u4FEE\u6539\u67E5\u8BE2\u6761\u4EF6\uFF0C\u5FEB\u901F\u91CD\u65B0\u67E5\u8BE2\u7968\u4EF7\uFF1A >NFC:
+13.\u6307\u5B9A\u822A\u7EBF\u67E5\u8BE2 >NFQ:PEK15MAY04LONPEK/CA
+14. \u6309\u534F\u8BAE\u67E5\u8BE2 >NFL:/CA
+15. \u663E\u793A\u7B2C2\u6761\u534F\u8BAE\u7684\u5185\u5BB9 >NFL:2
+16.\u663E\u793A\u7B2C2\u6761\u534F\u8BAE\u4E2D\u7684\u6240\u6709\u7968\u4EF7 >NFL:2*ALL
+
+\u64CD\u4F5C\u6D41\u7A0B\u793A\u4F8B\uFF1A
+\u67D0\u5317\u4EAC\u65C5\u5BA2\u8981\u57285\u67081\u65E5\u53BB\u65B0\u52A0\u5761\u6216\u5409\u9686\u5761\uFF0C5\u67087\u65E5\u56DE\u5317\u4EAC\uFF0C\u5E0C\u671B\u83B7\u5F97\u6700\u4FBF\u5B9C\u7684\u5F80\u8FD4\u5BA2\u7968\u3002\u5219\u5EFA\u8BAE\u67E5\u8BE2\u6D41\u7A0B\u5982\u4E0B\uFF1A
+1.\u67E5\u8BE2\u56FD\u822A\uFF08\u6216\u5176\u4ED6\u822A\u7A7A\u516C\u53F8)\u5317\u4EAC\u81F3\u65B0\u52A0\u5761\u7684\u5F80\u8FD4\u7968\u4EF7\uFF1A
+>NFD:PEKSIN/01MAY04/\u822A\u7A7A\u516C\u53F8\u4EE3\u7801*RT
+2.\u66F4\u6539\u4E3A\u67E5\u8BE2\u5317\u4EAC\u81F3\u5409\u9686\u5761\u7684\u7968\u4EF7\uFF1A >NFC:KUL
+3.\u67E5\u770B\u7B2C\u4E00\u6761\u8FD0\u4EF7\u7684\u89C4\u5219\u9650\u5236\uFF1A >NFN:1
+4.\u82E5\u8BE5\u8FD0\u4EF7\u6700\u540E\u6709\u6807\u8BC6R\uFF0C\u5219\u5FC5\u987B\u67E5\u8BE2\u8BE5\u8FD0\u4EF7\u7684\u822A\u7EBF\u9650\u5236\uFF1A >NFR:1
+5.\u67E5\u8BE2\u8BE5\u8FD0\u4EF7\u7684\u7B7E\u6CE8\u4FE1\u606F\uFF1A >NFE:1
+6.\u4E00\u5B9A\u8981\u67E5\u8BE2\u822A\u7A7A\u516C\u53F8\u7684\u8FD0\u4EF7\u4F7F\u7528\u6761\u4EF6\u603B\u5219\uFF1A>NFN:GR01/\u822A\u7A7A\u516C\u53F8\u4EE3\u7801
+7.\u590D\u6742\u7684\u884C\u7A0B\u5E94\u8BE5\u7528NFQ\u8BA1\u7B97\u4E00\u904D\uFF1A >NFQ:PEK01MAY04KUL07MAY04PEK/\u822A\u7A7A\u516C\u53F8\u4EE3\u7801`
+  },
+  {
+    id: "wf-bsp",
+    title: "BSP\u6253\u7968",
+    body: `1.\u663E\u793A\u6253\u7968\u673A\u5DE5\u4F5C\u72B6\u6001 >DI\uFF1A\u6253\u7968\u673A\u5E8F\u53F7
+2.\u5EFA\u7ACB\u6253\u7968\u673A\u63A7\u5236 >EC: \u6253\u7968\u673A\u5E8F\u53F7
+3. \u8F93\u5165\u6B63\u786E\u7968\u53F7\u7684\u6D41\u7A0B >XO: \u6253\u7968\u673A\u5E8F\u53F7
+>TN: \u6253\u7968\u673A\u5E8F\u53F7X /\u8D77\u59CB\u7968\u53F7 \u68C0\u67E5\u4F4D-\u7ED3\u675F\u7968\u53F7
+>TO: \u6253\u7968\u673A\u5E8F\u53F7
+4.\u6E05\u9664\u79EF\u7968\u7684\u6D41\u7A0B >DI: \u6253\u7968\u673A\u5E8F\u53F7
+>TE:1/X
+>DQ: \u6253\u7968\u673A\u5E8F\u53F7
+>TE: \u6253\u7968\u673A\u5E8F\u53F7/U
+5. \u5C06\u79EF\u538B\u5BA2\u7968\u6253\u5370\u51FA\u6765\u7684\u6D41\u7A0B >DI: \u6253\u7968\u673A\u5E8F\u53F7 (\u68C0\u67E5\u79EF\u7968\u60C5\u51B5\u548C\u7968\u53F7)
+>XO: \u6253\u7968\u673A\u5E8F\u53F7
+>TO: \u6253\u7968\u673A\u5E8F\u53F7
+6. \u4F5C\u5E9F\u7A7A\u8BB0\u5F55\u7968\u53F7 >VT: \u6253\u7968\u673A\u5E8F\u53F7/\u7968\u53F7\uFF08\u8303\u56F4)
+7. \u4F5C\u5E9F\u5BA2\u7968 >VT: \u6253\u7968\u673A\u5E8F\u53F7/\u7968\u53F7\uFF08\u8303\u56F4)/PNR
+8. \u6062\u590D\u5F53\u5929\u4F5C\u5E9F\u7684\u5BA2\u7968\u6307\u4EE4 >VT: \u6253\u7968\u673A\u5E8F\u53F7/\u7968\u53F7\uFF08\u8303\u56F4)/PNR/R
+9. \u9000\u7968\u6307\u4EE4 TRFD
+\u81EA\u52A8\u751F\u6210\u534A\u5C4F\u9000\u7968\u5355 >TRFD:AM/1/D (\u56FD\u51851\u53F7\u6253\u7968\u673A)
+\u81EA\u52A8\u751F\u6210\u9000\u7968\u5355\u53F7\uFF0C\u5E76\u5168\u5C4F\u663E\u793A\u9000\u7968\u8BB0\u5F55 >TRFD:A/1/D
+\u5DF2\u77E5\u9000\u7968\u5355\u53F7\u521B\u5EFA\u534A\u5C4F\u9000\u7968\u5355 >TRFD:M/1/D/40000001
+\u7528\u7968\u53F7\u548C\u534A\u5C4F\u65B9\u5F0F\u63D0\u53D6\u9000\u7968\u5355 >TRFD:TM/1/D/999-1234567890
+\u6253\u5370\u5E76\u7528\u534A\u5C4F\u65B9\u5F0F\u663E\u793A\u9000\u7968\u5355 >TRFD:H/1/D/40000001
+\u7528\u7968\u53F7\u63D0\u53D6\u5E76\u6253\u5370\u9000\u7968\u5355 >TRFD:TH/1/D/999-1234567890
+10.\u67E5\u770B\u65E5\u5E38\u9500\u552E\u62A5\u544A TSL
+\u663E\u793A\u4E00\u53F0\u6253\u7968\u673A\u5168\u90E8\u6570\u636E\uFF08\u4E0D\u542B\u7EDF\u8BA1\u6570\u636E) >TSL:1
+\u663E\u793A\u4E00\u53F0\u6253\u7968\u673A\u5168\u90E8\u6570\u636E\uFF08\u542B\u7EDF\u8BA1\u6570\u636E) >TSL:C/1
+\u663E\u793A\u4E00\u53F0\u6253\u7968\u673A\u5F53\u65E5\u4F5C\u5E9F\u5BA2\u7968\u6570\u636E >TSL:V/1
+\u663E\u793A\u4E00\u53F0\u6253\u7968\u673A\u5F53\u5929\u6240\u6709\u9000\u7968\u6307\u4EE4 >TSL:R/1
+11.\u67E5\u8BE2\u540C\u4E00\u7ED3\u62A5\u671F\u5185\u6253\u7968\u6570\u636E\u7684\u67E5\u8BE2 TPR
+\u6309\u7167\u822A\u7A7A\u516C\u53F8\u663E\u793A\u67D0\u5929\u7684\u51FA\u7968\u91CF >TPR\uFF1AF/1/01DEC04
+\u663E\u793A\u4F5C\u5E9F\u5BA2\u7968\u6570\u636E >TPR\uFF1AV/1/01DEC04
+\u663E\u793A\u7EDF\u8BA1\u5C0F\u8282\u6570\u636E >TPR\uFF1AT/1/01DEC04
+12.\u7EDF\u8BA1\u6307\u4EE4 AB
+\u63D0\u53D601DEC \u7684\u6240\u6709\u8BA2\u5EA7\u8BB0\u5F55 >AB:01DEC
+\u63D0\u53D601DEC \u822A\u6BB5CANPEK\u7684\u6240\u6709\u8BB0\u5F55 >AB:01DEC/CANPEK
+\u63D0\u53D601DEC \u6240\u6709Y\u8231\u7684\u8BA2\u5EA7\u8BB0\u5F55 >AB:01DEC/,/Y
+\u63D0\u53D601DEC \u822A\u73ED\u53F7\u4E3ACA1501\u7684\u6240\u6709\u8BB0\u5F55 >AB:01DEC/,/,/CA1501
+\u63D0\u53D601DEC \u6240\u6709CA\u7684\u8BA2\u5EA7\u8BB0\u5F55 >AB:01DEC/,/,/CA`
+  },
+  {
+    id: "wf-intl",
+    title: "\u56FD\u9645\u8FD0\u4EF7\u67E5\u8BE2",
+    body: `\u4E00\u3001\u7968\u4EF7\u663E\u793A
+1)\u6307\u5B9A\u822A\u7A7A\u516C\u53F8/\u65E5\u671F/\u7968\u4EF7\u7C7B\u578B
+\u6309\u7167\u8231\u4F4D\u67E5\u8BE2 >XS FSD BJSPDX/10NOV/NW/*Q (*OW /*RT)
+\u4F18\u5148\u663E\u793A\u4F4E\u7968\u4EF7 >XS FSD BJSPDX/10NOV/NW/X
+\u6309\u7167\u7968\u4EF7\u7C7B\u578B\u67E5\u8BE2 >XS FSD BJSSFO/UA/SPCL(APEX\u2026..)
+\u67E5\u8BE2\u73AF\u7403\u7968\u4EF7(\u73AF\u7403\u7968\u4EF7\u7C7B\u578B\u4EE3\u7801\uFF1ARW) >XS FSD SHASHA/LH/RW
+
+2)\u67E5\u8BE2\u7968\u4EF7NUC\u6570\u503C
+\u67E5\u8BE2\u6307\u5B9A\u8231\u4F4D\u7684NUC\u6570\u503C >XS FSD SHASFO/NW/*H/NUC
+\u67E5\u8BE2\u6307\u5B9A\u8231\u4F4D\u76841/2RT\u7684NUC\u6570\u503C >XS FSD SHASFO/NW/*M/2(*HR)
+\u67E5\u8BE2\u6307\u5B9A\u8231\u4F4D\u7684\u5355\u7A0B\u7684NUC\u6570\u503C >XS FSD SHASFO/UA/*Q/*OW/NUC
+\u67E5\u8BE2\u5F80\u8FD4\u7968\u4EF7\u7684NUC\u6570\u503C >XS FSD SHASFO/UA/*RT/NUC
+\u67E5\u8BE2\u5355\u7A0B\u7968\u4EF7\u7684NUC\u6570\u503C >XS FSD SHASFO/UA/*OW/NUC
+
+3)\u67E5\u8BE2\u5317\u7F8E\u7968\u4EF7
+\u6BD4\u8F833\u5BB6\u822A\u7A7A\u516C\u53F8\u7684\u7968\u4EF7 >XS FSD BJSLAX/10NOV/S/UA-NW-AC
+\u67E5\u8BE2\u6307\u5B9A\u8231\u4F4D\u7684\u6700\u4F4E\u7968\u4EF7 >XS FSD BJSSFO/10NOV/S/*Q
+
+4)\u67E5\u8BE2\u542B\u7A0E\u7684\u7968\u4EF7
+\u5355\u7A0B\u7968\u4EF7 >XS FSP SHA10NOV#CUASFO#R/UA
+\u5F80\u8FD4\u7968\u4EF7 >XS FSP SHA10NOV#CUASFO:09DEC#R/UA
+\u5F00\u53E3\u7A0B\u7968\u4EF7 >XS FSP BJS#NLHFRA//MUC20NOVBJS#R/LH
+\u6709\u8F6C\u673A\u70B9\u7684\u5F00\u53E3\u7A0B\u7968\u4EF7 >XS FSP BJS#NAFCDG-LON- -MAN#NKLAMS-BJS#R/AF
+
+\u4E8C\u3001\u7968\u4EF7\u89C4\u5219\u663E\u793A
+1)\u7968\u4EF7\u89C4\u5219\u6587\u672C\u663E\u793A\u65B9\u6CD5 >XS FSN1//6-9
+2)\u7968\u4EF7\u9650\u5236\u6761\u4EF6\u663E\u793A >XS FSD
+3)\u7968\u4EF7\u89C4\u5219\u6587\u672C\u4E2D\u4F7F\u7528\u6761\u4EF6\u67E5\u8BE2
+\u9002\u7528\u822A\u73ED >XS FSN1//FLIGHT or >XS FSN1//4
+\u7968\u4EF7\u7B7E\u6CE8\u680F >XS FSN1//EN or >XS FSN1//18
+\u6700\u77ED\u505C\u7559\u671F\u548C\u6700\u957F\u505C\u7559\u671F >XS FSN1//MIX/MAX or >XS FSN1//6/7
+\u7ECF\u505C\u70B9\u548C\u8F6C\u673A\u70B9 >XS FSN1//STOPS/TRAN or >XS FSN1//8/9
+\u6539\u671F\u3001\u66F4\u6539\u884C\u7A0B\u3001\u9000\u7968\u3001\u53D6\u6D88\u8BF4\u660E >XS FSN1//PE or >XS FSN1//16
+\u513F\u7AE5\u548C\u5A74\u513F\u6298\u6263 >XS FSN1//CH or >XS FSN1//19
+
+\u4E09\u3001\u81EA\u52A8\u8BA1\u7B97\u7968\u4EF7\u6307\u4EE4
+\u6307\u5B9A\u51FA\u7968\u822A\u7A7A\u516C\u53F8 >QTE:/airline
+\u8BA1\u7B97\u513F\u7AE5\uFF08\u5A74\u513F)\u7968\u4EF7 >QTE:CH(IN)/airline
+\u8BA1\u7B97\u6700\u4F4E\u7968\u4EF7 >QTE:/airline*
+\u8BA1\u7B97\u4E0E\u6307\u5B9A\u822A\u7A7A\u516C\u53F8\u6709\u4EE3\u7406\u534F\u8BAE\u7684\u7968\u4EF7 >QTE:/airline+
+\u514D\u9664\u6307\u5B9A\u7A0E >QTE:/airline///#E*E----
+\u6307\u5B9A\u51FA\u7968\u65E5\u671F >QTE:/airline//.25NOV05
+\u6307\u5B9A\u7968\u4EF7\u4EE3\u53F7\uFF08YEE3M) >QTE:*YEE3M/airline
+
+\u56DB\u3001\u8F85\u52A9\u7968\u4EF7\u8BA1\u7B97
+1)NUC\u6570\u503C\u67E5\u8BE2 >XS FSD SHAHEL/10NOV/AY/NUC
+>XS FSD SHAHEL/10NOV/AY/2
+>XS FSD SHAHEL/10NOV/AY/OW/NUC
+2)\u7968\u4EF7\u89C4\u5219\u67E5\u8BE2
+\u5728\u7968\u4EF7\u663E\u793A\u57FA\u7840\u4E0A\uFF0C\u67E5\u8BE2\u6307\u5B9A\u7968\u4EF7\u7684\u89C4\u5219 >XS FSN
+\u5728\u7968\u4EF7\u8BA1\u7B97\u57FA\u7840\u4E0A\uFF0C\u67E5\u8BE2\u6307\u5B9A\u7968\u4EF7\u7684\u89C4\u5219 >XS FSG
+3)\u7A0E\u3001\u8D39\u67E5\u8BE2
+\u6307\u5B9A\u56FD\u5BB6\u7684\u7A0E\u79CD\u67E5\u8BE2 >XS FXT CN
+\u6307\u5B9A\u7A0E\u540D\u67E5\u8BE2 >XS FXT CN/AE
+\u67E5\u8BE2XF\u7A0E\u7684\u5185\u5BB9 >XS FXP SFO/UA
+\u67E5\u8BE2\u9644\u52A0\u8D39\u7684\u5185\u5BB9 >XS FSN//12 (XS FSG//12)
+\u67E5\u8BE2\u6307\u5B9A\u884C\u7A0B\u7684\u7A0E\u603B\u548C >XS FSU1/TAX
+4)\u91CC\u7A0B\u67E5\u8BE2
+\u73AF\u7403\u7A0B\u91CC\u7A0B\u67E5\u8BE2 >XS FSM BJS NRT SFO NYC FRA BJS
+5)NUC/ROE/\u8D27\u5E01\u8F6C\u6362
+CNY\u8F6C\u6362NUC >XS FSC 1500CNY/NUC
+\u4E24\u79CD\u8D27\u5E01\u7684\u6362\u7B97 >XS FSC 150JPY/USD
+6)\u56FD\u5BB6/\u57CE\u5E02/\u8D27\u5E01\u8F6C\u6362
+\u56FD\u5BB6\u4EE3\u7801\u2014\u2014\u56FD\u540D >XS FXR/CHINA
+\u57CE\u5E02\u4EE3\u7801\u2014\u2014\u57CE\u5E02 >XS FXR/PDX
+\u8D27\u5E01\u4EE3\u7801\u2014\u2014\u8D27\u5E01\u540D\u79F0 >XS FXR/CU/SKK`
+  },
+  {
+    id: "wf-eticket",
+    title: "\u7535\u5B50\u5BA2\u7968\u5E38\u7528\u6307\u4EE4",
+    body: `\u7535\u5B50\u5BA2\u7968\u7684\u57FA\u672C\u8BA2\u5EA7\u4E0E\u666E\u901A\u5BA2\u7968\u6CA1\u4EC0\u4E48\u533A\u522B\uFF0C\u57FA\u672C\u9879\u7684\u5EFA\u7ACB\u4E00\u6837\u3002
+
+\u4E00\u3001\u7535\u5B50\u5BA2\u7968\u6253\u7968 >ETDZ: \u6253\u7968\u673A\u53F7/Pn (\u64CD\u4F5C\u540E\u5728PNR\u4E2D\u5F62\u6210\u4E00\u4E2A\u7535\u5B50\u7968\u53F7SSR TKNE\u9879)
+
+\u4E8C\u3001\u7535\u5B50\u5BA2\u7968\u7684\u63D0\u53D6
+1) \u6839\u636E\u8BB0\u5F55\u53F7\u63D0\u53D6\u8BB0\u5F55 >DETR:CN/\u8BB0\u5F55\u7F16\u53F7
+2) \u6839\u636E\u8EAB\u4EFD\u8BC1\u53F7\u63D0\u53D6\u8BB0\u5F55 >DETR:NI/\u8EAB\u4EFD\u8BC1\u53F7
+3) \u6839\u636E\u65C5\u5BA2\u59D3\u540D\u63D0\u53D6\u8BB0\u5F55 >DETR:NM/\u65C5\u5BA2\u59D3\u540D
+4) \u6839\u636E\u7968\u53F7\u63D0\u53D6\u8BB0\u5F55 >DETR:TN/\u7968\u53F7
+
+\u4E09\u3001\u6253\u5370T4\u8054 >DETR:CN/\u8BB0\u5F55\u7F16\u53F7\uFF0CR
+
+\u56DB\u3001\u63D0\u53D6\u5386\u53F2\u7EAA\u5F55 >DETR:TN/\u7968\u53F7\uFF0CH
+
+\u4E94\u3001\u51FA\u7968\u91CD\u8BD5 >ETRY:
+
+\u516D\u3001\u4F5C\u5E9F\u5BA2\u7968 >VT:\u6253\u7968\u673A\u53F7/\u8D77\u59CB\u7968\u53F7-\u7ED3\u675F\u7968\u53F7/\u8BB0\u5F55\u7F16\u53F7
+
+\u4E03\u3001\u9000\u7968 >ETRF:\u822A\u6BB5\u53F7/\u7968\u53F7/\u8D27\u5E01\u4EE3\u7801\u548C\u91D1\u989D/PRNT/\u6253\u7968\u673A\u53F7`
+  },
+  {
+    id: "wf-queue",
+    title: "Q\u4FE1\u7BB1\u5904\u7406",
+    body: `1.Q\u663E\u793A\u6307\u4EE4 >QT
+2.Q\u5F00\u59CB\u5904\u7406\u6307\u4EE4 >QS
+3.Q\u5EF6\u8FDF\u5904\u7406\u6307\u4EE4 >QD
+4.Q\u91CA\u653E\u6307\u4EE4 >QN
+5.Q\u91CD\u65B0\u663E\u793A\u6307\u4EE4 >QR
+6.Q\u8F6C\u79FB\u6307\u4EE4 >QC
+7.\u53D1\u9001\u6307\u4EE4 >QE`
+  },
+  {
+    id: "wf-api",
+    title: "\u624B\u5DE5\u8F93\u5165API\u4FE1\u606F",
+    body: `1\u3001\u8F93\u5165\u65C5\u5BA2\u7684\u62A4\u7167\u7B49\u8BC1\u4EF6\u4FE1\u606F
+>SSR DOCS \u822A\u7A7A\u516C\u53F8\u4EE3\u7801 Action-Code 1 \u8BC1\u4EF6\u7C7B\u578B/\u53D1\u8BC1\u56FD\u5BB6/\u8BC1\u4EF6\u53F7\u7801/\u56FD\u7C4D/\u51FA\u751F\u65E5\u671F/\u6027\u522B /\u8BC1\u4EF6\u6709\u6548\u671F\u9650/SURNAME(\u59D3)/FIRST-NAME(\u540D)/MID-NAME(\u4E2D\u95F4\u540D)/\u6301\u6709\u4EBA\u6807\u8BC6H/P1
+
+2\u3001\u8F93\u5165\u65C5\u5BA2\u7684\u5C45\u4F4F\u5730\u4EE5\u53CA\u76EE\u7684\u5730\u5730\u5740\u4FE1\u606F
+>SSR DOCA \u822A\u7A7A\u516C\u53F8\u4EE3\u7801 HK1 \u5730\u5740\u7C7B\u578B/\u56FD\u5BB6/\u8BE6\u7EC6\u5730\u5740/\u57CE\u5E02/\u6240\u5728\u7701\u5E02\uFF08\u5DDE)\u4FE1\u606F/\u90AE\u7F16/I\u5A74\u513F\u6807\u8BC6/P1
+
+3\u3001\u8F93\u5165\u65C5\u5BA2\u7684\u5176\u4ED6\u76F8\u5173\u4FE1\u606F
+>SSR DOCO/ \u822A\u7A7A\u516C\u53F8\u4EE3\u7801 HK1 \u51FA\u751F\u5730/\u7C7B\u578BV/VISA\u5361\u53F7\u7801/\u53D1\u5361\u5730\u533A/\u53D1\u5361\u65E5\u671F/\u5361\u6709\u6548\u56FD\u5BB6\u6216\u5730\u533A/\u5A74\u513F\u6807\u8BC6I/P1
+
+\u6CE8\uFF1A\u6A2A\u7EBF\u5904\u7684\u4FE1\u606F\u5FC5\u987B\u8F93\u5165`
+  }
+];
+
+// src/client/SelfHelp.tsx
 var import_jsx_runtime7 = require("react/jsx-runtime");
 var TOPICS = [
   {
@@ -11006,17 +11451,37 @@ var TOPICS = [
     ]
   }
 ];
+var WORKFLOW_TOPICS = [
+  { id: "workflow", title: "\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B" },
+  ...WORKFLOW_CHAPTERS.map((chapter) => ({ id: chapter.id, title: chapter.title, body: chapter.body }))
+];
+var REFERENCE_TOPICS = TOPICS.filter((t) => t.id !== "login");
+var ALL_TOPICS = [...WORKFLOW_TOPICS, ...REFERENCE_TOPICS];
 var FONT_SCALES = [12.5, 14, 16];
 var FONT_LABELS = ["\u6807\u51C6\u5B57\u53F7", "\u8F83\u5927\u5B57\u53F7", "\u7279\u5927\u5B57\u53F7"];
+function WorkflowBody({ body }) {
+  const lines = body.split(/\r?\n/).map((line) => line.replace(/\s+$/, "")).filter((line) => line.trim().length > 0);
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-workflow", children: lines.map((line, idx) => {
+    const gt = line.indexOf(">");
+    if (gt >= 0) {
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-sh-line", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-linelabel", children: line.slice(0, gt) }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { className: "skyterm-sh-code", children: line.slice(gt) })
+      ] }, idx);
+    }
+    const heading = /^[一二三四五六七八九十]+、/.test(line) || /^(常用特殊服务代码|操作流程示例|机位申请|特殊餐食|其他)[：:]?$/.test(line);
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: `skyterm-sh-line${heading ? " skyterm-sh-line-heading" : ""}`, children: line }, idx);
+  }) });
+}
 function SelfHelpDialog({ onClose }) {
-  const [topicId, setTopicId] = (0, import_react5.useState)("login");
-  const [history, setHistory] = (0, import_react5.useState)(["login"]);
+  const [topicId, setTopicId] = (0, import_react5.useState)("workflow");
+  const [history, setHistory] = (0, import_react5.useState)(["workflow"]);
   const [historyIndex, setHistoryIndex] = (0, import_react5.useState)(0);
   const [sideOpen, setSideOpen] = (0, import_react5.useState)(true);
   const [leftTab, setLeftTab] = (0, import_react5.useState)("\u76EE\u5F55");
   const [scaleIndex, setScaleIndex] = (0, import_react5.useState)(0);
   const [showToc, setShowToc] = (0, import_react5.useState)(false);
-  const topic = (0, import_react5.useMemo)(() => TOPICS.find((t) => t.id === topicId) ?? TOPICS[0], [topicId]);
+  const topic = (0, import_react5.useMemo)(() => ALL_TOPICS.find((t) => t.id === topicId) ?? ALL_TOPICS[0], [topicId]);
   const go = (id) => {
     const nextHistory = [...history.slice(0, historyIndex + 1), id];
     setHistory(nextHistory);
@@ -11038,11 +11503,25 @@ function SelfHelpDialog({ onClose }) {
     setTopicId(history[idx]);
     setShowToc(false);
   };
-  const indexed = (0, import_react5.useMemo)(() => [...TOPICS].sort((a, b) => a.title.localeCompare(b.title, "zh-Hans-CN")), []);
+  const indexed = (0, import_react5.useMemo)(() => [...ALL_TOPICS].sort((a, b) => a.title.localeCompare(b.title, "zh-Hans-CN")), []);
+  const topicButton = (t) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+    "button",
+    {
+      type: "button",
+      className: "skyterm-sh-topic",
+      "data-active": !showToc && t.id === topicId,
+      onClick: () => go(t.id),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-q", "aria-hidden": "true", children: "?" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t.title })
+      ]
+    },
+    t.id
+  );
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.1 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.2 \u7248\uFF09",
       onClose,
       width: 880,
       className: "skyterm-selfhelp-modal",
@@ -11060,7 +11539,7 @@ function SelfHelpDialog({ onClose }) {
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Icon, { name: "redo", size: 17 }),
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "\u524D\u8FDB" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "skyterm-sh-tool", onClick: () => go("login"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "skyterm-sh-tool", onClick: () => go("workflow"), children: [
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Icon, { name: "hotel", size: 17 }),
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "\u4E3B\u9875" })
           ] }),
@@ -11080,42 +11559,53 @@ function SelfHelpDialog({ onClose }) {
               /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", "data-active": leftTab === "\u76EE\u5F55", onClick: () => setLeftTab("\u76EE\u5F55"), children: "\u76EE\u5F55(C)" }),
               /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", "data-active": leftTab === "\u7D22\u5F15", onClick: () => setLeftTab("\u7D22\u5F15"), children: "\u7D22\u5F15(N)" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-list", children: (leftTab === "\u76EE\u5F55" ? TOPICS : indexed).map((t) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
-              "button",
-              {
-                type: "button",
-                className: "skyterm-sh-topic",
-                "data-active": !showToc && t.id === topicId,
-                onClick: () => go(t.id),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-q", "aria-hidden": "true", children: "?" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t.title })
-                ]
-              },
-              t.id
-            )) })
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-list", children: leftTab === "\u76EE\u5F55" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-group", children: "\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B" }),
+              WORKFLOW_TOPICS.map(topicButton),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-group", children: "\u53C2\u8003\u4FE1\u606F" }),
+              REFERENCE_TOPICS.map(topicButton)
+            ] }) : indexed.map(topicButton) })
           ] }) : null,
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("main", { className: "skyterm-sh-main", style: { fontSize: FONT_SCALES[scaleIndex] }, children: showToc ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "skyterm-sh-title", children: "\u76EE\u5F55" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-toc", children: TOPICS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "skyterm-sh-tocitem", onClick: () => go(t.id), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-toc", children: ALL_TOPICS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "skyterm-sh-tocitem", onClick: () => go(t.id), children: [
               /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-q", "aria-hidden": "true", children: "?" }),
               t.title
             ] }, t.id)) })
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "skyterm-sh-title", children: topic.title }),
-            topic.paragraphs?.map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "skyterm-sh-para", children: p }, i)),
-            topic.rows ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ol", { className: "skyterm-sh-rows", children: topic.rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-rowlabel", children: row.label }),
-              row.code ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { className: "skyterm-sh-code", children: row.code }) : null
-            ] }, row.label)) }) : null,
-            topic.pairs ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-pairs", children: topic.pairs.map(([left, right]) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-sh-pair", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-pairleft", children: left }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { className: "skyterm-sh-code", children: right })
-            ] }, `${left}-${right}`)) }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-return", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "skyterm-sh-link", onClick: () => {
-              setShowToc(true);
-              setSideOpen(true);
-            }, children: "\u8FD4\u56DE\u76EE\u5F55" }) })
+            topic.id === "workflow" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "skyterm-sh-para", children: "\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B\u5171 12 \u4E2A\u7AE0\u8282\uFF0C\u70B9\u51FB\u7AE0\u8282\u6807\u9898\u67E5\u770B\u8BE6\u7EC6\u6307\u4EE4\uFF1B\u5DE6\u4FA7\u300C\u76EE\u5F55\u300D\u53EF\u76F4\u63A5\u5207\u6362\u7AE0\u8282\u3002" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-workflow-overview", children: WORKFLOW_CHAPTERS.map((chapter, idx) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "skyterm-sh-ovitem", onClick: () => go(chapter.id), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-ovnum", children: idx + 1 }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: chapter.title })
+              ] }, chapter.id)) })
+            ] }) : topic.body !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WorkflowBody, { body: topic.body }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+              topic.paragraphs?.map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "skyterm-sh-para", children: p }, i)),
+              topic.rows ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ol", { className: "skyterm-sh-rows", children: topic.rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-rowlabel", children: row.label }),
+                row.code ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { className: "skyterm-sh-code", children: row.code }) : null
+              ] }, row.label)) }) : null,
+              topic.pairs ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-pairs", children: topic.pairs.map(([left, right]) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-sh-pair", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-pairleft", children: left }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { className: "skyterm-sh-code", children: right })
+              ] }, `${left}-${right}`)) }) : null
+            ] }),
+            topic.id !== "workflow" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-return", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "skyterm-sh-link",
+                onClick: () => {
+                  if (topic.id.startsWith("wf-")) go("workflow");
+                  else {
+                    setShowToc(true);
+                    setSideOpen(true);
+                  }
+                },
+                children: "\u8FD4\u56DE\u76EE\u5F55"
+              }
+            ) }) : null
           ] }) })
         ] })
       ] })
@@ -11499,7 +11989,7 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.1";
+var APP_VERSION = "0.1.2";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
