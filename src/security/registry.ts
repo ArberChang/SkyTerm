@@ -21,6 +21,11 @@ export class ConnectionRegistry {
   private readonly authorized = new Map<string, AccountGrant>()
   private readonly firstConnects = new Set<string>()
 
+  /** 已登记的授权数量（为 0 时表示尚未启用权限名单）。 */
+  get size(): number {
+    return this.authorized.size
+  }
+
   /** 登记账号授权。 */
   register(grant: AccountGrant): void {
     this.authorized.set(grant.account, grant)

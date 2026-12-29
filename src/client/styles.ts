@@ -1373,4 +1373,17 @@ export const SKYTERM_CSS = `
 .skyterm-contact-block { border: 1px solid var(--dsw-alias-border-l2); border-left: 3px solid var(--dsw-alias-state-business-primary); border-radius: 7px; padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); min-width: 0; }
 .skyterm-contact-office { font-size: 12.5px; font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 4px; }
 .skyterm-contact-line { font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+
+/* ============ 登录对话框（eTerm 风格：离线登录 / 在线登录） ============ */
+.skyterm-login-mode { margin-bottom: 12px; }
+.skyterm-login-body { display: flex; gap: 16px; align-items: flex-start; }
+.skyterm-login-globe { flex: none; width: 80px; display: flex; justify-content: center; padding-top: 4px; }
+.skyterm-login-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.skyterm-login-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dsw-alias-label-primary); }
+.skyterm-login-row > span { width: 74px; flex: none; white-space: nowrap; }
+.skyterm-login-row .skyterm-input { flex: 1; min-width: 0; height: 32px; }
+.skyterm-login-remember { align-self: flex-end; }
+.skyterm-login-offline { display: flex; flex-direction: column; gap: 6px; }
+.skyterm-login-offline-title { font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-login .skyterm-card-desc { margin-top: 4px; }
 `

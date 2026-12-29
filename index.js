@@ -566,6 +566,10 @@ var GatewayAdapter = class {
 var ConnectionRegistry = class {
   authorized = /* @__PURE__ */ new Map();
   firstConnects = /* @__PURE__ */ new Set();
+  /** 已登记的授权数量（为 0 时表示尚未启用权限名单）。 */
+  get size() {
+    return this.authorized.size;
+  }
   /** 登记账号授权。 */
   register(grant) {
     this.authorized.set(grant.account, grant);
@@ -1071,7 +1075,7 @@ var SkyTermHost = class {
       if (!opts.serverId) throw new Error("\u5728\u7EBF\u6A21\u5F0F\u9700\u6307\u5B9A\u5DF2\u767B\u8BB0\u670D\u52A1\u5668");
       const server = resolveServer(this.config.servers, opts.serverId);
       if (!server) throw new Error(`\u672A\u767B\u8BB0\u7684\u670D\u52A1\u5668: ${opts.serverId}`);
-      if (opts.account && !this.registry.canConnect(opts.account, opts.serverId)) {
+      if (opts.account && this.registry.size > 0 && !this.registry.canConnect(opts.account, opts.serverId)) {
         this.audit.record({ event: "deny", mode: "online", serverId: opts.serverId, account: opts.account, detail: "\u6743\u9650\u6821\u9A8C\u5931\u8D25" });
         throw new Error("\u8D26\u53F7\u65E0\u6743\u9650\u8FDE\u63A5\u8BE5\u670D\u52A1\u5668");
       }

@@ -293,7 +293,7 @@ export class SkyTermHost {
       if (!opts.serverId) throw new Error('在线模式需指定已登记服务器')
       const server = resolveServer(this.config.servers, opts.serverId)
       if (!server) throw new Error(`未登记的服务器: ${opts.serverId}`)
-      if (opts.account && !this.registry.canConnect(opts.account, opts.serverId)) {
+      if (opts.account && this.registry.size > 0 && !this.registry.canConnect(opts.account, opts.serverId)) {
         this.audit.record({ event: 'deny', mode: 'online', serverId: opts.serverId, account: opts.account, detail: '权限校验失败' })
         throw new Error('账号无权限连接该服务器')
       }

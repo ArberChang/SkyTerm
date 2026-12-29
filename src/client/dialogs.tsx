@@ -69,65 +69,129 @@ export interface ConnectionDialogProps {
   readonly onConnect: (request: ConnectionRequest) => Promise<boolean>
 }
 
+const REMEMBERED_LOGIN_KEY = 'skyterm.rememberedLogin.v1'
+
+interface RememberedLogin {
+  readonly account: string
+  readonly password: string
+  readonly remember: boolean
+  readonly serverId?: string
+}
+
+function loadRememberedLogin(): RememberedLogin {
+  try {
+    const raw = localStorage.getItem(REMEMBERED_LOGIN_KEY)
+    if (!raw) return { account: '', password: '', remember: true }
+    const parsed = JSON.parse(raw) as Partial<RememberedLogin>
+    return {
+      account: typeof parsed.account === 'string' ? parsed.account : '',
+      password: typeof parsed.password === 'string' ? parsed.password : '',
+      remember: parsed.remember !== false,
+      serverId: typeof parsed.serverId === 'string' ? parsed.serverId : undefined,
+    }
+  } catch {
+    return { account: '', password: '', remember: true }
+  }
+}
+
+function saveRememberedLogin(value: RememberedLogin): void {
+  try {
+    if (value.remember) localStorage.setItem(REMEMBERED_LOGIN_KEY, JSON.stringify(value))
+    else localStorage.setItem(REMEMBERED_LOGIN_KEY, JSON.stringify({ account: value.account, password: '', remember: false, serverId: value.serverId }))
+  } catch { /* 存储不可用时忽略 */ }
+}
+
 export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: ConnectionDialogProps): ReactElement {
+  const [remembered] = useState<RememberedLogin>(loadRememberedLogin)
   const [mode, setMode] = useState<EtermMode>(initialMode)
-  const [serverId, setServerId] = useState<string>(servers[0]?.id ?? '')
-  const [account, setAccount] = useState('')
+  const [serverId, setServerId] = useState<string>(() => {
+    if (remembered.serverId && servers.some((s) => s.id === remembered.serverId)) return remembered.serverId
+    return servers[0]?.id ?? ''
+  })
+  const [account, setAccount] = useState(remembered.account)
+  const [password, setPassword] = useState(remembered.password)
+  const [remember, setRemember] = useState(remembered.remember)
   const [error, setError] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
 
   const submit = async (): Promise<void> => {
-    if (mode === 'online' && !serverId) {
-      setError(servers.length === 0 ? '尚未登记服务器。请先到「设置 → SkyTerm」添加远程服务器。' : '请选择要连接的服务器。')
-      return
+    if (mode === 'online') {
+      if (!serverId) { setError(servers.length === 0 ? '尚未保存服务器地址。请先在「设置 → SkyTerm → 远程服务器」中添加，或打开参数设置 → 用户设定。' : '请选择服务器地址。'); return }
+      if (!account.trim()) { setError('请输入用户名。'); return }
+      if (!password) { setError('请输入密码。'); return }
     }
     setError(undefined)
     setBusy(true)
-    const ok = await onConnect({ mode, serverId: mode === 'online' ? serverId : undefined, account: account.trim() || undefined })
+    const ok = await onConnect({ mode, serverId: mode === 'online' ? serverId : undefined, account: mode === 'online' ? account.trim() : undefined })
     setBusy(false)
-    if (ok) onClose()
-    else setError('连接失败，请查看底部消息栏与 Log 窗口。')
+    if (!ok) { setError('登录失败，请查看底部消息栏与 Log 窗口。'); return }
+    if (mode === 'online') saveRememberedLogin({ account: account.trim(), password, remember, serverId })
+    onClose()
   }
 
   return (
     <Dialog
-      title="连接通信服务器"
+      title="登录"
       onClose={onClose}
       width={460}
       footer={<>
+        <button type="button" className="skyterm-btn skyterm-btn-primary" disabled={busy} onClick={() => { void submit() }}>{busy ? '登录中…' : '确定'}</button>
         <button type="button" className="skyterm-btn" onClick={onClose}>取消</button>
-        <button type="button" className="skyterm-btn skyterm-btn-primary" disabled={busy} onClick={() => { void submit() }}>{busy ? '连接中…' : '连接'}</button>
       </>}
     >
-      <div className="skyterm-form-stack">
-        <div className="skyterm-field">
-          <span className="skyterm-field-label">运行模式</span>
-          <div className="skyterm-seg skyterm-settings-seg">
-            <button type="button" className="skyterm-seg-btn" data-active={mode === 'offline'} onClick={() => setMode('offline')}>离线练习</button>
-            <button type="button" className="skyterm-seg-btn" data-active={mode === 'online'} onClick={() => setMode('online')}>在线业务</button>
+      <div className="skyterm-login" onKeyDown={(e) => { if (e.key === 'Enter' && !busy) { e.preventDefault(); void submit() } }}>
+        <div className="skyterm-login-mode">
+          <div className="skyterm-seg" role="tablist" aria-label="登录方式">
+            <button type="button" role="tab" aria-selected={mode === 'offline'} className="skyterm-seg-btn" data-active={mode === 'offline'} onClick={() => { setMode('offline'); setError(undefined) }}>离线登录</button>
+            <button type="button" role="tab" aria-selected={mode === 'online'} className="skyterm-seg-btn" data-active={mode === 'online'} onClick={() => { setMode('online'); setError(undefined) }}>在线登录</button>
+          </div>
+          <span className="skyterm-card-desc" style={{ marginTop: 6 }}>
+            {mode === 'offline' ? '离线登录：使用本地 ETERM 离线模拟器，无需账号和密码。' : '在线登录：连接已保存的远程服务器地址，使用已保存的用户名和密码。'}
+          </span>
+        </div>
+        <div className="skyterm-login-body">
+          <div className="skyterm-login-globe" aria-hidden="true">
+            <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+              <circle cx="36" cy="36" r="31" fill="#1f6feb" />
+              <circle cx="36" cy="36" r="31" stroke="#0b3d91" strokeWidth="1.5" />
+              <ellipse cx="36" cy="36" rx="14" ry="31" stroke="#8fc4ff" strokeWidth="1.2" />
+              <path d="M5 36h62M9 21h54M9 51h54M36 5v62" stroke="#8fc4ff" strokeWidth="1.1" opacity="0.9" />
+              <path d="M16 26c8 4 15-2 23 1s13 6 18 3M14 45c9-5 17 3 25 0s11-7 19-4" stroke="#cfe6ff" strokeWidth="1.4" fill="none" opacity="0.9" />
+            </svg>
+          </div>
+          <div className="skyterm-login-fields">
+            {mode === 'online' ? (
+              <>
+                <label className="skyterm-login-row">
+                  <span>服务器地址：</span>
+                  <select className="skyterm-input" value={serverId} onChange={(e: ChangeEvent<HTMLSelectElement>) => setServerId(e.target.value)} aria-label="已保存的服务器地址">
+                    {servers.length === 0 ? <option value="">（尚未保存服务器地址）</option> : null}
+                    {servers.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.host}:{s.port}</option>)}
+                  </select>
+                </label>
+                <label className="skyterm-login-row">
+                  <span>用户名：</span>
+                  <input className="skyterm-input" value={account} onChange={(e: ChangeEvent<HTMLInputElement>) => setAccount(e.target.value)} placeholder="已保存的用户名" autoComplete="username" autoFocus />
+                </label>
+                <label className="skyterm-login-row">
+                  <span>密码：</span>
+                  <input className="skyterm-input" type="password" value={password} onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)} placeholder="已保存的密码" autoComplete="current-password" />
+                </label>
+                <label className="skyterm-check skyterm-login-remember">
+                  <input type="checkbox" checked={remember} onChange={(e: ChangeEvent<HTMLInputElement>) => setRemember(e.target.checked)} />
+                  <span>记住密码</span>
+                </label>
+                <p className="skyterm-card-desc">服务器地址来自设置中保存的远程服务器；账号与密码在勾选「记住密码」时保存到本机浏览器。</p>
+              </>
+            ) : (
+              <div className="skyterm-login-offline">
+                <div className="skyterm-login-offline-title">离线练习</div>
+                <p className="skyterm-card-desc">使用本地 ETERM 离线模拟器（订座 / 离港内置剧本），不连接真实主机，也不需要网络、账号或密码。点击「确定」即可进入离线黑屏终端。</p>
+              </div>
+            )}
+            {error ? <div className="skyterm-form-error">{error}</div> : null}
           </div>
         </div>
-
-        {mode === 'online' ? (
-          <>
-            <label className="skyterm-field">
-              <span className="skyterm-field-label">远程服务器（已登记）</span>
-              <select className="skyterm-select" value={serverId} onChange={(e: ChangeEvent<HTMLSelectElement>) => setServerId(e.target.value)}>
-                {servers.length === 0 ? <option value="">（尚未登记，请到设置中添加）</option> : null}
-                {servers.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.host}:{s.port} ({s.protocol.toUpperCase()})</option>)}
-              </select>
-            </label>
-            <label className="skyterm-field">
-              <span className="skyterm-field-label">工作号 / 账号（可选，用于权限校验与审计）</span>
-              <input className="skyterm-input" value={account} onChange={(e: ChangeEvent<HTMLInputElement>) => setAccount(e.target.value)} placeholder="如 O59DE281" />
-            </label>
-            <p className="skyterm-card-desc">在线连接为长连接：默认 30 秒心跳、90 秒超时判定、断线指数退避重连。退出时请使用「网络 → 断开连接」。</p>
-          </>
-        ) : (
-          <p className="skyterm-card-desc">离线练习使用本地 ETERM 模拟器与内置剧本（订座 / 离港），不连接任何真实主机。</p>
-        )}
-
-        {error ? <div className="skyterm-form-error">{error}</div> : null}
       </div>
     </Dialog>
   )
