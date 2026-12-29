@@ -6,6 +6,7 @@ export type IconName =
   | 'new' | 'connect' | 'disconnect' | 'print' | 'settings' | 'calculator' | 'notepad'
   | 'calendar' | 'help' | 'info' | 'mail' | 'copy' | 'paste' | 'cut' | 'undo' | 'redo'
   | 'search' | 'close' | 'plugin' | 'log' | 'tile' | 'cascade'
+  | 'build' | 'sysparams' | 'batch' | 'fontcolor' | 'soe' | 'tabstop' | 'xmit' | 'hotel' | 'lcc' | 'gp'
 
 const PATHS: Record<IconName, ReactNode> = {
   new: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M12 8v8M8 12h8" /></>,
@@ -30,6 +31,16 @@ const PATHS: Record<IconName, ReactNode> = {
   log: <path d="M5 4h14M5 9h14M5 14h9M5 19h6" />,
   tile: <><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="8" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /><rect x="13" y="13" width="8" height="8" rx="1" /></>,
   cascade: <><rect x="3" y="3" width="12" height="12" rx="1" /><rect x="9" y="9" width="12" height="12" rx="1" /></>,
+  build: <><path d="M12 3v5M9.5 5.5h5" /><path d="M6 10h12v3a6 6 0 0 1-12 0v-3z" /><path d="M12 19v3" /></>,
+  sysparams: <><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="17" r="2" /></>,
+  batch: <><path d="M4 6h11M4 11h8M4 16h8M4 21h6" /><path d="M15 10l6 4-6 4z" /></>,
+  fontcolor: <><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h1a5 5 0 0 0 5-5c0-4-4-7-9-7z" /><circle cx="7.5" cy="12" r="1" /><circle cx="10" cy="8" r="1" /><circle cx="14" cy="8" r="1" /></>,
+  soe: <><path d="M5 21V4M5 5h11l-2 3 2 3H5" /></>,
+  tabstop: <><path d="M4 5h16M8 9v10M4 19h8M14 14h6M17 11l3 3-3 3" /></>,
+  xmit: <><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /></>,
+  hotel: <><path d="M3 19V7M3 15h18v4M21 19v-6a2 2 0 0 0-2-2h-8v4" /><circle cx="7" cy="11" r="2" /></>,
+  lcc: <><circle cx="12" cy="12" r="9" /><path d="M9 8l3 4 3-4M8 12h8M8 15h8M12 12v6" /></>,
+  gp: <><path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M3 10l9-6 9 6zM10 21v-5h4v5" /></>,
 }
 
 export function Icon({ name, size = 15 }: { readonly name: IconName; readonly size?: number }): ReactElement {

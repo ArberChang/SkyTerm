@@ -14,9 +14,10 @@ export interface SkyTermSettingsProps {
   readonly t: (key: string) => string
 }
 
-const SKINS: readonly SkinMode[] = ['claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
+const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
 const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
-  'claude-dark': 'Claude 黑（终端墨黑 · 推荐）',
+  'eterm-light': 'eTerm 白（白框黑屏 · 默认）',
+  'claude-dark': 'Claude 黑（全黑）',
   'follow-dsh': '跟随 DSH',
   'follow-system': '跟随系统',
   'classic-green': '经典绿 — ETERM 黑屏',
@@ -35,7 +36,7 @@ const DEFAULT_POLICY: ConnectionPolicy = {
 export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement {
   const [servers, setServers] = useState<readonly ServerProfile[]>([])
   const [defaultMode, setDefaultMode] = useState<'offline' | 'online'>('offline')
-  const [skin, setSkin] = useState<SkinMode>('claude-dark')
+  const [skin, setSkin] = useState<SkinMode>('eterm-light')
   const [cols, setCols] = useState(80)
   const [rows, setRows] = useState(24)
   const [fontSize, setFontSize] = useState(15)

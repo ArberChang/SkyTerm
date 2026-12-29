@@ -27,7 +27,7 @@ export const DEFAULT_CONFIG: SkyTermConfig = {
   defaultMode: 'offline',
   cols: 80,
   rows: 24,
-  skin: 'claude-dark',
+  skin: 'eterm-light',
   fontSize: 15,
   auditEnabled: true,
   policy: {

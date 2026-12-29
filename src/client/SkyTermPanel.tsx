@@ -16,7 +16,7 @@ import {
 } from 'react'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
-import type { EtermStatus, SkinMode } from '../types.ts'
+import type { EtermStatus, SkinMode, SkyTermTheme } from '../types.ts'
 import { resolveTheme } from './theme.ts'
 import { SkyTermClient, DEFAULT_CONFIG, type SkyTermClientState, type SkyTermConfigState, type SessionRecord } from './service.ts'
 import { MenuBar, type MenuDef } from './MenuBar.tsx'
@@ -27,19 +27,20 @@ import { Icon } from './icons.tsx'
 import { loadHistory } from './history.ts'
 import {
   AboutDialog, BatchDialog, CalculatorDialog, CalendarDialog, ConnectionDialog, DEFAULT_SYSPARAMS, Dialog,
-  HelpDialog, LogDialog, NotepadDialog, PluginDialog, PrintPreviewDialog,
+  FontColorDialog, GpDialog, HelpDialog, LccDialog, LogDialog, NotepadDialog, PluginDialog, PrintPreviewDialog,
   SystemParamsDialog, WizardDialog,
   type ConnectionRequest, type SystemParams, type LogTableEntry,
 } from './dialogs.tsx'
+import { ParamSettingsDialog } from './ParamSettings.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
-const APP_VERSION = '0.4.0'
+const APP_VERSION = '0.1.0'
 const VIEW_KEY = 'skyterm.view.v1'
 const PARAMS_KEY = 'skyterm.params.v1'
-const SKINS: readonly SkinMode[] = ['claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
+const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
 const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
-  'claude-dark': 'Claude 黑（终端墨黑）', 'follow-dsh': '跟随 DSH', 'follow-system': '跟随系统', 'classic-green': '经典绿', amber: '琥珀',
+  'eterm-light': 'eTerm 白（白框黑屏 · 默认）', 'claude-dark': 'Claude 黑（全黑）', 'follow-dsh': '跟随 DSH', 'follow-system': '跟随系统', 'classic-green': '经典绿', amber: '琥珀',
   paper: '白底', 'high-contrast': '高对比', midnight: '深蓝',
 }
 
@@ -63,6 +64,10 @@ type DialogState =
   | { readonly kind: 'log' }
   | { readonly kind: 'help' }
   | { readonly kind: 'settings' }
+  | { readonly kind: 'paramsettings' }
+  | { readonly kind: 'fontcolor' }
+  | { readonly kind: 'lcc' }
+  | { readonly kind: 'gp' }
   | undefined
 
 type PlaceMode = { readonly kind: 'soe' | 'tabstop'; readonly sessionId: string }
@@ -120,7 +125,7 @@ export interface SkyTermPanelProps {
 export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps): ReactElement {
   const [cfg, setCfg] = useState<SkyTermConfigState>(DEFAULT_CONFIG)
   const [state, setState] = useState<SkyTermClientState>(client.getState())
-  const [skin, setSkin] = useState<SkinMode>('claude-dark')
+  const [skin, setSkin] = useState<SkinMode>('eterm-light')
   const [layout, setLayout] = useState<Layout>('tabs')
   const [view, setView] = useState<ViewFlags>(loadView)
   const [infoTab, setInfoTab] = useState<InfoTab>('航空公司')
@@ -137,6 +142,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   const [hostAudit, setHostAudit] = useState<readonly LogTableEntry[]>([])
   const [exitConfirm, setExitConfirm] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [fontOverrides, setFontOverrides] = useState<Record<string, string>>({})
 
   const autoStarted = useRef(false)
   const cmdRef = useRef<CommandBarHandle>(null)
@@ -147,6 +153,14 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
 
   const scheme = useTheme((s) => s.active.colorScheme)
   const theme = useMemo(() => resolveTheme(skin, scheme), [skin, scheme])
+  const sessionThemes = useMemo(() => {
+    const map: Record<string, SkyTermTheme> = {}
+    for (const s of state.sessions) {
+      const foreground = fontOverrides[s.id]
+      map[s.id] = foreground ? { ...theme, foreground } : theme
+    }
+    return map
+  }, [theme, fontOverrides, state.sessions])
 
   const session = state.sessions.find((s) => s.id === state.activeId)
   const connected = session?.status === 'connected'
@@ -434,23 +448,63 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // —— 工具栏动作分发 ——
+  const cutSelection = useCallback(async (): Promise<void> => {
+    const ok = await (cmdRef.current?.cut() ?? Promise.resolve(false))
+    client.log(ok ? '已剪切' : '没有可剪切的指令输入选区', ok ? 'info' : 'warn')
+  }, [client])
+
+  /** XMIT：先发送终端内联输入行；若为空则发送底部 composer 内容。 */
+  const xmitCurrent = useCallback((): void => {
+    const target = client.getActive()
+    if (!target || target.status !== 'connected') { client.log('未连接，无法传送（XMIT）', 'warn'); return }
+    termApis.current.get(target.id)?.xmit()
+    cmdRef.current?.xmit()
+  }, [client])
+
+  // 批处理设定页「传送」按钮：把内容按行发送到当前会话（忽略 SOE / Tab Stop 标记）。
+  useEffect(() => {
+    const onSend = (event: Event): void => {
+      const raw = String((event as CustomEvent<string>).detail ?? '')
+      const lines = raw.split(/\r?\n/).map((line) => line.replace(/\[SOE\]|\[Tab Stop\]/g, '').trim()).filter((line) => line.length > 0)
+      for (const line of lines) sendLine(line)
+    }
+    window.addEventListener('skyterm-send-line', onSend as EventListener)
+    return () => window.removeEventListener('skyterm-send-line', onSend as EventListener)
+  }, [sendLine])
+
+  // —— 工具栏动作分发（22 个按钮） ——
   const onToolbar = useCallback((action: ToolbarAction): void => {
     switch (action) {
-      case 'new': newSession(); break
-      case 'print': printActive(); break
-      case 'connect': setDialog({ kind: 'connection' }); break
+      case 'build': setDialog({ kind: 'connection' }); break
       case 'disconnect': disconnectActive(); break
+      case 'sysparams': setDialog({ kind: 'params' }); break
+      case 'batch': setDialog({ kind: 'batch' }); break
+      case 'fontcolor':
+        if (!session) client.log('没有当前会话，无法设置字体颜色', 'warn')
+        else setDialog({ kind: 'fontcolor' })
+        break
+      case 'soe': startPlace('soe'); break
+      case 'tabstop': startPlace('tabstop'); break
+      case 'xmit': xmitCurrent(); break
+      case 'cut': void cutSelection(); break
       case 'copy': void copySelection(); break
       case 'paste': void pasteClipboard(); break
-      case 'calculator': setDialog({ kind: 'calculator' }); break
+      case 'print': printActive(); break
+      case 'email': sendMail(); break
       case 'notepad': setDialog({ kind: 'notepad' }); break
+      case 'calc': setDialog({ kind: 'calculator' }); break
       case 'calendar': setDialog({ kind: 'calendar' }); break
-      case 'log': openLog(); break
-      case 'settings': setDialog({ kind: 'settings' }); break
+      case 'hotel':
+        setInfoTab('酒店')
+        if (!view.info) toggleView('info')
+        break
+      case 'newwindow': newSession(); break
       case 'help': setDialog({ kind: 'help' }); break
+      case 'lcc': setDialog({ kind: 'lcc' }); break
+      case 'gp': setDialog({ kind: 'gp' }); break
+      case 'printer3in1': setDialog({ kind: 'plugin' }); break
     }
-  }, [newSession, printActive, disconnectActive, copySelection, pasteClipboard, openLog])
+  }, [newSession, printActive, disconnectActive, copySelection, pasteClipboard, sendMail, startPlace, xmitCurrent, cutSelection, session, client, toggleView, view.info])
 
   // —— 菜单定义 ——
   const menus: MenuDef[] = [
@@ -497,6 +551,8 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     },
     {
       id: 'settings', label: '设置(T)', items: [
+        { id: 'paramsettings', label: '参数设置…', onSelect: () => setDialog({ kind: 'paramsettings' }) },
+        null,
         { id: 'soe', label: '放置SOE(S)', onSelect: () => startPlace('soe') },
         { id: 'tabstop', label: '放置TAB STOP(T)', onSelect: () => startPlace('tabstop') },
         { id: 'xmit', label: 'XMIT(X)', onSelect: () => cmdRef.current?.xmit() },
@@ -560,6 +616,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   // —— 渲染终端窗格 ——
   const renderPane = (s: SessionRecord, index: number, standalone: boolean): ReactElement => {
     const isActive = s.id === state.activeId
+    const paneTheme = sessionThemes[s.id] ?? theme
     const paneStyle: CSSProperties | undefined = layout === 'cascade' && !standalone
       ? ({ '--skyterm-i': index, zIndex: isActive ? 100 + index : index + 1 } as CSSProperties)
       : undefined
@@ -578,10 +635,10 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
             <button type="button" className="skyterm-pane-close" aria-label={`关闭 ${s.title}`} onClick={(e) => { e.stopPropagation(); void client.closeSession(s.id) }}>×</button>
           </div>
         ) : null}
-        <div className="skyterm-canvas-wrap" style={{ background: theme.background }}>
+        <div className="skyterm-canvas-wrap" style={{ background: paneTheme.background }}>
           <TerminalCanvas
             output={s.output}
-            theme={theme}
+            theme={paneTheme}
             fontSize={cfg.fontSize}
             cols={cfg.cols}
             rows={cfg.rows}
@@ -881,6 +938,33 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
             <SkyTermSettings client={client} t={t} />
           </div>
         </Dialog>
+      ) : null}
+      {dialog?.kind === 'paramsettings' ? (
+        <ParamSettingsDialog onClose={() => setDialog(undefined)} onLog={(text) => client.log(text)} />
+      ) : null}
+      {dialog?.kind === 'fontcolor' && session ? (
+        <FontColorDialog
+          current={fontOverrides[session.id] ?? theme.foreground}
+          onClose={() => setDialog(undefined)}
+          onPick={(color) => {
+            setFontOverrides((prev) => {
+              const next = { ...prev }
+              if (color) next[session.id] = color
+              else delete next[session.id]
+              return next
+            })
+            client.log(color ? `当前屏幕字体颜色已设为 ${color}` : '当前屏幕字体颜色已恢复默认')
+          }}
+        />
+      ) : null}
+      {dialog?.kind === 'lcc' ? (
+        <LccDialog
+          onClose={() => setDialog(undefined)}
+          onInsert={(command) => { cmdRef.current?.insert(command); client.log(`已插入：${command}`) }}
+        />
+      ) : null}
+      {dialog?.kind === 'gp' ? (
+        <GpDialog onClose={() => setDialog(undefined)} onInsert={insertText} onLog={(text) => client.log(text)} />
       ) : null}
 
       {exitConfirm ? (

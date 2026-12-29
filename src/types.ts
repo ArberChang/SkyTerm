@@ -39,6 +39,7 @@ export interface SkyTermTheme {
 
 /** 皮肤联动策略。 */
 export type SkinMode =
+  | 'eterm-light'
   | 'claude-dark'
   | 'follow-dsh'
   | 'follow-system'

@@ -1,13 +1,18 @@
 /**
- * eTerm 风格图标工具栏（可被「查看 → 工具栏」整体隐藏）。
+ * eTerm 3 风格工具栏：完整复刻截图中的 22 个按钮（顺序一致）。
+ *
+ * 建立 / 断开 / 设置系统参数 / 批处理设定 / 当前屏幕字体颜色 / Set SOE / Set TabStop /
+ * XMIT / 剪切 / 复制 / 粘贴 / 打印 / 发送电子邮件 / 记事本 / 计算器 / 日历 /
+ * 酒店预订辅助系统 / 新建窗口 / 帮助中心 / 低成本航空公司 / 政府采购 / 3in1 printer
  */
 
 import type { ReactElement } from 'react'
 import { Icon, type IconName } from './icons.tsx'
 
 export type ToolbarAction =
-  | 'new' | 'print' | 'connect' | 'disconnect' | 'copy' | 'paste'
-  | 'calculator' | 'notepad' | 'calendar' | 'settings' | 'log' | 'help'
+  | 'build' | 'disconnect' | 'sysparams' | 'batch' | 'fontcolor' | 'soe' | 'tabstop' | 'xmit'
+  | 'cut' | 'copy' | 'paste' | 'print' | 'email' | 'notepad' | 'calc' | 'calendar'
+  | 'hotel' | 'newwindow' | 'help' | 'lcc' | 'gp' | 'printer3in1'
 
 export interface ToolbarProps {
   readonly connected: boolean
@@ -19,23 +24,32 @@ interface ToolbarItem {
   readonly action: ToolbarAction
   readonly icon: IconName
   readonly label: string
-  readonly shortcut?: string
   readonly dividerBefore?: boolean
 }
 
 const ITEMS: readonly ToolbarItem[] = [
-  { action: 'new', icon: 'new', label: '新建窗口', shortcut: 'Ctrl+N' },
-  { action: 'print', icon: 'print', label: '打印当前屏幕', shortcut: 'Ctrl+P' },
-  { action: 'copy', icon: 'copy', label: '复制（选中文本或指令输入）', shortcut: 'Ctrl+C', dividerBefore: true },
-  { action: 'paste', icon: 'paste', label: '粘贴到指令输入', shortcut: 'Ctrl+V' },
-  { action: 'connect', icon: 'connect', label: '连接通信服务器' },
-  { action: 'disconnect', icon: 'disconnect', label: '断开连接', dividerBefore: true },
-  { action: 'calculator', icon: 'calculator', label: '计算器', dividerBefore: true },
+  { action: 'build', icon: 'build', label: '建立' },
+  { action: 'disconnect', icon: 'disconnect', label: '断开' },
+  { action: 'sysparams', icon: 'sysparams', label: '设置系统参数', dividerBefore: true },
+  { action: 'batch', icon: 'batch', label: '批处理设定' },
+  { action: 'fontcolor', icon: 'fontcolor', label: '当前屏幕字体颜色' },
+  { action: 'soe', icon: 'soe', label: 'Set SOE', dividerBefore: true },
+  { action: 'tabstop', icon: 'tabstop', label: 'Set TabStop' },
+  { action: 'xmit', icon: 'xmit', label: 'XMIT' },
+  { action: 'cut', icon: 'cut', label: '剪切', dividerBefore: true },
+  { action: 'copy', icon: 'copy', label: '复制' },
+  { action: 'paste', icon: 'paste', label: '粘贴' },
+  { action: 'print', icon: 'print', label: '打印', dividerBefore: true },
+  { action: 'email', icon: 'mail', label: '发送电子邮件' },
   { action: 'notepad', icon: 'notepad', label: '记事本' },
+  { action: 'calc', icon: 'calculator', label: '计算器' },
   { action: 'calendar', icon: 'calendar', label: '日历' },
-  { action: 'log', icon: 'log', label: 'Log 窗口', dividerBefore: true },
-  { action: 'settings', icon: 'settings', label: '终端设置' },
-  { action: 'help', icon: 'help', label: '帮助主题' },
+  { action: 'hotel', icon: 'hotel', label: '酒店预订辅助系统', dividerBefore: true },
+  { action: 'newwindow', icon: 'new', label: '新建窗口' },
+  { action: 'help', icon: 'help', label: '帮助中心' },
+  { action: 'lcc', icon: 'lcc', label: '低成本航空公司' },
+  { action: 'gp', icon: 'gp', label: '政府采购' },
+  { action: 'printer3in1', icon: 'print', label: '3in1 printer', dividerBefore: true },
 ]
 
 export function Toolbar({ connected, hasSession, onAction }: ToolbarProps): ReactElement {
@@ -43,16 +57,15 @@ export function Toolbar({ connected, hasSession, onAction }: ToolbarProps): Reac
     <div className="skyterm-toolbar" role="toolbar" aria-label="SkyTerm 工具栏">
       {ITEMS.map((item) => {
         const disabled =
-          (item.action === 'disconnect' && !connected) ||
-          (item.action === 'print' && !hasSession) ||
-          (item.action === 'copy' && !hasSession)
+          ((item.action === 'disconnect' || item.action === 'xmit' || item.action === 'soe' || item.action === 'tabstop') && !connected) ||
+          (item.action === 'print' && !hasSession)
         return (
           <span key={item.action} className="skyterm-toolbar-cell">
             {item.dividerBefore ? <span className="skyterm-toolbar-sep" aria-hidden="true" /> : null}
             <button
               type="button"
               className="skyterm-iconbtn"
-              title={item.shortcut ? `${item.label} (${item.shortcut})` : item.label}
+              title={item.label}
               aria-label={item.label}
               disabled={disabled}
               onClick={() => onAction(item.action)}

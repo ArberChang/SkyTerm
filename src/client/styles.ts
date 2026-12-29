@@ -102,6 +102,66 @@ export const SKYTERM_CSS = `
 .skyterm-panel[data-skin='claude-dark'] .skyterm-pane-head { background: #24231f; }
 .skyterm-panel[data-skin='claude-dark'] .skyterm-suggest { background: #24231f; }
 
+/* ============ eTerm 白皮肤：软件界面白色（固定浅色，不随 DSH 明暗变化），操作区（终端 + 指令输入）黑色 ============ */
+.skyterm-panel[data-skin='eterm-light'] {
+  --dsw-alias-bg-base: #ffffff;
+  --dsw-alias-bg-layer-1: #ffffff;
+  --dsw-alias-bg-layer-2: #f7f8fa;
+  --dsw-alias-bg-layer-3: #eef1f5;
+  --dsw-alias-bg-module-platform: #eef1f5;
+  --dsw-alias-label-primary: #0f1115;
+  --dsw-alias-label-secondary: #5b6472;
+  --dsw-alias-label-tertiary: #8791a0;
+  --dsw-alias-label-primary-inverted: #ffffff;
+  --dsw-alias-label-on-color: #ffffff;
+  --dsw-alias-border-l1: rgba(0, 0, 0, 0.04);
+  --dsw-alias-border-l2: rgba(0, 0, 0, 0.10);
+  --dsw-alias-border-l3: rgba(0, 0, 0, 0.14);
+  --dsw-alias-border-selected: #6b7a90;
+  --dsw-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
+  --dsw-alias-button-primary-fill: #111827;
+  --dsw-alias-button-primary-hover: #1f2937;
+  --dsw-alias-state-business-primary: #2563eb;
+  --dsw-alias-state-success-primary: #16a34a;
+  --dsw-alias-state-error-primary: #dc2626;
+  --dsw-alias-state-warn-primary: #d97706;
+  --dsw-alias-state-idle-primary: #9ca3af;
+  --dsw-alias-settings-card-fill: #ffffff;
+  --dsw-alias-settings-card-stroke: rgba(0, 0, 0, 0.10);
+  color-scheme: light;
+  background: #ffffff;
+  color: #0f1115;
+}
+.skyterm-panel[data-skin='eterm-light'] .skyterm-titlebar,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-menubar,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-toolbar,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-pluginbar,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-tabs,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-workspace-row,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-workspace,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-quick,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-statusbar,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-messagebar,
+.skyterm-panel[data-skin='eterm-light'] .skyterm-infobar { background: #ffffff; }
+.skyterm-panel[data-skin='eterm-light'] .skyterm-inputrow {
+  background: #0a0a0a;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.skyterm-panel[data-skin='eterm-light'] .skyterm-inputrow:focus-within {
+  border-color: #5b9bff;
+  box-shadow: 0 0 0 3px rgba(91, 155, 255, 0.22);
+}
+.skyterm-panel[data-skin='eterm-light'] .skyterm-commandinput { color: #f0f0f0; }
+.skyterm-panel[data-skin='eterm-light'] .skyterm-commandinput::placeholder { color: #9a9a9a; }
+.skyterm-panel[data-skin='eterm-light'] .skyterm-prompt { color: #7ee787; }
+.skyterm-panel[data-skin='eterm-light'] .skyterm-inputrow .skyterm-btn-primary {
+  background: #238636;
+  color: #ffffff;
+  border-color: transparent;
+}
+.skyterm-panel[data-skin='eterm-light'] .skyterm-inputrow .skyterm-btn-primary:hover:not(:disabled) { background: #2ea043; }
+.skyterm-panel[data-skin='eterm-light'] .skyterm-inputrow .skyterm-btn-primary:disabled { background: #238636; }
+
 .skyterm-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
 
 .skyterm-brand-mark {
@@ -999,5 +1059,118 @@ export const SKYTERM_CSS = `
   .skyterm-titletext { display: none; }
   .skyterm-settings { padding: 16px; }
   .skyterm-infobar { width: 220px; min-width: 200px; }
+}
+
+/* ============ 工具栏附加对话框 ============ */
+.skyterm-colorpresets { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; margin: 12px 0; }
+.skyterm-colorbtn {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.skyterm-colorbtn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-colorbtn[data-active='true'] { border-color: var(--dsw-alias-border-selected); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent); }
+.skyterm-colorswatch { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 13px; font-weight: 700; }
+.skyterm-colorcustom { margin: 10px 0; }
+.skyterm-colorpreview {
+  margin-top: 10px; padding: 12px 14px; border-radius: 8px; background: #000000;
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12.5px; line-height: 1.65;
+}
+.skyterm-colorpreview-title { font-weight: 700; margin-bottom: 4px; }
+.skyterm-lcclist { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 8px; margin-top: 10px; max-height: 50vh; overflow-y: auto; }
+.skyterm-gp-row { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; }
+.skyterm-gp-row .skyterm-input { flex: 1; min-width: 0; }
+
+/* ============ 参数设置（eTerm 3 风格树形设置） ============ */
+.skyterm-paramsettings .skyterm-modal-body { padding: 0; }
+.skyterm-ps-layout { display: flex; height: 560px; max-height: calc(86vh - 118px); min-height: 0; }
+.skyterm-ps-tree {
+  width: 208px; flex: none; display: flex; flex-direction: column; gap: 1px;
+  padding: 8px 6px; overflow-y: auto; border-right: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+}
+.skyterm-ps-treeitem {
+  border: none; background: transparent; text-align: left; font-family: inherit; font-size: 12.5px; line-height: 18px;
+  padding: 4px 8px; border-radius: 5px; color: var(--dsw-alias-label-primary); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.skyterm-ps-treeitem[data-depth='1'] { padding-left: 16px; }
+.skyterm-ps-treeitem[data-depth='2'] { padding-left: 30px; color: var(--dsw-alias-label-secondary); }
+.skyterm-ps-treeitem[data-group='true'] { font-weight: 600; }
+.skyterm-ps-treeitem:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-ps-treeitem[data-active='true'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+  color: var(--dsw-alias-label-primary); font-weight: 600;
+}
+.skyterm-ps-content { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px 22px; background: var(--dsw-alias-bg-base); }
+.skyterm-ps-page { display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
+.skyterm-ps-heading { margin: 0 0 2px; font-size: 13.5px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-ps-note {
+  margin: 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1); font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary);
+}
+.skyterm-ps-checks { display: flex; flex-direction: column; gap: 11px; align-items: flex-start; padding: 14px max(18px, 15%); }
+.skyterm-ps-numrow { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--dsw-alias-label-primary); margin-top: 2px; }
+.skyterm-ps-logo {
+  margin-top: 10px; padding: 6px 10px 5px; background: #c8281e; color: #ffffff; text-align: center;
+  line-height: 1.05; font-weight: 800; letter-spacing: 1px; border-radius: 2px; min-width: 124px;
+}
+.skyterm-ps-logo-cn { font-size: 21px; }
+.skyterm-ps-logo-en { font-size: 15px; font-family: Arial, sans-serif; letter-spacing: 0.4px; }
+.skyterm-ps-descpage { display: flex; justify-content: center; padding: 22px 6px; }
+.skyterm-ps-desc-card {
+  width: 100%; max-width: 500px; min-height: 300px; display: flex; flex-direction: column; gap: 18px;
+  padding: 26px 22px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px;
+}
+.skyterm-ps-desc-title { font-size: 12.5px; font-weight: 500; text-align: center; color: var(--dsw-alias-label-primary); margin-bottom: 4px; }
+.skyterm-ps-desc-item { display: flex; gap: 14px; align-items: flex-start; }
+.skyterm-ps-desc-icon { flex: none; width: 38px; display: flex; justify-content: center; color: var(--dsw-alias-label-secondary); padding-top: 2px; }
+.skyterm-ps-desc-item strong { font-size: 12.5px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-ps-desc-item p { margin: 4px 0 0; font-size: 12.5px; line-height: 19px; color: var(--dsw-alias-label-secondary); }
+.skyterm-ps-fieldset { margin: 0; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; padding: 12px 14px 14px; min-width: 0; }
+.skyterm-ps-fieldset legend { padding: 0 6px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.skyterm-ps-fieldset:disabled { opacity: 0.6; }
+.skyterm-ps-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.skyterm-ps-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
+.skyterm-ps-field .skyterm-input, .skyterm-ps-field .skyterm-select { width: 100%; min-width: 0; flex: none; }
+.skyterm-ps-field-wide { width: 100%; }
+.skyterm-ps-row2 { display: flex; gap: 12px 16px; align-items: flex-end; flex-wrap: wrap; }
+.skyterm-ps-row2 > .skyterm-ps-field { flex: 1 1 150px; }
+.skyterm-ps-inlinecheck { display: flex; align-items: center; align-self: flex-end; padding-bottom: 6px; }
+.skyterm-ps-inlinechecks { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 2px 0; }
+.skyterm-ps-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.skyterm-ps-btnrow-mobile { display: none; }
+.skyterm-ps-hint { font-size: 12px; color: var(--dsw-alias-state-success-primary); }
+.skyterm-ps-tablewrap { border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; overflow: auto; max-height: 210px; background: var(--dsw-alias-bg-base); }
+.skyterm-ps-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-primary); }
+.skyterm-ps-table th {
+  position: sticky; top: 0; z-index: 1; padding: 5px 8px; text-align: left; font-weight: 500;
+  background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+.skyterm-ps-table td { padding: 4px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); white-space: nowrap; }
+.skyterm-ps-table tbody tr { cursor: pointer; }
+.skyterm-ps-table tbody tr:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-ps-table tbody tr[data-selected='true'] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent); }
+.skyterm-ps-keyform { display: flex; gap: 12px; align-items: flex-end; }
+.skyterm-ps-keyinputs { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.skyterm-ps-btncol { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.skyterm-ps-batchgrid { display: flex; gap: 10px; align-items: flex-start; }
+.skyterm-ps-batchtable { flex: 1; max-height: 210px; }
+.skyterm-ps-batchform { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
+.skyterm-ps-daycheck { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--dsw-alias-label-primary); cursor: pointer; }
+.skyterm-ps-coltable { max-height: 330px; }
+.skyterm-ps-coltable td { padding: 2px 4px; }
+.skyterm-ps-cellinput {
+  width: 100%; min-width: 70px; border: 1px solid transparent; background: transparent; color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 12px; line-height: 18px; padding: 2px 4px; border-radius: 4px; outline: none;
+}
+.skyterm-ps-cellinput:focus { border-color: var(--dsw-alias-border-selected); background: var(--dsw-alias-bg-base); }
+.skyterm-ps-searchrow { display: flex; gap: 8px; align-items: center; max-width: 360px; }
+@media (max-width: 720px) {
+  .skyterm-ps-tree { width: 150px; }
+  .skyterm-ps-keyinputs { grid-template-columns: 1fr; }
+  .skyterm-ps-keyform { flex-direction: column; align-items: stretch; }
+  .skyterm-ps-btncol { flex-direction: row; flex-wrap: wrap; }
 }
 `

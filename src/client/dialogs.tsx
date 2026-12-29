@@ -593,3 +593,133 @@ export function HelpDialog({ onClose }: { readonly onClose: () => void }): React
     </Dialog>
   )
 }
+
+// ============================================================================
+// 工具栏专用：当前屏幕字体颜色 / 低成本航空公司 / 政府采购
+// ============================================================================
+
+const FONT_COLOR_PRESETS: readonly [string, string][] = [
+  ['米白', '#e2e2e2'], ['经典绿', '#33ff33'], ['琥珀', '#ffb000'], ['青色', '#66ffff'],
+  ['天蓝', '#7aa2f7'], ['暖橙', '#e08b5f'], ['粉红', '#ff8fab'], ['亮白', '#ffffff'],
+]
+
+export function FontColorDialog({ current, onClose, onPick }: {
+  readonly current: string
+  readonly onClose: () => void
+  readonly onPick: (color: string) => void
+}): ReactElement {
+  const [color, setColor] = useState(current)
+  return (
+    <Dialog
+      title="当前屏幕字体颜色"
+      onClose={onClose}
+      width={440}
+      footer={<>
+        <button type="button" className="skyterm-btn" onClick={() => { onPick(''); onClose() }}>恢复默认</button>
+        <button type="button" className="skyterm-btn" onClick={onClose}>取消</button>
+        <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={() => { onPick(color); onClose() }}>应用颜色</button>
+      </>}
+    >
+      <p className="skyterm-card-desc">仅调整当前会话的终端字体颜色，背景保持黑屏；切换会话后各自保留。</p>
+      <div className="skyterm-colorpresets">
+        {FONT_COLOR_PRESETS.map(([name, value]) => (
+          <button
+            key={value}
+            type="button"
+            className="skyterm-colorbtn"
+            data-active={color.toLowerCase() === value.toLowerCase()}
+            onClick={() => setColor(value)}
+          >
+            <span className="skyterm-colorswatch" style={{ color: value }}>Aa</span>
+            <span>{name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="skyterm-colorcustom">
+        <label className="skyterm-field" style={{ flex: 1 }}>
+          <span className="skyterm-field-label">自定义颜色</span>
+          <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="color" value={color} onChange={(e: ChangeEvent<HTMLInputElement>) => setColor(e.target.value)} aria-label="选择字体颜色" />
+            <input className="skyterm-input" value={color} onChange={(e: ChangeEvent<HTMLInputElement>) => setColor(e.target.value)} aria-label="颜色十六进制值" />
+          </span>
+        </label>
+      </div>
+      <div className="skyterm-colorpreview" style={{ color }}>
+        <div className="skyterm-colorpreview-title">预览 · ETERM 黑屏</div>
+        <div>AV:PEKSHA/27DEC  AVAILABILITY</div>
+        <div> CA123 PEK  SHA  08:00  10:10  738  YBHK  0</div>
+      </div>
+    </Dialog>
+  )
+}
+
+const LCC_AIRLINES: readonly [string, string][] = [
+  ['9C', '春秋航空'], ['PN', '西部航空'], ['AQ', '九元航空'], ['KN', '中国联合航空'],
+  ['8L', '祥鹏航空'], ['UQ', '乌鲁木齐航空'], ['FU', '福州航空'], ['GX', '北部湾航空'],
+  ['9H', '长安航空'], ['GT', '桂林航空'], ['Y8', '金鹏航空'], ['LT', '龙江航空'],
+]
+
+export function LccDialog({ onClose, onInsert }: { readonly onClose: () => void; readonly onInsert: (command: string) => void }): ReactElement {
+  return (
+    <Dialog title="低成本航空公司" onClose={onClose} width={460} footer={<button type="button" className="skyterm-btn" onClick={onClose}>关闭</button>}>
+      <p className="skyterm-card-desc">常见低成本航空公司二字代码。点击一行把 <code>CO:代码</code> 查询指令插入到指令输入框。</p>
+      <div className="skyterm-lcclist">
+        {LCC_AIRLINES.map(([code, name]) => (
+          <button key={code} type="button" className="skyterm-airline" onClick={() => { onInsert(`CO:${code}`); onClose() }}>
+            <span className="skyterm-airline-code">{code}</span><span>{name}</span>
+          </button>
+        ))}
+      </div>
+    </Dialog>
+  )
+}
+
+export function GpDialog({ onClose, onInsert, onLog }: {
+  readonly onClose: () => void
+  readonly onInsert: (text: string) => void
+  readonly onLog: (text: string) => void
+}): ReactElement {
+  const [budgetNo, setBudgetNo] = useState('')
+  const [org, setOrg] = useState('')
+  const [date, setDate] = useState('')
+  return (
+    <Dialog
+      title="政府采购"
+      onClose={onClose}
+      width={500}
+      footer={<>
+        <span className="skyterm-dialog-meta">参数仅在本窗口内使用，不写入配置</span>
+        <button type="button" className="skyterm-btn" onClick={onClose}>关闭</button>
+      </>}
+    >
+      <p className="skyterm-card-desc">政府采购机票辅助面板：记录本次采购的预算编号、采购单位与出行日期，可一键插入到指令输入框，随后在会话中提交给航信政府采购（GP）业务系统办理。</p>
+      <div className="skyterm-form-stack">
+        <label className="skyterm-field">
+          <span className="skyterm-field-label">采购编号 / 预算编号</span>
+          <span className="skyterm-gp-row">
+            <input className="skyterm-input" value={budgetNo} onChange={(e: ChangeEvent<HTMLInputElement>) => setBudgetNo(e.target.value)} placeholder="如 GP20260001" />
+            <button type="button" className="skyterm-btn skyterm-btn-sm" disabled={!budgetNo.trim()} onClick={() => onInsert(budgetNo.trim())}>插入到指令</button>
+          </span>
+        </label>
+        <label className="skyterm-field">
+          <span className="skyterm-field-label">采购单位 / 部门</span>
+          <span className="skyterm-gp-row">
+            <input className="skyterm-input" value={org} onChange={(e: ChangeEvent<HTMLInputElement>) => setOrg(e.target.value)} placeholder="预算单位名称或代码" />
+            <button type="button" className="skyterm-btn skyterm-btn-sm" disabled={!org.trim()} onClick={() => onInsert(org.trim())}>插入到指令</button>
+          </span>
+        </label>
+        <label className="skyterm-field">
+          <span className="skyterm-field-label">出行日期</span>
+          <span className="skyterm-gp-row">
+            <input className="skyterm-input" value={date} onChange={(e: ChangeEvent<HTMLInputElement>) => setDate(e.target.value)} placeholder="如 27DEC" />
+            <button type="button" className="skyterm-btn skyterm-btn-sm" disabled={!date.trim()} onClick={() => onInsert(date.trim())}>插入到指令</button>
+          </span>
+        </label>
+        <div className="skyterm-dialog-meta" style={{ marginRight: 0 }}>
+          提示：政府采购业务需已开通航信 GP 权限；本面板不代替 GP 校验。{budgetNo || org || date ? ' 已填写内容可复制到指令。' : ''}
+          <button type="button" className="skyterm-btn skyterm-btn-sm" style={{ marginLeft: 8 }} onClick={() => onLog('政府采购辅助面板：已查看填写内容')}>记录到日志</button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}

@@ -27,6 +27,8 @@ export interface TerminalApi {
   clearSelection(): void
   focus(): void
   setInputLine(text: string): void
+  /** 把终端内联输入行提交给宿主（XMIT）。 */
+  xmit(): void
 }
 
 interface TerminalCanvasProps {
@@ -298,6 +300,7 @@ export function TerminalCanvas({
         redrawLine()
         term.focus()
       },
+      xmit: () => { submitLine() },
     }
     onApiRef.current?.(api)
 
