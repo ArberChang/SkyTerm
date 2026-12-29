@@ -1386,4 +1386,18 @@ export const SKYTERM_CSS = `
 .skyterm-login-offline { display: flex; flex-direction: column; gap: 6px; }
 .skyterm-login-offline-title { font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .skyterm-login .skyterm-card-desc { margin-top: 4px; }
+
+/* SkyTerm 设置页：基础设置 / eTerm 参数设置 内嵌整合与校验 */
+.skyterm-settings-tabs { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 9px; background: var(--dsw-alias-bg-module-platform); border: 1px solid var(--dsw-alias-border-l1); margin: 2px 0 4px; }
+.skyterm-ps-embedded { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2)); border-radius: var(--dsw-radius-md, 12px); overflow: hidden; background: var(--dsw-alias-bg-base); }
+.skyterm-ps-embedded .skyterm-ps-layout { height: auto; max-height: none; min-height: 500px; }
+.skyterm-ps-embedded .skyterm-ps-content { max-height: 70vh; }
+.skyterm-ps-embedded-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-base); }
+.skyterm-ps-errors { margin: 10px 12px 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); border-radius: 8px; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); }
+.skyterm-ps-errors ul { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 720px) {
+  .skyterm-ps-embedded .skyterm-ps-layout { flex-direction: column; }
+  .skyterm-ps-embedded .skyterm-ps-tree { width: 100%; max-height: 180px; border-right: none; border-bottom: 1px solid var(--dsw-alias-border-l2); }
+  .skyterm-ps-embedded-foot { justify-content: flex-start; }
+}
 `

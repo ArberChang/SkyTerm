@@ -68,7 +68,17 @@ export function apply(ctx: Context): void {
       name: 'main',
       key: PANEL_ID,
       locale: NS,
-      inject: () => ({ client, onExit: () => ctx.layout.selectPanel(null) }),
+      inject: () => ({
+        client,
+        onExit: () => ctx.layout.selectPanel(null),
+        onOpenSettings: (page: string): boolean => {
+          try { localStorage.setItem('skyterm.settingsFocus', page) } catch { /* ignore */ }
+          const nav = (ctx as unknown as { get?: (key: string) => unknown }).get?.('pluginNavigation') as { openItem?: (id: string) => void } | undefined
+          if (typeof nav?.openItem === 'function') { nav.openItem('skyterm'); return true }
+          try { localStorage.removeItem('skyterm.settingsFocus') } catch { /* ignore */ }
+          return false
+        },
+      }),
     }, SkyTermPanel)
   }), 'skyterm: main panel')
 

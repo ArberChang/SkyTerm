@@ -319,9 +319,38 @@ export interface ParamSettingsDialogProps {
   readonly initialPage?: PageId
   /** 字体/颜色设定页点击应用时回调，用于把外观联动到当前终端会话。 */
   readonly onAppearance?: (appearance: AppearanceSettings) => void
+  /** 嵌入 DSH 设置页显示（不使用弹窗容器）。 */
+  readonly embedded?: boolean
 }
 
-export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance }: ParamSettingsDialogProps): ReactElement {
+function validateParamSettings(s: ParamSettings): string[] {
+  const errors: string[] = []
+  const portOk = (p: number): boolean => Number.isInteger(p) && p >= 1 && p <= 65535
+  if (!Number.isInteger(s.general.maxHistoryScreens) || s.general.maxHistoryScreens < 1 || s.general.maxHistoryScreens > 999) errors.push('保留历史记录的最大屏幕数需为 1–999 的整数')
+  if (!portOk(s.user.port)) errors.push('用户设定的端口需为 1–65535 的整数')
+  if (s.user.servers.length === 0 || !s.user.server.trim()) errors.push('用户设定至少保留一个服务器地址并设置默认服务器')
+  if (!s.user.servers.includes(s.user.server.trim())) errors.push('当前服务器地址不在已保存列表中，请先加入列表')
+  if (s.proxy.enabled) {
+    if (!s.proxy.host.trim()) errors.push('已启用代理服务器：请填写代理服务器地址')
+    if (!portOk(s.proxy.port)) errors.push('代理服务器端口需为 1–65535 的整数')
+  }
+  if (!s.mail.useOutlook) {
+    if (!s.mail.noAuth && !s.mail.username.trim()) errors.push('邮件设定：请填写用户名或勾选「不需要认证」')
+    if (!s.mail.smtpHost.trim()) errors.push('邮件设定：请填写 SMTP 服务器地址')
+    if (!portOk(s.mail.smtpPort)) errors.push('邮件设定：SMTP 端口需为 1–65535 的整数')
+  }
+  if (!s.printer.fontSize || s.printer.fontSize < 6 || s.printer.fontSize > 200) errors.push('打印机字体大小需在 6–200 之间')
+  if (!portOk(s.printer.netPort)) errors.push('网络打印端口需为 1–65535 的整数')
+  if (s.keys.some((k) => !k.func.trim() || !k.key.trim())) errors.push('键盘设定存在空的功能或键值')
+  if (s.batch.bindings.some((b) => !b.key.trim() || !b.name.trim())) errors.push('批处理设定存在空的快捷键或批处理名称')
+  if (s.cities.some((c) => !c.name.trim() || !c.code.trim())) errors.push('城市代码设定存在空的城市名称或三字码')
+  if (s.airlines.some((a) => !a.cn.trim() || !a.code.trim())) errors.push('航空公司代码设定存在空的名称或二字码')
+  if (!/^#[0-9a-fA-F]{6}$/.test(s.appearance.foreground) || !/^#[0-9a-fA-F]{6}$/.test(s.appearance.background)) errors.push('字体/颜色设定的颜色值必须为 6 位十六进制颜色')
+  if (s.appearance.fontSize < 8 || s.appearance.fontSize > 40) errors.push('字体/颜色设定的字号需在 8–40 之间')
+  return errors
+}
+
+export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance, embedded = false }: ParamSettingsDialogProps): ReactElement {
   const [settings, setSettings] = useState<ParamSettings>(loadParamSettings)
   const [page, setPage] = useState<PageId>(initialPage ?? 'general')
   const [dirty, setDirty] = useState(false)
@@ -342,7 +371,10 @@ export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance 
     try { localStorage.setItem('skyterm.proxyPassword.v1', passwords.proxy ?? '') } catch { /* ignore */ }
   }
 
+  const errors = useMemo(() => validateParamSettings(settings), [settings])
+
   const apply = (): void => {
+    if (errors.length > 0) { onLog?.(`参数校验未通过：${errors[0]}`); return }
     persistCredentials()
     saveSettings(settings)
     setDirty(false)
@@ -350,6 +382,7 @@ export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance 
   }
 
   const confirm = (): void => {
+    if (errors.length > 0) { onLog?.(`参数校验未通过：${errors[0]}`); return }
     persistCredentials()
     saveSettings(settings)
     setDirty(false)
@@ -436,20 +469,8 @@ export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance 
     }
   })()
 
-  return (
-    <Dialog
-      title="参数设置"
-      onClose={onClose}
-      width={900}
-      className="skyterm-paramsettings"
-      footer={<>
-        <span className="skyterm-dialog-meta">兼容 eTerm 3 参数设置 · 保存在本机浏览器 · 密码仅本次会话内存</span>
-        <button type="button" className="skyterm-btn" onClick={onClose}>取消</button>
-        <button type="button" className="skyterm-btn" disabled={!dirty} onClick={apply}>应用</button>
-        <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={confirm}>确定</button>
-      </>}
-    >
-      <div className="skyterm-ps-layout">
+  const layout = (
+    <div className="skyterm-ps-layout">
         <nav className="skyterm-ps-tree" aria-label="参数设置导航">
           {TREE.map((node) => (
             <button
@@ -466,7 +487,40 @@ export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance 
           ))}
         </nav>
         <div className="skyterm-ps-content">{content}</div>
+    </div>
+  )
+  const errorBox = errors.length > 0 ? (
+    <div className="skyterm-ps-errors" role="alert">
+      <strong>参数校验未通过（{errors.length} 项）：</strong>
+      <ul>{errors.map((message) => <li key={message}>{message}</li>)}</ul>
+    </div>
+  ) : null
+  const footer = (
+    <>
+      <span className="skyterm-dialog-meta">{errors.length > 0 ? '请先修正校验错误后再保存' : '已校验全部设置 · 保存在本机浏览器 · 代理/登录凭据仅本机使用'}</span>
+      {!embedded ? <button type="button" className="skyterm-btn" onClick={onClose}>取消</button> : null}
+      <button type="button" className="skyterm-btn" disabled={!dirty || errors.length > 0} onClick={apply}>应用</button>
+      {!embedded ? <button type="button" className="skyterm-btn skyterm-btn-primary" disabled={errors.length > 0} onClick={confirm}>确定</button> : null}
+    </>
+  )
+  if (embedded) {
+    return (
+      <div className="skyterm-ps-embedded">
+        {errorBox}
+        {layout}
+        <div className="skyterm-ps-embedded-foot">{footer}</div>
       </div>
+    )
+  }
+  return (
+    <Dialog
+      title="参数设置"
+      onClose={onClose}
+      width={900}
+      className="skyterm-paramsettings"
+      footer={<>{errorBox}{footer}</>}
+    >
+      {layout}
     </Dialog>
   )
 }
@@ -492,10 +546,6 @@ function GeneralPage({ value, onChange }: { readonly value: GeneralSettings; rea
         <div className="skyterm-ps-numrow">
           <NumInput value={value.maxHistoryScreens} min={1} max={999} onChange={(n) => set({ maxHistoryScreens: n })} width={72} />
           <span>保留历史记录的最大屏幕数</span>
-        </div>
-        <div className="skyterm-ps-logo" aria-hidden="true">
-          <div className="skyterm-ps-logo-cn">中国航信</div>
-          <div className="skyterm-ps-logo-en">TravelSky</div>
         </div>
       </div>
     </div>

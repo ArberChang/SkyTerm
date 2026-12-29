@@ -35,7 +35,7 @@ import { SelfHelpDialog } from './SelfHelp.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
-const APP_VERSION = '0.1.8'
+const APP_VERSION = '0.1.9'
 const VIEW_KEY = 'skyterm.view.v1'
 const PARAMS_KEY = 'skyterm.params.v1'
 const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
@@ -119,9 +119,11 @@ export interface SkyTermPanelProps {
   readonly t: (key: string) => string
   readonly useTheme: SnapshotSelectorHook<ThemeSnapshot>
   readonly onExit?: () => void
+  /** 打开 DSH 系统设置 → SkyTerm 设置页并定位到对应参数页；不可用时返回 false。 */
+  readonly onOpenSettings?: (page: string) => boolean
 }
 
-export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps): ReactElement {
+export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: SkyTermPanelProps): ReactElement {
   const [cfg, setCfg] = useState<SkyTermConfigState>(DEFAULT_CONFIG)
   const [state, setState] = useState<SkyTermClientState>(client.getState())
   const [skin, setSkin] = useState<SkinMode>('eterm-light')
@@ -562,11 +564,15 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     switch (action) {
       case 'build': setDialog({ kind: 'connection' }); break
       case 'disconnect': disconnectActive(); break
-      case 'sysparams': setDialog({ kind: 'paramsettings', page: 'user' }); break
-      case 'batch': setDialog({ kind: 'paramsettings', page: 'batch' }); break
+      case 'sysparams':
+        if (!onOpenSettings?.('user')) setDialog({ kind: 'paramsettings', page: 'user' })
+        break
+      case 'batch':
+        if (!onOpenSettings?.('batch')) setDialog({ kind: 'paramsettings', page: 'batch' })
+        break
       case 'fontcolor':
         if (!session) client.log('没有当前会话，无法设置字体颜色', 'warn')
-        else setDialog({ kind: 'paramsettings', page: 'session-font' })
+        else if (!onOpenSettings?.('session-font')) setDialog({ kind: 'paramsettings', page: 'session-font' })
         break
       case 'seal': handleSeal(); break
       case 'soe': startPlace('soe'); break
@@ -590,7 +596,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
       case 'gp': setDialog({ kind: 'gp' }); break
       case 'printer3in1': setDialog({ kind: 'plugin' }); break
     }
-  }, [newSession, printActive, disconnectActive, copySelection, pasteClipboard, sendMail, startPlace, xmitCurrent, cutSelection, session, client, toggleView, view.info, handleSeal])
+  }, [newSession, printActive, disconnectActive, copySelection, pasteClipboard, sendMail, startPlace, xmitCurrent, cutSelection, session, client, toggleView, view.info, handleSeal, onOpenSettings])
 
   // —— 菜单定义 ——
   const menus: MenuDef[] = [

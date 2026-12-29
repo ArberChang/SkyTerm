@@ -8,7 +8,7 @@
 import { useEffect, useState, type ChangeEvent, type ReactElement } from 'react'
 import type { ConnectionPolicy, ServerProfile, SkinMode } from '../types.ts'
 import type { SkyTermClient } from './service.ts'
-import { ParamSettingsDialog } from './ParamSettings.tsx'
+import { ParamSettingsDialog, type PageId } from './ParamSettings.tsx'
 
 export interface SkyTermSettingsProps {
   readonly client: SkyTermClient
@@ -43,7 +43,16 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
   const [fontSize, setFontSize] = useState(15)
   const [policy, setPolicy] = useState<ConnectionPolicy>(DEFAULT_POLICY)
   const [saved, setSaved] = useState(false)
-  const [paramOpen, setParamOpen] = useState(false)
+  const [error, setError] = useState<string | undefined>(undefined)
+  const [initialFocus] = useState<PageId | null>(() => {
+    try {
+      const focus = localStorage.getItem('skyterm.settingsFocus')
+      if (focus) { localStorage.removeItem('skyterm.settingsFocus'); return focus as PageId }
+    } catch { /* ignore */ }
+    return null
+  })
+  const [tab, setTab] = useState<'basic' | 'params'>(initialFocus ? 'params' : 'basic')
+  const focusPage: PageId = initialFocus ?? 'general'
 
   useEffect(() => {
     let cancelled = false
@@ -78,6 +87,19 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
   }
 
   const save = (): void => {
+    const errors: string[] = []
+    for (const s of servers) {
+      if (!s.name.trim() || !s.host.trim()) errors.push('服务器名称与主机地址不能为空')
+      if (!Number.isInteger(s.port) || s.port < 1 || s.port > 65535) errors.push('服务器端口需为 1–65535 的整数')
+    }
+    if (cols < 24 || cols > 200) errors.push('列数需在 24–200 之间')
+    if (rows < 5 || rows > 100) errors.push('行数需在 5–100 之间')
+    if (fontSize < 8 || fontSize > 40) errors.push('字号需在 8–40 之间')
+    if (policy.heartbeatIntervalMs < 0 || policy.heartbeatTimeoutMs < 0) errors.push('心跳间隔与心跳超时不能为负数')
+    if (policy.backoffBaseMs < 100 || policy.backoffMaxMs < policy.backoffBaseMs) errors.push('退避参数无效：退避上限需不小于退避基数')
+    if (policy.maxBufferedBytes < 4096) errors.push('输出缓冲上限至少 4096 字节')
+    if (errors.length > 0) { setError(errors.join('；')); setSaved(false); return }
+    setError(undefined)
     void client.saveConfig({ servers, defaultMode, skin, cols, rows, fontSize, auditEnabled: true, policy }).then(() => {
       setSaved(true)
       window.setTimeout(() => setSaved(false), 2400)
@@ -88,8 +110,13 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
     <div className="skyterm-settings">
       <div>
         <h2 className="skyterm-page-title">SkyTerm 终端设置</h2>
-        <p className="skyterm-page-desc">配置远程 ETERM 主机、默认运行模式、终端皮肤与连接保活策略。保存后即时生效，配置写入本机 ~/.dsh/skyterm/config.json。</p>
+        <p className="skyterm-page-desc">配置远程 ETERM 主机、默认运行模式、终端皮肤、连接保活策略与 eTerm 参数设置。保存后即时生效，配置写入本机 ~/.dsh/skyterm/config.json。</p>
       </div>
+      <div className="skyterm-settings-tabs" role="tablist" aria-label="SkyTerm 设置分区">
+        <button type="button" role="tab" className="skyterm-seg-btn" data-active={tab === 'basic'} onClick={() => setTab('basic')}>基础设置</button>
+        <button type="button" role="tab" className="skyterm-seg-btn" data-active={tab === 'params'} onClick={() => setTab('params')}>eTerm 参数设置</button>
+      </div>
+      {tab === 'basic' ? (<>
 
       {/* —— eTerm 参数设置入口（与主面板工具栏联动） —— */}
       <section className="skyterm-card">
@@ -98,7 +125,7 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
             <h3 className="skyterm-card-title">eTerm 参数设置</h3>
             <p className="skyterm-card-desc">全局参数配置、用户设定、代理服务器、邮件、数据库、本地打印、键盘设定（键值表）、批处理设定、工作日志、城市代码、航空公司代码、Session 字体/颜色设定。与主面板工具栏按钮「设置系统参数」「批处理设定」「当前屏幕字体颜色」「封口回调」联动。</p>
           </div>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setParamOpen(true)}>打开参数设置…</button>
+          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setTab('params')}>打开参数设置…</button>
         </div>
       </section>
 
@@ -270,17 +297,14 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
         </div>
       </section>
 
+      {error ? <div className="skyterm-form-error" role="alert">{error}</div> : null}
       <div className="skyterm-settings-footer">
         {saved ? <span className="skyterm-saved">✓ 已保存</span> : null}
         <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={save}>保存设置</button>
       </div>
-
-      {paramOpen ? (
-        <ParamSettingsDialog
-          onClose={() => setParamOpen(false)}
-          onLog={(text) => client.log(text)}
-        />
-      ) : null}
+      </>) : (
+        <ParamSettingsDialog embedded initialPage={focusPage} onClose={() => setTab('basic')} onLog={(text) => client.log(text)} />
+      )}
     </div>
   )
 }
