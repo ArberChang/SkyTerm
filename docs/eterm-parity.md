@@ -1,4 +1,4 @@
-# eTerm 3 功能对照（SkyTerm 0.1.13 · 开发子版本）
+# eTerm 3 功能对照（SkyTerm 0.1.14 · 开发子版本）
 
 按 eTerm 3 截图逐项落地。视觉使用 DSH design token，版式沿用 eTerm 的
 标题栏 / 菜单栏 / 工具栏 / 会话标签 / 工作区 / 信息栏 / 消息栏 / 状态栏（对齐最新 eTerm 3 口令版：无旧版插件菜单与独立插件栏）。
@@ -191,3 +191,9 @@
 - 「用户设定」恢复密码输入框（掩码）、「记住密码，下次登录不再输入」复选框与认证模式（固定密码认证，只读）。
 - 密码、记住密码、用户名、服务器、系统类型与登录对话框双向同步：旧版 rememberedLogin 中的密码自动迁移；用户设定保存后登录框自动带出；登录成功后把登录框填写的新密码/用户名/服务器/系统类型回写用户设定。
 - 取消记住密码时清除已保存密码，下次在线登录需重新输入；保留掩码显示与 256 字符、禁止换行符校验。
+
+## 0.1.14 TLS 证书兼容
+
+- 排查在线连接失败：pek3.eterm.com.cn:443 实际返回 `CN=*.travelsky.com` 证书，有效期 2019-04-22 至 2021-06-20，已过期且与 `pek*.eterm.com.cn` 主机名不匹配；此前 `rejectUnauthorized: true` 在 TLS 握手阶段直接拒绝，界面报 `certificate has expired`。
+- TcpAdapter 对 eTerm 域名（*.eterm.com.cn / *.travelsky.com）与 IP 网关（内置 10.6.x / 10.5.x / 122.119.x 地址）按兼容策略放行证书链，TLS 1.2 加密与 SNI 保持不变；其他自定义域名仍严格校验证书。直连与代理隧道两条路径一致。
+- 实测通过 SkyTerm 宿主 `connect` 登录 pek3.eterm.com.cn:443（TLS、ICS、O780a231）返回 connected，2.5 秒后会话状态仍为 connected。

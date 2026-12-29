@@ -337,6 +337,20 @@ function normalizeHostChunk(chunk) {
 
 // src/adapters/tcp.ts
 var EOL_BYTES = { CR: "\r", LF: "\n", CRLF: "\r\n" };
+function isLegacyEtermHost(host) {
+  const normalized = host.trim().toLowerCase();
+  if (net.isIP(normalized) !== 0) return true;
+  return normalized === "eterm.com.cn" || normalized.endsWith(".eterm.com.cn") || normalized === "travelsky.com" || normalized.endsWith(".travelsky.com");
+}
+function tlsOptionsFor(profile) {
+  const legacy = isLegacyEtermHost(profile.host);
+  return {
+    host: profile.host,
+    port: profile.port,
+    ...net.isIP(profile.host.trim()) !== 0 ? {} : { servername: profile.host },
+    rejectUnauthorized: !legacy
+  };
+}
 var TcpAdapter = class {
   kind = "tcp";
   events = new EventEmitter2();
@@ -419,7 +433,7 @@ var TcpAdapter = class {
     const proxy = opts.proxy;
     if (!proxy?.enabled || !proxy.host.trim()) {
       return await new Promise((resolve, reject) => {
-        const socket = isTls ? tls.connect({ host: profile.host, port: profile.port, rejectUnauthorized: true }) : net.connect({ host: profile.host, port: profile.port });
+        const socket = isTls ? tls.connect(tlsOptionsFor(profile)) : net.connect({ host: profile.host, port: profile.port });
         const readyEvent = isTls ? "secureConnect" : "connect";
         const onReady = () => {
           cleanup();
@@ -441,7 +455,11 @@ var TcpAdapter = class {
     const raw = await this.tunnelThroughProxy(proxy, profile);
     if (!isTls) return raw;
     return await new Promise((resolve, reject) => {
-      const secured = tls.connect({ socket: raw, servername: profile.host, rejectUnauthorized: true });
+      const secured = tls.connect({
+        socket: raw,
+        ...net.isIP(profile.host.trim()) !== 0 ? {} : { servername: profile.host },
+        rejectUnauthorized: !isLegacyEtermHost(profile.host)
+      });
       const onReady = () => {
         cleanup();
         resolve(secured);

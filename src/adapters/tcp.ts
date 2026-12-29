@@ -23,6 +23,27 @@ import { normalizeHostChunk } from '../eterm/charmap.ts'
 
 const EOL_BYTES: Readonly<Record<EtermEol, string>> = { CR: '\r', LF: '\n', CRLF: '\r\n' }
 
+/**
+ * eTerm 生产网关仍在用 2021-06-20 过期的 *.travelsky.com 证书，且 pek*.eterm.com.cn 与证书 CN 不匹配。
+ * 对 eTerm 域名与 IP 网关按客户端兼容策略放行证书链；其他自定义域名仍保持严格校验。
+ */
+function isLegacyEtermHost(host: string): boolean {
+  const normalized = host.trim().toLowerCase()
+  if (net.isIP(normalized) !== 0) return true
+  return normalized === 'eterm.com.cn' || normalized.endsWith('.eterm.com.cn')
+    || normalized === 'travelsky.com' || normalized.endsWith('.travelsky.com')
+}
+
+function tlsOptionsFor(profile: ServerProfile): tls.ConnectionOptions {
+  const legacy = isLegacyEtermHost(profile.host)
+  return {
+    host: profile.host,
+    port: profile.port,
+    ...(net.isIP(profile.host.trim()) !== 0 ? {} : { servername: profile.host }),
+    rejectUnauthorized: !legacy,
+  }
+}
+
 export class TcpAdapter implements EtermAdapter {
   readonly kind = 'tcp' as const
   private readonly events = new EventEmitter()
@@ -117,7 +138,7 @@ export class TcpAdapter implements EtermAdapter {
     if (!proxy?.enabled || !proxy.host.trim()) {
       return await new Promise<net.Socket | tls.TLSSocket>((resolve, reject) => {
         const socket = isTls
-          ? tls.connect({ host: profile.host, port: profile.port, rejectUnauthorized: true })
+          ? tls.connect(tlsOptionsFor(profile))
           : net.connect({ host: profile.host, port: profile.port })
         const readyEvent = isTls ? 'secureConnect' : 'connect'
         const onReady = (): void => { cleanup(); resolve(socket) }
@@ -130,7 +151,11 @@ export class TcpAdapter implements EtermAdapter {
     const raw = await this.tunnelThroughProxy(proxy, profile)
     if (!isTls) return raw
     return await new Promise<tls.TLSSocket>((resolve, reject) => {
-      const secured = tls.connect({ socket: raw, servername: profile.host, rejectUnauthorized: true })
+      const secured = tls.connect({
+        socket: raw,
+        ...(net.isIP(profile.host.trim()) !== 0 ? {} : { servername: profile.host }),
+        rejectUnauthorized: !isLegacyEtermHost(profile.host),
+      })
       const onReady = (): void => { cleanup(); resolve(secured) }
       const onError = (error: Error): void => { cleanup(); raw.destroy(); reject(error) }
       const cleanup = (): void => { secured.off('secureConnect', onReady); secured.off('error', onError) }
