@@ -12,6 +12,7 @@ import { Icon } from './icons.tsx'
 import { WORKFLOW_CHAPTERS } from './workflowHelp.ts'
 import { WORLD_CITY_ROWS } from './worldCities.ts'
 import { OCR_HELP } from './ocrHelp.ts'
+import { AIRLINE_CONTACTS } from './addressHelp.ts'
 
 interface HelpRow {
   readonly label: string
@@ -183,6 +184,42 @@ function WorkflowBody({ body }: { readonly body: string }): ReactElement {
   )
 }
 
+function AirlineContactsView(): ReactElement {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const airlines = AIRLINE_CONTACTS.map((airline) => {
+    const airlineHit = q.length === 0 || (airline.code + airline.name).toLowerCase().includes(q)
+    const blocks = airlineHit ? airline.blocks : airline.blocks.filter((b) => (b.office + ' ' + b.lines.join(' ')).toLowerCase().includes(q))
+    return { ...airline, blocks }
+  }).filter((a) => a.blocks.length > 0)
+  return (
+    <div className="skyterm-contacts">
+      <div className="skyterm-contact-search">
+        <input className="skyterm-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索航司代码 / 航司名称 / 办事处 / 电话 / 邮箱" aria-label="搜索航空公司联系方式" />
+        <span className="skyterm-contact-summary">共 {AIRLINE_CONTACTS.length} 家航司 · {AIRLINE_CONTACTS.reduce((n, a) => n + a.blocks.length, 0)} 条联系方式</span>
+      </div>
+      {airlines.length === 0 ? <div className="skyterm-empty">未找到匹配的航空公司或联系方式。</div> : null}
+      {airlines.map((airline) => (
+        <section key={airline.code} className="skyterm-contact-card">
+          <header className="skyterm-contact-head">
+            <span className="skyterm-contact-code">{airline.code}</span>
+            <h4 className="skyterm-contact-name">{airline.name}</h4>
+            <span className="skyterm-contact-count">{airline.blocks.length} 条</span>
+          </header>
+          <div className="skyterm-contact-grid">
+            {airline.blocks.map((block, idx) => (
+              <div key={idx} className="skyterm-contact-block">
+                <div className="skyterm-contact-office">{block.office}</div>
+                {block.lines.map((line, i) => <div key={i} className="skyterm-contact-line">{line}</div>)}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
 function WorldCityTable(): ReactElement {
   return (
     <div className="skyterm-sh-tablewrap">
@@ -257,7 +294,7 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
 
   return (
     <Dialog
-      title="eTerm 自助培训（SkyTerm 0.1.4 版）"
+      title="eTerm 自助培训（SkyTerm 0.1.5 版）"
       onClose={onClose}
       width={1060}
       className="skyterm-selfhelp-modal"
@@ -319,7 +356,12 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
             ) : (
               <>
                 <h3 className="skyterm-sh-title skyterm-sh-title-center">{topic.title}</h3>
-                {topic.id === 'world' ? <WorldCityTable /> : OCR_HELP[topic.id] ? (
+                {topic.id === 'world' ? <WorldCityTable /> : topic.id === 'address' ? (
+                  <>
+                    {topic.paragraphs?.map((p, i) => <p key={i} className="skyterm-sh-para">{p}</p>)}
+                    <AirlineContactsView />
+                  </>
+                ) : OCR_HELP[topic.id] ? (
                   <>
                     {topic.paragraphs?.map((p, i) => <p key={i} className="skyterm-sh-para">{p}</p>)}
                     <WorkflowBody body={OCR_HELP[topic.id]!} />

@@ -7720,6 +7720,21 @@ var SKYTERM_CSS = `
 .skyterm-sh-worldtable tbody tr:nth-child(even) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent); }
 .skyterm-sh-worldtable tbody tr:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .skyterm-sh-tdcode { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-weight: 600; }
+
+/* \u81EA\u52A9\u57F9\u8BAD\uFF1A\u822A\u7A7A\u516C\u53F8\u8054\u7CFB\u65B9\u5F0F\uFF08\u6309\u822A\u53F8 + \u529E\u4E8B\u5904\u7ED3\u6784\u5316\uFF09 */
+.skyterm-contacts { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.skyterm-contact-search { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0 8px; background: var(--dsw-alias-bg-base); }
+.skyterm-contact-search .skyterm-input { flex: 1; min-width: 220px; }
+.skyterm-contact-summary { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.skyterm-contact-card { border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; overflow: hidden; background: var(--dsw-alias-bg-base); }
+.skyterm-contact-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--dsw-alias-bg-layer-1); border-bottom: 1px solid var(--dsw-alias-border-l2); }
+.skyterm-contact-code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent); color: var(--dsw-alias-state-business-primary); }
+.skyterm-contact-name { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-contact-count { margin-left: auto; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; padding: 10px 12px 12px; }
+.skyterm-contact-block { border: 1px solid var(--dsw-alias-border-l2); border-left: 3px solid var(--dsw-alias-state-business-primary); border-radius: 7px; padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); min-width: 0; }
+.skyterm-contact-office { font-size: 12.5px; font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 4px; }
+.skyterm-contact-line { font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
 `;
 
 // src/client/service.ts
@@ -11480,6 +11495,1226 @@ var OCR_HELP = {
   "errors": "\u2022 172.29.122.102\n\u7684 eTerm\u81EA\u52A9\u57F9\u8BAD\uFF080.4\u7248\uFF09\n\u9690\u5DBD\n\u7D20\u5F15\uFF08N\uFF09\nE \u56FD\u5185\u5E38\u7528\u57CE\u5E02\u673A\u573A\u4E09\u5B57\u4EE3\u7801\n\uFF1F\uFF3D \u5404\u7C7B\u673A\u578B\u5EA7\u4F4D\u56FE\n\uFF1F\uFF3D \u8054\u7CFB\u6211\u4EEC\nACTION\n\u884C\u52A8\u4EE3\u7801\u4E0D\u6B63\u786E\nAIRLINE\n\u822A\u7A7A\u516C\u53F8\u4EE3\u7801\u4E0D\u6B63\u786E\nAMOUNT\n\u6570\u91CF\uFF0C\u901A\u5E38\u6307PC\u3001F\u4E2D\u9493\u7968\u4EF7\u8F93\u5165\u4E0D\u6B63\u786E\nAUTHORITY\n\u6743\u9650\nCASH COLLECTION \uFF08SCNY222.37\uFF09 LOST\nFN\u4E2D\u7F3A\u5C11SCMY\u9879\nCHECK CONTINUTTY\nCOMMISSION \uFF08C2.22\uFF09 LOST\n\u68C0\u67E5\u822A\u6BB5\u8FDE\u7EED\u6027\uFF0C\u4F7F\u7528O\uFF0C\u6216\u589E\u52A0\u5730\u9762\u8FD0\u8F93\u822A\u6BB5\nFN\u4E2D\u7F3A\u5C11\u4EE3\u7406\u8D39\u7387\u9879\nCONTACT ELEMENT MISSING\n\u7F3A\u5C11\u8054\u7CFB\u7EC4\uFF0C\u5C06\u65C5\u5BA2\u9493\u8054\u7CFB\u7535\u8BDD\u8F93\u5165\u5230PNR\u4E2D\n\u8D27\u5E01\u4EE3\u7801\u4E0D\u6B63\u786E\n\u8F93\u5165\u65E5\u671F\u4E0D\u6B63\u786E\u3002\n\u6253\u7968\u673A\u5E8F\u53F7\u4E0D\u6B63\u786E\nPMR\u4E2D\u67D0\u9876\u91CD\u590D\uFF0C\u6216\u7F3A\u5C11\u65C5\u5BA2\u6807\u8BC6\n\u5E8F\u53F7\u4E0D\u6B63\u786E\n\u822A\u73ED\u53F7\u4E0D\u6B63\u786E\n\u8F93\u5165\u683C\u5F0F\u4E0D\u6B63\u786E\n\u4E0D\u548C\u6CD5\n\u68C0\u67E5\u6253\u7968\u673A\u5404\u9879\u72B6\u6001\n\u7F3A\u5C11\u5A74\u513F\u6807\u8BC6\n\u6253\u7968\u673A\u8F93\u5165\u72B6\u6001\n\u5B58\u5728\u975E\u6CD5\u5B57\u7B26\uFF0C\u6216\u7EC8\u7AEF\u53C2\u6570\u8BBE\u7F6E\u6709\u8BEF\nITINERARY DOES NOT MATCH FC\nPC\u4E0EPMR\u4E2D\u9493\u822A\u7A0B\u4E0D\u7B26\nMANUAL\n\u624B\u5DE5\u51FA\u7968\nMAX TINE FOR EOT - IGNORE PNR AND RESTART\n\u5EFA\u7ACB\u4E86\u822A\u6BB5\u7D44\uFF0C\u4F46\u672A\u5C01\u53E3\u65F6\u95F4\u8D85\u8FC75\u5206\u949F\uFF0C\u8FD9\u65F6\u7CFB\u7EDF\u5185\u90E8\u5DF2\u7ECF\u505A\u4E86IG\uFF0C\u5C06\u5EA7\u4F4D\u8FD8\u539F\uFF0C\u8425\u4E1A\u5458\u5E94\u505AIG\uFF0C\u5E76\u91CD\u65B0\u5EFA\u7ACBPMR\nNAME LENGTH\nNAMES\nNO DISPLAY\nNO NANE CHANGE FOR MU/Y\n\u59D3\u540D\u8D85\u957F\u6216\u59D3\u6C0F\u5C11\u4E8E\u4E24\u4E2A\u5B57\u7B26\nPMR\u4E2D\u7F3A\u5C11\u59D3\u540D\u9879\n\u6CA1\u6709\u663E\u793A\n\u67D0\u822A\u7A7A\u516C\u53F8\u4E0D\u5141\u8BB8\u4FEE\u6539\u59D3\u540D\nNO QUEUE\nOFFICE\nOUTPUT\nPEND ING\n\u8BF4\u660E\u8BE5\u90E8\u95E8\u6B64\u7C7B\u4FE1\u7A0D\u4E0D\u5B58\u5728\n\u90E8\u95E8\u4EE3\u53F7\u4E0D\u6B63\u786E\n\u6253\u7968\u673A\u8238\u8F93\u51FA\u72B6\u6001\n\u8868\u793A\u6709\u672A\u5B8C\u6210\u65C5\u5BA2\u8BA2\u5EA7PMR\uFF0C\u5728\u9000\u53F7\u524D\u5FC5\u987B\u5B8C\u6210\n\u6216\u653E\u5F03\u5B83\u3002\nPLEASE SICN IN FIRST\n\u8BF7\u5148\u8F93\u5165\u5DE5\u4F5C\u53F7\uFF0C\u518D\u8FDB\u884C\u67E5\u8BE2\nPLS INPUT FULL TICKET NURBER\n\u8F93\u5165\u5B8C\u6574\u7968\u53F7\uFF0C\u822A\u7A7A\u516C\u53F8\u4EE3\u7801\u53CA\u5341\u4F4D\u7968\u53F7\nPLS NR1X0Y00X/700000x\nPNR TKTD\nPROFILE PENDING\nPROT SET\nPSGR ID\nQ TYPE\nQ EAPTY\n\u59D3\u540D\u4E2D\u5E94\u52A0\u659C\u7EBF\uFF08/\uFF09\uFF0C\u6216\u659C\u7EBF\u6570\u91CF\u4E0D\u6B63\u786E\n\u8BE5\u8BB0\u5F55\u5DF2\u51FA\u8FC7\u7968\uFF0C\u53D6\u6D88PNR\u4E2D\u7968\u53F7\u9876\n\u8868\u793A\u672A\u5904\u7406\u5B8C\u5E38\u65C5\u5BA2\u8BA2\u5EA7\uFF0CPSS\uFF1AALI\u5904\u7406\n\u5DE5\u4F5C\u53F7\u5BC6\u7801\u8F93\u5165\u9519\u8BEF\n\u65C5\u5BA2\u6807\u8BC6\u4E0D\u6B63\u786E\n\u6240\u8981\u53D1\u9001\u5230\u5411\u4FE1\u7A0D\u79CD\u7C7B\u5728\u76EE\u90E8\u95E8\u4E2D\u6CA1\u6709\u5B9A\u4E49\n\u4FE1\u7A0D\u4E2D\u6B64\u7C7B\u4FE1\u7BB1\u4E3A\u7A7A\uFF0C\u5DF2\u5904\u7406\u5B8C\u6210\uFF0C\u6CA1\u6709\u9700\u8981\n\u5904\u7406\u5185\u5BB9\nQUE PENDING\nRL\nSCH NBR\nSEATS\n\u8868\u793A\u672A\u5904\u7406\u5B8C\u4FE1\u7740\u4E2D\u7684QUEUE\uFF0CQDE\u6216QNE\n\u8BB0\u5F55\u7F16\u53F7\u4E0D\u5B58\u5728\n\u822A\u7EBF\u5E8F\u53F7\u4E0D\u7B26\n\u8BA2\u5EA7\u6570\u4E0EPMR\u4E2D\u59D3\u540D\u6570\u4E0D\u4E00\u81F4\uFF0C\u53EFRT\u68C0\u67E5\u5F53\u524D\n\u767DPNR\nSEGMENT\n\u822A\u6BB5\nSIMUL TANEOUS MODIFICATTON-REENTER MODIFICATTON\n\u7C7B\u4F3C\u7684\u4FEE\u6539\uFF0CIG\uFF0C\u5E76\u91CD\u65B0\u8F93\u5165\u5F53\u524D\u4FEE\u6539\nSTOCK\n\u7968\u53F7\u4E0D\u6B63\u786E\nTICKET PRINTER IN UISE\n\u8868\u793A\u672A\u9000\u51FA\u6253\u7968\u673A\u7D04\u63A7\u5236\uFF0C\u9000\u51FA\u540E\u5373\u53EF\nTICKET STATUS ELEMENT MISSING\n\u7F3A\u5C11\u7968\u53F7\u7EC4\nTINE\n\u8F93\u5165\u65F6\u95F4\u4E0D\u6B63\u786E\nUNABLE\nUISER CRP\nWORKING Q\n\u5DE5\u4F5C\u53F7\u7EA7\u522B\u8F93\u5165\u9519\u8BEF\n\u8868\u793A\u8425\u4E1A\u5458\u6B63\u5728\u5BF9\u67D0\u4E00\u79CD\u4FE1\u7BB1\u8FDB\u884C\u5904\u7406\uFF0C\u672A\u5904\u7406\u5B8C\u65F6\uFF0C\u4E0D\u80FD\u518D\u5904\u7406\u53E6\u5916\u4E00\u79CDQ\u3002\u8FD9\u65F6\u82E5\u8981\u7ED3\u675F\u539F\u6765\u9493\u5904\u7406\uFF0C\u53EF\u4EE5\u505AQDE\u6216\nQNE\uFF0C\u7136\u540E\u518DQS\uFF1Axx\u3002\nQ \u641C\u7D22\nK\n15:32"
 };
 
+// src/client/addressHelp.ts
+var AIRLINE_CONTACTS = [
+  {
+    "code": "AA",
+    "name": "\u7F8E\u56FD\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u603B\u89C8\u4FE1\u606F",
+        "lines": [
+          "\u4E2D\u56FD\u533A\u9884\u8BA2\u4E2D\u5FC3\uFF1A\uFF08021\uFF09 -63758686"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u9EC4\u9642\u5317\u8DEF227\u53F7\u4E2D\u533A\u5E7F\u573A702\u5BA4",
+          "\u90AE\u7F16\uFF1A200003",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0963758610",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 63758611",
+          "EMAIL: SHA. SALESOAA. COM"
+        ]
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u9EA6\u5B50\u5E97\u885737\u53F7\u76DB\u798F\u5927\u53A6100\u5BA4",
+          "\u90AE\u7F16\uFF1A100026",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 85276188",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0985276189",
+          "EMAIL: XIANG. ZHOUOAA.COK",
+          "NCHENOHUNGNKIT. COM"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u73AF\u5E02\u4E1C\u8DEF368\u53F7\u82B1\u56ED\u5927\u53A61213-15\u5BA4",
+          "\u90AE\u7F16\uFF1A510064",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF0983878389",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF09 83879055",
+          "EMATL: ELINOHUNGNKIT.COM"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "AC",
+    "name": "\u52A0\u62FF\u5927\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4EAE\u9A6C\u6865\u8DEF50\u53F7\u71D5\u838E\u4E2D\u5FC3C301\u5BA4",
+          "\u90AE\u7F16\uFF1A100016",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 64649168",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 64625772"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5357\u4EAC\u897F\u8DEF1468\u53F7\u4E2D\u6B23\u5927\u53A63901\u5BA4",
+          "\u90AE\u7F16\uFF1A200040",
+          "TEL: 021-62472967",
+          "FAX:021-62472971"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "AF",
+    "name": "\u6CD5\u56FD\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u671D\u5916\u5927\u885718\u53F7\u4E30\u8054\u5E7F\u573A\u5927\u53A6512-515\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65881395/96/97",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 65881426"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5357\u4EAC\u897F\u8DEF128\u53F7\u6C38\u65B0\u5E7F\u573A1301\u5BA4",
+          "\u9500\u552E\u90E8BSP\u7968\uFF1A\uFF08021\uFF0963509164",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 63509161",
+          "10\u4EBA\u4EE5\u4E0A\u56E2\u961F\u7968\uFF1A\uFF08021\uFF09 63509199",
+          "\u7968\u53F0\uFF1A",
+          "Emai1:mail.cto. SHA@airfrance.fr",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 63606655",
+          "\u673A\u573A\u5BA2\u6237\u70ED\u7EBF\uFF1A\uFF08021\uFF09 68355666\uFF0816\u70B9\u4EE5\u540E\uFF09"
+        ]
+      },
+      {
+        "office": "\u6CD5\u822A\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u4F53\u80B2\u897F\u8DEF109\u53F7\u9AD8\u76DB\u5927\u53A613\u697C",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF09 38785201",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF0938785200",
+          "\u987E\u5BA2\u670D\u52A1\u70ED\u7EBF\uFF1A4008 808 808",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF0938782255",
+          "\u673A\u573A\u5BA2\u6237\u70ED\u7EBF\uFF1A\uFF08020\uFF09 35067521"
+        ]
+      },
+      {
+        "office": "\u6CD5\u822A\u5317\u4EAC/\u4E0A\u6D77/\u5E7F\u5DDE\u91CC\u7A0B\u5361",
+        "lines": [
+          "\u7535\u8BDD\uFF1A4008 808 808",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF093878 5401",
+          "Email: mail. frequenceplus. china@airfrance.fr"
+        ]
+      },
+      {
+        "office": "\u5883\u5916\u5BA2\u7968\u7684\u53D8\u66F4",
+        "lines": [
+          "\u7535\u8BDD\uFF1A4008 808 808",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF09 38785225"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "AY",
+    "name": "\u82AC\u5170\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5EFA\u56FD\u95E8\u5916\u5927\u885722\u53F7\u8D5B\u7279\u5927\u53A6204\u5BA4",
+          "\u90AE\u7DE8\uFF1A100004",
+          "\u9500\u552E\u90E8\u7535\u8BDD\uFF1A",
+          "\uFF08010\uFF0965120856\u300113901247506",
+          "\uFF08010\uFF09 65120962\u300113910080225",
+          "\uFF08010\uFF09 65150096\u300113911815650",
+          "\uFF08010\uFF09 65150397\u300113910560811",
+          "\u9884\u8BA2\u90E8\u7535\u8BDD\uFF1A\uFF08010\uFF0965127180/65127181",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0965127182"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5357\u4EAC\u897F\u8DEF1168\u53F7\u4E2D\u4FE1\u6CF0\u5BCC\u5E7F\u573A2406\u5BA4",
+          "\u90AE\u7DE8\uFF1A200041",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 52928534/52929543/52929544"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "AZ",
+    "name": "\u610F\u5927\u5229\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u5EFA\u56FD\u8DEF118\u53F7\u62DB\u5546\u5C40\u5927\u53A618\u697C1828\u623F\u95F4",
+          "\u90AE\u7F16\uFF1A100022",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65672299",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0965662721",
+          "Emai1: alitalia055@vip.sina. com"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u957F\u4E50\u8DEF989\u53F7\u4E16\u7EAA\u5546\u8D38\u5E7F\u573A36\u697C3607\u623F\u95F4",
+          "\u90AE\u7F16\uFF1A200031",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0961031133\u8F6C100"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "BA",
+    "name": "\u82F1\u56FD\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u5EFA\u56FD\u95E8\u5916\u5927\u885722\u53F7\u8D5B\u7279\u5927\u53A6210\u5BA4",
+          "\u90AE\u7DE8\uFF1A100004",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 85115599/\u9884\u5B9A\u7535\u8BDD",
+          "\uFF08010\uFF09 85116699/\u9500\u552E\u7535\u8BDD",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0965123637"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0932100258\u8F6C105\u6216109",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 62714947"
+        ]
+      },
+      {
+        "office": "\u4E2D\u56FD\u533A",
+        "lines": [
+          "\u9884\u5B9A\u53CA\u51FA\u7968\u514D\u8D39\u70ED\u7EBF\uFF1A8008108012 \u82F1\u822A\u7F51\u7AD9\uFF1Awww.ba.com",
+          "\u82F1\u822A\u5B66\u751F\u4E2D\u6587\u7F51\u7AD9\uFF1A",
+          "www.BAstudents.com",
+          "\u82F1\u822A\u4F1A\u5458\u4FF1\u4E50\u90E8\u514D\u8D39\u70ED\u7EBF\uFF1A",
+          "10800-440-0031"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "BI",
+    "name": "\u6C76\u83B1\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 52986688",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 52985241"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u73AF\u5E02\u4E1C\u8DEF368\u53F7\u82B1\u56ED\u5927\u53A6937\u5BA4",
+          "\u90AE\u7F16\uFF1A510064",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF0983871335\u6216",
+          "\uFF08020\uFF09 83313575",
+          "\u4F20\u771F\uFF1A83313865"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "BR",
+    "name": "\u957F\u8363\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u4E1C\u57CE\u533A\u4E1C\u957F\u5B89\u88571\u53F7\u4E1C\u65B9\u5E7F\u573A\u897F\u4E09\u5199\u5B57\u697C1504\u5BA4",
+          "\u90AE\u7F16\uFF1A100738",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 85181985",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 85181529"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "GE",
+    "name": "\u53F0\u6E7E\u590D\u5174\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u4E0A\u6D77\u8BA2\u4F4D\u670D\u52A1\uFF08\u65E0\u529E\u4E8B\u5904\uFF09",
+        "lines": [
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF095308 3238-3236\u6216 \uFF08021\uFF09 53083280",
+          "\u4FE1\u7BB1\uFF1Aanichi@email. tna. com. tw"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "JL",
+    "name": "\u65E5\u672C\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u5EFA\u56FD\u95E8\u5916\u5927\u8857\u753226\u53F7\u957F\u5BCC\u5BAB\u529E\u516C\u697C1F",
+          "\u90AE\u7DE8\uFF1A100022",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65139863",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 65139865"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5357\u4EAC\u897F\u8DEF1266\u53F7\u6052\u9686\u5E7F\u573A\u5546\u573A435\u5BA4",
+          "\u90AE\u7DE8\uFF1A200000",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 62882599",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 62882502"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u6D41\u82B1\u8DEF\u4E2D\u56FD\u5927\u9152\u5E97A203\u5BA4",
+          "\u90AE\u7F16\uFF1A510000",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF09 86665602",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF09 86665603"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "KA",
+    "name": "\u6E2F\u9F99\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6DEE\u6D77\u4E2D\u8DEF138\u53F7\u4E0A\u6D77\u5E7F\u573A\u529E\u516C\u697C2101-2104\u5BA4",
+          "\u90AE\u7F16\uFF1A200000",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 63756375",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 63756700"
+        ]
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u4E1C\u57CE\u533A\u5EFA\u56FD\u95E8\u5185\u5927\u885718\u53F7\u6052\u57FA\u4E2D\u5FC3\u529E\u516C\u697C1\u5EA717\u697C1710\u5BA4",
+          "\u90AE\u7DE8\uFF1A100000",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65139863",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 65139865"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "KE",
+    "name": "\u5927\u97E9\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u9704\u4E91\u8DEF38\u53F7\u76DB\u4E16\u5927\u53A61602\u5BA4",
+          "\u90AE\u7F16\uFF1A100027",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 84538134/35",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 84538124"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5174\u4E49\u8DEF8\u53F7\u4E07\u90FD\u4E2D\u5FC334\u697C3406\u5BA4",
+          "\u90AE\u7DE8\uFF1A200336",
+          "\u7535\u8BDD\uFF1A021-52082113",
+          "\u4F20\u771F\uFF1A021-52082772",
+          "\u4E2D\u56FD\u9884\u8BA2\u4E2D\u5FC3\u7535\u8BDD\uFF1A40065-88888"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "KL",
+    "name": "\u8377\u5170\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u56FD\u9645\u8D38\u6613\u4E2D\u5FC3\u529E\u516C\u5927\u53A6\u897F\u697C501B\u5BA4",
+          "\u90AE\u7F16\uFF1A100004",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65054838\u62166505489",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 65054835"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "CI",
+    "name": "\u4E2D\u534E\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u4ED9\u971E\u8DEF299\u53F7\u8FDC\u4E1C\u56FD\u9645\u5E7F\u573AB\u5EA71906\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 51095297",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 62351476"
+        ]
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u4E1C\u57CE\u533A\u5EFA\u56FD\u95E8\u5185\u5927\u88577\u53F7\u5149\u534E\u957F\u5B89\u5927\u53A61\u5EA7601\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65102671/73/74",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 65102677"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "CO",
+    "name": "\u5927\u9646\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u671D\u9633\u533A\u9EA6\u5B50\u5E97\u885737\u53F7\u76DB\u798F\u5927\u53A6500\u5BA4",
+          "\u90AE\u7DE8\uFF1A100026",
+          "\u8BA2\u7968\u7535\u8BDD\uFF1A\uFF08010\uFF09 85276686",
+          "\u9500\u552E\u7535\u8BDD\uFF1A\uFF08010\uFF09 85276696",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 85276680"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "CX",
+    "name": "\u56FD\u6CF0\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u4E4C\u9C81\u6728\u9F50\u5317\u8DEF457\u53F7\u671D\u4EE3\u5546\u52A1\u4E2D\u5FC3711\u5BA4",
+          "\u90AE\u7F16\uFF1A200040",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 62495398",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 62495399"
+        ]
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u65B0\u6E90\u5357\u8DEF6\u53F7\u4EAC\u57CE\u5927\u53A61701\u5BA4",
+          "\u90AE\u7DE8\uFF1A100004",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 84868536",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 84861701"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "EK",
+    "name": "\u963F\u8054\u914B\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5357\u4EAC\u897F\u8DEF1468\u53F7\u4E2D\u6B23\u5927\u53A63302-3303\u5BA4",
+          "\u90AE\u7F16\uFF1A200040",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0932229999",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 62899808"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "ET",
+    "name": "\u57C3\u53CA\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u5EFA\u56FD\u95E8\u5916\u5927\u88571\u53F7\u56FD\u8D38\u5927\u53A62\u5EA7L203\u5BA4",
+          "\u90AE\u7DE8\uFF1A100004",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF0965050315",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0965054120"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "FI",
+    "name": "\u51B0\u5C9B\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4EAE\u9A6C\u6CB31\u5EA76310\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65906699\u8F6C680681",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0965906691"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "GA",
+    "name": "\u5609\u9C81\u8FBE\u5370\u5EA6\u5C3C\u897F\u4E9A\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u671D\u9633\u533A\u5149\u534E\u8DEF1\u53F7\u5609\u91CC\u4E2D\u5FC3\u5357\u5199\u5B57\u697C7\u5C42717-720\u5BA4",
+          "\u90AE\u7F16\uFF1A100020",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65613399\u621665614499"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "LH",
+    "name": "\u6C49\u838E\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4EAE\u9A6C\u6865\u8DEF50\u53F7\u71D5\u838E\u4E2D\u5FC3\u5199\u5B57\u697CC202\u5BA4",
+          "\u90AE\u7F16\uFF1A100016",
+          "\u7535\u8BDD\uFF1A",
+          "\uFF08010\uFF0964688838->\u62D41\u4E2D\u6587\u670D\u52A1->\u518D\u62D43",
+          "\u56E2\u961F\u9884\u5B9A\uFF1A\uFF08010\uFF0964653535",
+          "\u91CC\u7A0B\u7D2F\u8BA1\u4F1A\u5458\u4E13\u7EBF\uFF1A",
+          "\uFF08010\uFF09 64688838->\u62D41\u4E2D\u6587\u670D\u52A1->\u518D\u62D42",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0964653223",
+          "\u5E02\u573A\u9500\u552E\u90E8\uFF1A\uFF08010\uFF09 64688838->\u62D41\u4E2D\u6587\u670D\u52A1->\u518D\u62D4\u52A85->\u518D\u62D4\u5206\u673A\u53F7",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 64651826"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5362\u6E7E\u533A\u6E56\u6EE8\u8DEF222\u53F7\u4F01\u4E1A\u5929\u57301\u53F7\u697C\u4E09\u697C",
+          "\u90AE\u7F16\uFF1A200021",
+          "TEL\uFF1A 021-53524999",
+          "FAX: 021-63406889"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u6D41\u82B1\u8DEF\u4E2D\u56FD\u5927\u9152\u5E97C1557-1559",
+          "\u90AE\u7DE8\uFF1A510620",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 28326588",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 28326589"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MH",
+    "name": "\u9A6C\u6765\u897F\u4E9A\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u5EFA\u56FD\u95E8\u5916\u5927\u8857\u4E00\u53F7\u56FD\u8D38\u5927\u53A62\u5EA710\u5C421005",
+          "\u90AE\u7DE8\uFF1A100000",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65052681",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 65052680"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5357\u4EAC\u897F\u8DEF1376\u53F7\u4E0A\u6D77\u5546\u57CE\u4E1C\u5CF0209\u5BA4",
+          "\u90AE\u7F16\uFF1A200040",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 62798579",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 62798657"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u73AF\u5E02\u4E1C\u8DEF\u4E09\u516D\u516B\u53F7\u82B1\u56ED\u9152\u5E97104-05",
+          "\u90AE\u7F16\uFF1A510000",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF09 83358828",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF09 83358898"
+        ]
+      },
+      {
+        "office": "\u53A6\u95E8\u529E\u4E8B\u5904",
+        "lines": [
+          "\u53A6\u95E8\u5E02\u9547\u6D77\u8DEF\u5341\u4E8C\u53F7\u4E4B\u516B\u53A6\u95E8\u5047\u65E5\u6D77\u666F\u5927\u9152\u5E97\u4E8C\u5C42",
+          "\u90AE\u7F16\uFF1A361001",
+          "\u7535\u8BDD\uFF1A\uFF080592\uFF09 2108388\u62162030823",
+          "\u4F20\u771F\uFF1A\uFF080592\uFF09 2108988"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "NH",
+    "name": "\u5168\u65E5\u7A7A\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4E1C\u4E09\u73AF\u5317\u8DEF5\u53F7\u5317\u4EAC\u53D1\u5C55\u5927\u53A6\u4E00\u5C42",
+          "\u90AE\u7F16\uFF1A100004",
+          "\u9884\u5B9A\u90E8\u7535\u8BDD\uFF1A\uFF08010\uFF096590 9191",
+          "\u9500\u552E\u90E8\u7535\u8BDD\uFF1A\uFF08010\uFF09 6590 9177",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 6590 9185",
+          "E-MAIL: agentdesk-bjs@ana.co. jp"
+        ]
+      },
+      {
+        "office": "\u5929\u6D25\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5929\u6D25\u5E02\u548C\u5E73\u533A\u89E3\u653E\u5317\u8DEF219\u53F7\u5929\u6D25\u51EF\u60A6\u9152\u5E97\u4E00\u5C42",
+          "\u90AE\u7DE8\uFF1A300042",
+          "\u7535\u8BDD\uFF1A\uFF08022\uFF09 2339 6688",
+          "\u4F20\u771F\uFF1A\uFF08022\uFF09 2330 4275",
+          "E-MAIL: bsptsn@ana. co.Jp"
+        ]
+      },
+      {
+        "office": "\u53A6\u95E8\u529E\u4E8B\u5904",
+        "lines": [
+          "\u53A6\u95E8\u5E02\u9547\u6D77\u8DEF12-8\u53F7\u53A6\u95E8\u5047\u65E5\u6D77\u666F\u5927\u9152\u5E97205",
+          "\u90AE\u7DE8\uFF1A361001",
+          "\u9884\u5B9A\u90E8\u7535\u8BDD\uFF1A\uFF080592\uFF09205 1888",
+          "\u9500\u552E\u90E8\u7535\u8BDD\uFF1A\uFF080592\uFF09 211 2317",
+          "\u4F20\u771F\uFF1A\uFF080592\uFF09 211 0537",
+          "E-MAIL\uFF1A xmnsseana. co. Jp"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5357\u4EAC\u897F\u8DEF1376\u53F7\u4E0A\u6D77\u5546\u57CE208A",
+          "\u90AE\u7DE8\uFF1A200040",
+          "\u9884\u5B9A\u90E8\u7535\u8BDD\uFF1A\uFF08021\uFF09 6279 7000",
+          "\u9500\u552E\u90E8\u7535\u8BDD\uFF1A",
+          "\uFF08021\uFF09 6279 7003",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 6279 7002",
+          "E-MAIL: BSPSHA@ana. co. Jp"
+        ]
+      },
+      {
+        "office": "\u6C88\u9633\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6C88\u9633\u5E02\u548C\u5E73\u533A\u5357\u4EAC\u5317\u8DEF206\u53F7\u57CE\u5E02\u5E7F\u573A\u4E00\u5EA72-116\u53F7",
+          "\u90AE\u7DE8\uFF1A110001",
+          "\u7535\u8BDD\uFF1A\uFF08024\uFF09 2334 1811",
+          "\u4F20\u771F\uFF1A\uFF08024\uFF09 2334 1100",
+          "E-MAIL\uFF1A sales-SHE@ana. co. jp"
+        ]
+      },
+      {
+        "office": "\u9752\u5C9B\u529E\u4E8B\u5904",
+        "lines": [
+          "\u9752\u5C9B\u5E02\u9999\u6E2F\u4E2D\u8DEF76\u53F7\u9752\u5C9B\u9890\u4E2D\u5047\u65E5\u9152\u5E976\u5C42",
+          "\u90AE\u7F16\uFF1A266071",
+          "\u7535\u8BDD\uFF1A\uFF080532\uFF09 578 3311",
+          "\u4F20\u771F\uFF1A\uFF080532\uFF09 578 5504",
+          "E-MAIL\uFF1A SAC. tanakalana. co.jp"
+        ]
+      },
+      {
+        "office": "\u5927\u8FDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5927\u8FDE\u5E02\u897F\u5C97\u533A\u4E2D\u5C71\u8DEF147\u53F7\u68EE\u8302\u5927\u53A6\u4E00\u5C42",
+          "\u90AE\u7F16\uFF1A116011",
+          "\u7535\u8BDD\uFF1A\uFF080411\uFF09 360 5511",
+          "\u4F20\u771F\uFF1A\uFF080411\uFF09360 6622",
+          "E-MAIL\uFF1A BSP-DLC@ana. co. jp"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "NW",
+    "name": "\u7F8E\u56FD\u897F\u5317\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E02\u5185\u529E\u4E8B\u5904\uFF1A\u5317\u4EAC\u5EFA\u56FD\u95E8\u5916\u5927\u88571\u53F7\u4E2D\u56FD\u56FD\u8D38\u5927\u53A6\u897F\u697C5\u5C42 \u90AE\u7F16\uFF1A100004",
+          "\u673A\u573A\u529E\u4E8B\u5904\uFF1A\u5317\u4EAC\u9996\u90FD\u56FD\u9645\u673A\u573A2\u53F7\u822A\u7AD9\u697C32271\u5BA4 \u90AE\u7F16\uFF1A100621",
+          "\u9884\u8BA2/\u7968\u52A1\u90E8\uFF1A\u7535\u8BDD\uFF08010\uFF09 6505 3505",
+          "\u4F20\u771F\uFF08010\uFF09 6505 5506",
+          "\u9500\u552E\u90E8\uFF1A\u7535\u8BDD\uFF08010\uFF096505 1353/4\u8F6C",
+          "\u4F20\u771F\uFF08010\uFF096505 2919",
+          "\u673A\u573A\u529E\u4E8B\u5904\uFF1A\u7535\u8BDD \uFF08010\uFF09 6459 8891/2/3",
+          "\u4F20\u771F\uFF08010\uFF096459 1294"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E02\u5185\u529E\u4E8B\u5904\uFF1A\u4E2D\u56FD\u4E0A\u6D77\u5357\u4EAC\u897F\u8DEF1376\u53F7\u4E0A\u6D77\u5546\u57CE207\u5BA4 \u90AE\u7F16\uFF1A200040",
+          "\u673A\u573A\u529E\u4E8B\u5904\uFF1A\u4E2D\u56FD\u4E0A\u6D77\u6D66\u4E1C\u56FD\u9645\u673A\u573A\u822A\u7AD9\u697CB3-106\u5BA4 \u90AE\u7F16\uFF1A201202",
+          "\u9884\u8BA2/\u7968\u52A1\u90E8\uFF1A\u7535\u8BDD \uFF08021\uFF09 6884 6884",
+          "\u4F20\u771F800 810 1855",
+          "\u9500\u552E\u90E8\uFF1A\u7535\u8BDD\uFF08021\uFF09 6279 8789",
+          "\u4F20\u771F \uFF08021\uFF096279 8007",
+          "\u673A\u573A\u529E\u4E8B\u5904\uFF1A\u7535\u8BDD \uFF08021\uFF09 6835 5492/3/4",
+          "\u4F20\u771F\uFF08021\uFF09 6835 54 97"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u6D41\u82B1\u8DEF\u4E2D\u56FD\u5927\u9152\u5E97C\u5EA7509\u5BA4",
+          "\u90AE\u7F16\uFF1A510015",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF09 86266868",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF09 86662020"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "NZ",
+    "name": "\u65B0\u897F\u5170\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5357\u4EAC\u897F\u8DEF1168\u53F7\u4E2D\u4FE1\u6CF0\u5BCC\u5E7F\u573A35\u697C3511\u5BA4",
+          "\u90AE\u7F16\uFF1A200041",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 51119006",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 51119007"
+        ]
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u5149\u534E\u8DEF1\u53F7\u5609\u91CC\u4E2D\u5FC3\u5317\u697C\u4E09\u5C42",
+          "\u90AE\u7F16\uFF1A100020",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 85296568",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 85296569"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "OS",
+    "name": "\u5965\u5730\u5229\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u533A\u4EAE\u9A6C\u6865\u8DEF50\u53F7\u51EF\u5BBE\u65AF\u57FA\u996D\u5E97\u529E\u516C\u697CC215\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 6462 2161",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 6462 2166",
+          "E-mai1:office. bei jing@AUA. com"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u9EC4\u6D66\u533A\u897F\u85CF\u4E2D\u8DEF268\u53F7\u6765\u798F\u58EB\u5E7F\u573A\u529E\u516C\u697C2904\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 6340 3411 800-810-0556",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 6340 3415",
+          "E-mai1:AUA. SHA@163.com"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "OZ",
+    "name": "\u97E9\u4E9A\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4EAE\u9A6C\u6865\u8DEF50\u53F7\u71D5\u838E\u4E2D\u5FC3W.102",
+          "\u90AE\u7DE8\uFF1A100016",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 6468-4000",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF096468-1266"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5EF6\u5B89\u897F\u8DEF2000\u53F7\u8679\u6865\u99862\u5C42",
+          "\u90AE\u7DE8\uFF1A200051",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 6219-4000",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 6270-3167"
+        ]
+      },
+      {
+        "office": "\u957F\u6625\u529E\u4E8B\u5904",
+        "lines": [
+          "\u957F\u6625\u5E02\u9999\u683C\u91CC\u62C9819\u53F7",
+          "\u90AE\u7F16\uFF1A130061",
+          "\u7535\u8BDD\uFF1A\uFF080431\uFF09 894-8948",
+          "\u4F20\u771F\uFF1A\uFF080431\uFF09 896-3694"
+        ]
+      },
+      {
+        "office": "\u54C8\u5C14\u6EE8\u529E\u4E8B\u5904",
+        "lines": [
+          "\u54C8\u5C14\u6EE8\u5E02\u4E2D\u5C71\u8DEF93\u53F7\u4FDD\u5229\u5927\u53A6603\u5BA4",
+          "\u90AE\u7DE8\uFF1A150036",
+          "\u7535\u8BDD\uFF1A\uFF080451\uFF09 8234-4000",
+          "\u4F20\u771F\uFF1A\uFF080451\uFF09 8232-5652"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u73AF\u5E02\u4E1C\u8DEF\u4E16\u754C\u8D38\u6613\u4E2D\u5FC3\u5357\u5854906\u5BA4",
+          "\u90AE\u7F16\uFF1A510095",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF09 8760-6677",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF09 8760-4108"
+        ]
+      },
+      {
+        "office": "\u70DF\u53F0\u529E\u4E8B\u5904",
+        "lines": [
+          "\u70DF\u53F0\u5E02\u5357\u5927\u8857236\u53F7\u78A7\u6D77\u5927\u53A61\u5C42",
+          "\u90AE\u7F16\uFF1A264001",
+          "\u7535\u8BDD\uFF1A\uFF080535\uFF09663-0080",
+          "\u4F20\u771F\uFF1A\uFF080535\uFF09 663-0324"
+        ]
+      },
+      {
+        "office": "\u6842\u6797\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6842\u6797\u5E02\u6F13\u6C5F\u8DEF\u6842\u6797\u89C2\u5149\u9152\u5E972\u5C42",
+          "\u90AE\u7DE8\uFF1A541004",
+          "\u7535\u8BDD\uFF1A\uFF080773\uFF09 588-4000",
+          "\u4F20\u771F\uFF1A\uFF080773\uFF09 588-4880"
+        ]
+      },
+      {
+        "office": "\u897F\u5B89\u529E\u4E8B\u5904",
+        "lines": [
+          "\u9655\u897F\u7701\u897F\u5B89\u5E02\u52B3\u52A8\u5357\u8DEF296\u53F7\u897F\u5317\u6C11\u822A\u5927\u53A61621\u623F",
+          "\u90AE\u7F16\uFF1A710082",
+          "\u7535\u8BDD\uFF1A\uFF08029\uFF09 8879-3405",
+          "\u4F20\u771F\uFF1A\uFF08029\uFF09 8879-3048"
+        ]
+      },
+      {
+        "office": "\u5357\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5357\u4EAC\u5E02\u4E2D\u5C71\u5357\u8DEF49\u53F7\u5546\u8302\u4E16\u7EAA\u5E7F\u573A16\u697CA5",
+          "\u90AE\u7F16\uFF1A210005",
+          "\u7535\u8BDD\uFF1A\uFF08025\uFF098689-3143",
+          "\u4F20\u771F\uFF1A\uFF08025\uFF09 8689-3145"
+        ]
+      },
+      {
+        "office": "\u6210\u90FD\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6210\u90FD\u5E02\u63D0\u7763\u885788\u53F7\u56DB\u5DDD\u5EFA\u884C\u5927\u53A62801\u5BA4",
+          "\u90AE\u7DE8\uFF1A610047",
+          "\u7535\u8BDD\uFF1A\uFF08028\uFF09 8676-7518",
+          "\u4F20\u771F\uFF1A\uFF08028\uFF09 8676-7388"
+        ]
+      },
+      {
+        "office": "\u91CD\u5E86\u529E\u4E8B\u5904",
+        "lines": [
+          "\u91CD\u5E86\u5E02\u6E1D\u4E2D\u533A\u4E2D\u5C71\u4E09\u8DEF139\u53F7\u5E0C\u5C14\u987F\u5546\u52A1\u5927\u53A6601\u5BA4",
+          "\u90AE\u7F16\uFF1A400015",
+          "\u7535\u8BDD\uFF1A\uFF08023\uFF09 8903-9441",
+          "\u4F20\u771F\uFF1A\uFF08023\uFF09 8903-9444"
+        ]
+      },
+      {
+        "office": "\u5357\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5357\u4EAC\u5E02\u4E2D\u5C71\u5357\u8DEF49\u53F7\u5546\u8302\u4E16\u7EAA\u5E7F\u573A16\u697CA5",
+          "\u90AE\u7F16\uFF1A210005",
+          "\u7535\u8BDD\uFF1A\uFF08025\uFF09 8689-3143",
+          "\u4F20\u771F\uFF1A\uFF08025\uFF09 8689-3145"
+        ]
+      },
+      {
+        "office": "\u6210\u90FD\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6210\u90FD\u5E02\u63D0\u7763\u885788\u53F7\u56DB\u5DDD\u5EFA\u884C\u5927\u53A62801\u5BA4",
+          "\u90AE\u7F16\uFF1A610047",
+          "\u7535\u8BDD\uFF1A\uFF08028\uFF09 8676-7518",
+          "\u4F20\u771F\uFF1A\uFF08028\uFF09 8676-7388"
+        ]
+      },
+      {
+        "office": "\u91CD\u5E86\u529E\u4E8B\u5904",
+        "lines": [
+          "\u91CD\u5E86\u5E02\u6E1D\u4E2D\u533A\u4E2D\u5C71\u4E09\u8DEF139\u53F7\u5E0C\u5C14\u987F\u5546\u52A1\u5927\u53A6601\u5BA4",
+          "\u90AE\u7F16\uFF1A400015",
+          "\u7535\u8BDD\uFF1A\uFF08023\uFF09 8903-9441",
+          "\u4F20\u771F\uFF1A\uFF08023\uFF09 8903-9444"
+        ]
+      },
+      {
+        "office": "\u676D\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u676D\u5DDE\u5E02\u5EF6\u5B89\u897F\u8DEF528\u53F7\u6807\u529B\u5927\u53A620\u5C42",
+          "\u90AE\u7F16\uFF1A300016",
+          "\u7535\u8BDD\uFF1A\uFF080571\uFF09 8577-3699",
+          "\u4F20\u771F\uFF1A\uFF080571\uFF09 8577-4307"
+        ]
+      },
+      {
+        "office": "\u6DF1\u5733\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6DF1\u5733\u5E02\u9EC4\u7530\u673A\u573A\u822A\u7A7A\u8D27\u8FD0\u7AD9312\u623F",
+          "\u90AE\u7F16\uFF1A518218",
+          "\u7535\u8BDD\uFF1A\uFF080755\uFF092777-0552",
+          "\u4F20\u771F\uFF1A\uFF080755\uFF09 2777-0553"
+        ]
+      },
+      {
+        "office": "\u6C88\u9633\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6C88\u9633\u5E02\u548C\u5E73\u533A\u548C\u5E73\u5317\u5927\u885769\u53F7\u603B\u7EDF\u5927\u53A6C\u5EA71108\u5BA4",
+          "\u90AE\u7F16\uFF1A110003",
+          "\u7535\u8BDD\uFF1A\uFF08024\uFF09 2281-5077",
+          "\u4F20\u771F\uFF1A\uFF08024\uFF09 2281-5522"
+        ]
+      },
+      {
+        "office": "\u9752\u5C9B\u529E\u4E8B\u5904",
+        "lines": [
+          "\u9752\u5C9B\u5E02\u5357\u533A\u9999\u6E2F\u4E2D\u8DEF38\u53F7\u9633\u5149\u767E\u8D27\u65D7\u9753\u5927\u53A66\u5C42",
+          "\u90AE\u7F16\uFF1A266071",
+          "\u7535\u8BDD\uFF1A\uFF080532\uFF09 6677-171",
+          "\u4F20\u771F\uFF1A\uFF080532\uFF09 6677-187"
+        ]
+      },
+      {
+        "office": "\u5929\u6D25\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5929\u6D25\u5E02\u6CB3\u897F\u533A\u5357\u4EAC\u8DEF20\u53F7\u91D1\u7687\u5927\u53A62808\u5BA4",
+          "\u90AE\u7DE8\uFF1A300042",
+          "\u7535\u8BDD\uFF1A\uFF08022\uFF09 2302-9333",
+          "\u4F20\u771F\uFF1A\uFF08022\uFF09 2302-9336"
+        ]
+      },
+      {
+        "office": "\u5A01\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5A01\u6D77\u5E02\u56FD\u9645\u673A\u573A\uFF08\u5927\u6C34\u6CCA\u56FD\u9645\u673A\u573A\uFF09\u516C\u5B89\u697C2\u5C42",
+          "\u90AE\u7F16\uFF1A264200",
+          "\u7535\u8BDD\uFF1A\uFF080631\uFF09864-2000",
+          "\u4F20\u771F\uFF1A\uFF080631\uFF09 864-7766"
+        ]
+      },
+      {
+        "office": "\u5EF6\u5409\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5EF6\u5409\u5E02\u89E3\u653E\u8DEF50\u53F7\u6210\u5B9D\u5927\u53A615\u697C1508\u5BA4",
+          "\u90AE\u7F16\uFF1A133000",
+          "\u7535\u8BDD\uFF1A\uFF080433\uFF09 291-4545",
+          "\u4F20\u771F\uFF1A\uFF080433\uFF09 291-6464"
+        ]
+      },
+      {
+        "office": "\u9999\u6E2F\u529E\u4E8B\u5904",
+        "lines": [
+          "UNIT3407-8, GLOUCESTER TOWER, LANDMARK 11 PEDDER STREET, CENTRAL, HK",
+          "\u7535\u8BDD\uFF1A\uFF080852\uFF09 2523-8585",
+          "\u4F20\u771F\uFF1A\uFF080852\uFF09 2524-6152"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "QR",
+    "name": "\u5361\u5854\u5C14\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u671D\u9633\u95E8\u5916\u5927\u885726\u53F7\uFF0C\u671D\u5916IEN\u5199\u5B57\u4E2D\u5FC3\u6CA1\u5EA71202\u5BA4",
+          "\u7535\u8BDD\uFF1A010-51266833",
+          "\u4F20\u771F\uFF1A010-65887762",
+          "\u90AE\u7DE8\uFF1A100020",
+          "http://www.qatarairways.com"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u6D66\u4E1C\u5357\u8DEF256\u53F7\u534E\u590F\u94F6\u884C\u5927\u53A62202\u5BA4",
+          "\u90AE\u7DE8\uFF1A200120",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0968866633",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 68866623"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "RG",
+    "name": "\u5DF4\u897F\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4E1C\u4E09\u73AF\u5317\u8DEF6\u53F7\u4EAE\u9A6C\u6CB3\u5927\u53A62\u5EA71302\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65907520",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0965900743"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "SK",
+    "name": "\u5317\u6B27\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u9EA6\u5B50\u5E97\u885737\u53F7\u76DB\u798F\u5927\u53A61830\u5BA4",
+          "\u90AE\u7F16\uFF1A100026",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 85276100",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 85276111"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u9759\u5B89\u533A\u5357\u4EAC\u897F\u8DEF580\u53F7\u5357\u8BC1\u5927\u53A63901\u5BA4",
+          "\u90AE\u7F16\uFF1A200041",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 52285001",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF0952285002"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "SQ",
+    "name": "\u65B0\u52A0\u5761\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u5EFA\u56FD\u95E8\u5916\u5927\u8857\u4E00\u53F7\u56FD\u8D38\u5927\u53A62\u5EA78\u5C42",
+          "\u90AE\u7DE8\uFF1A100004",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 65050368",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF09 65051178"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "SU",
+    "name": "\u4FC4\u7F57\u65AF\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u95E8\u5317\u5927\u88572\u53F7\u6E2F\u6FB3\u4E2D\u5FC3\u745E\u58EB\u9152\u5E97",
+          "\u90AE\u7F16\uFF1A100027",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF0965002412",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0965941869"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5357\u4EAC\u897F\u8DEF1376\u53F7\u4E0A\u6D77\u5546\u57CE",
+          "\u90AE\u7DE8\uFF1A200040",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 62798033",
+          "\u4F20\u771F\uFF1A\uFF08021\uFF09 62798035"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "TG",
+    "name": "\u6CF0\u56FD\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u4E1C\u57CE\u533A\u4E1C\u957F\u5B89\u88571\u53F7\u4E1C\u65B9\u5E7F\u573A\u4E1C\u65B9\u7ECF\u8D38\u57CE\uFF08W3\uFF09\u529E\u516C\u697C3\u5C42303-4\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF0985150088\u621685151134/35"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5357\u4EAC\u897F\u8DEF1515\u53F7\u4E0A\u6D77\u5609\u91CC\u4E2D\u5FC3105\u5BA4",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0952985090\u621652986089"
+        ]
+      },
+      {
+        "office": "\u5E7F\u5DDE\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5E7F\u5DDE\u5E02\u73AF\u5E02\u4E1C\u8DEF368\u53F7\u82B1\u56ED\u9152\u5E97\u897F\u7FFCG3",
+          "\u7535\u8BDD\uFF1A\uFF08020\uFF09 83652333\u621683652431",
+          "\u4F20\u771F\uFF1A\uFF08020\uFF0983652300\u621683652488"
+        ]
+      },
+      {
+        "office": "\u6210\u90FD\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6210\u90FD\u603B\u5E9C\u8DEF31\u53F7\u56DB\u5DDD\u996D\u5E971\u5C42610016",
+          "\u7535\u8BDD\uFF1A\uFF08028\uFF09 6757755\u62166785408"
+        ]
+      },
+      {
+        "office": "\u6606\u660E\u529E\u4E8B\u5904",
+        "lines": [
+          "\u6606\u660E\u5E02\u5317\u4EAC\u8DEF98\u53F7\u6606\u660E\u9526\u6C5F\u5927\u9152\u5E97\u9644\u697C\u4E8C\u697C",
+          "\u7535\u8BDD\uFF1A\uFF080871\uFF093511515",
+          "\u4F20\u771F\uFF1A\uFF080871\uFF09 3167351"
+        ]
+      },
+      {
+        "office": "\u53A6\u95E8\u529E\u4E8B\u5904",
+        "lines": [
+          "\u53A6\u95E8\u9E6D\u6C5F\u90538\u53F7\u56FD\u9645\u94F6\u884C\u5927\u53A61\u5C42",
+          "\u7535\u8BDD\uFF1A\uFF080592\uFF09 2261688\u62162261678"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "TK",
+    "name": "\u571F\u8033\u5176\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u516C\u53F8\u7F51\u5740",
+        "lines": []
+      },
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4EAE\u9A6C\u6865\u8DEF50\u53F7\uFF0C\u5317\u4EAC\u71D5\u838E\u4E2D\u5FC3C808\uFF0C809\u5BA4",
+          "\u90AE\u7F16\uFF1A100016",
+          "\u7535\u8BDD\uFF1A010-64651867/68/69/70",
+          "\u4F20\u771F\uFF1A010-64651865/64682984"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5357\u4EAC\u897F\u8DEF1376\u53F7\u4E0A\u6D77\u5546\u57CE",
+          "\u90AE\u7DE8\uFF1A200040",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0932220022"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "UA",
+    "name": "\u7F8E\u56FD\u8054\u5408\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u71D5\u838E\u4E2D\u5FC3\u671D\u9633\u533A\u4EAE\u9A6C\u6865\u8DEF50\u53F7",
+          "\u90AE\u7DE8\uFF1A100016",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 64631111/64638563",
+          "\u621664638364",
+          "800-8108282\uFF08\u5168\u56FD\u514D\u8D39\uFF09",
+          "\u4FE1\u7BB1\uFF1AFLYUAQUNITED. COM"
+        ]
+      },
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u6DEE\u6D77\u4E2D\u8DEF381\u53F7\u4E2D\u73AF\u5E7F\u573A33\u697C3301-3317\u5BA4",
+          "\u90AE\u7DE8\uFF1A200020",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF09 33114567/33114568\u621663916737"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "UL",
+    "name": "\u65AF\u91CC\u5170\u5361\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u5317\u4EAC\u529E\u4E8B\u5904",
+        "lines": [
+          "\u5317\u4EAC\u5E02\u671D\u9633\u533A\u4EAE\u9A6C\u6865\u8DEF50\u53F7\u71D5\u838E\u4E2D\u5FC3S119\u5BA4",
+          "\u90AE\u7F16\uFF1A100016",
+          "\u7535\u8BDD\uFF1A\uFF08010\uFF09 64617208",
+          "\u4F20\u771F\uFF1A\uFF08010\uFF0964616081",
+          "\u767B\u76EE\u53EF"
+        ]
+      }
+    ]
+  },
+  {
+    "code": "VS",
+    "name": "\u7EF4\u73CD\u822A\u7A7A\u516C\u53F8",
+    "blocks": [
+      {
+        "office": "\u4E0A\u6D77\u529E\u4E8B\u5904",
+        "lines": [
+          "\u4E0A\u6D77\u5E02\u5916\u6EE9\u4E2D\u5C711\u8DEF12\u53F7221\u5BA4",
+          "\u90AE\u7F16\uFF1A200002",
+          "\u7535\u8BDD\uFF1A\uFF08021\uFF0953534600\u621653534601"
+        ]
+      }
+    ]
+  }
+];
+
 // src/client/SelfHelp.tsx
 var import_jsx_runtime7 = require("react/jsx-runtime");
 var TOPICS = [
@@ -11736,6 +12971,42 @@ function WorkflowBody({ body }) {
     return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: `skyterm-sh-line${heading ? " skyterm-sh-line-heading" : ""}`, children: line }, idx);
   }) });
 }
+function AirlineContactsView() {
+  const [query, setQuery] = (0, import_react5.useState)("");
+  const q = query.trim().toLowerCase();
+  const airlines = AIRLINE_CONTACTS.map((airline) => {
+    const airlineHit = q.length === 0 || (airline.code + airline.name).toLowerCase().includes(q);
+    const blocks = airlineHit ? airline.blocks : airline.blocks.filter((b) => (b.office + " " + b.lines.join(" ")).toLowerCase().includes(q));
+    return { ...airline, blocks };
+  }).filter((a) => a.blocks.length > 0);
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-contacts", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-contact-search", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { className: "skyterm-input", value: query, onChange: (e) => setQuery(e.target.value), placeholder: "\u641C\u7D22\u822A\u53F8\u4EE3\u7801 / \u822A\u53F8\u540D\u79F0 / \u529E\u4E8B\u5904 / \u7535\u8BDD / \u90AE\u7BB1", "aria-label": "\u641C\u7D22\u822A\u7A7A\u516C\u53F8\u8054\u7CFB\u65B9\u5F0F" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "skyterm-contact-summary", children: [
+        "\u5171 ",
+        AIRLINE_CONTACTS.length,
+        " \u5BB6\u822A\u53F8 \xB7 ",
+        AIRLINE_CONTACTS.reduce((n, a) => n + a.blocks.length, 0),
+        " \u6761\u8054\u7CFB\u65B9\u5F0F"
+      ] })
+    ] }),
+    airlines.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-empty", children: "\u672A\u627E\u5230\u5339\u914D\u7684\u822A\u7A7A\u516C\u53F8\u6216\u8054\u7CFB\u65B9\u5F0F\u3002" }) : null,
+    airlines.map((airline) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "skyterm-contact-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("header", { className: "skyterm-contact-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-contact-code", children: airline.code }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "skyterm-contact-name", children: airline.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "skyterm-contact-count", children: [
+          airline.blocks.length,
+          " \u6761"
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-contact-grid", children: airline.blocks.map((block, idx) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-contact-block", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-contact-office", children: block.office }),
+        block.lines.map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-contact-line", children: line }, i))
+      ] }, idx)) })
+    ] }, airline.code))
+  ] });
+}
 function WorldCityTable() {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-tablewrap", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("table", { className: "skyterm-sh-worldtable", children: [
     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
@@ -11811,7 +13082,7 @@ function SelfHelpDialog({ onClose }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.4 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.5 \u7248\uFF09",
       onClose,
       width: 1060,
       className: "skyterm-selfhelp-modal",
@@ -11863,7 +13134,10 @@ function SelfHelpDialog({ onClose }) {
             ] }, chapter.id))
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "skyterm-sh-title skyterm-sh-title-center", children: topic.title }),
-            topic.id === "world" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WorldCityTable, {}) : OCR_HELP[topic.id] ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+            topic.id === "world" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WorldCityTable, {}) : topic.id === "address" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+              topic.paragraphs?.map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "skyterm-sh-para", children: p }, i)),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AirlineContactsView, {})
+            ] }) : OCR_HELP[topic.id] ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
               topic.paragraphs?.map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "skyterm-sh-para", children: p }, i)),
               /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WorkflowBody, { body: OCR_HELP[topic.id] })
             ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
@@ -12261,7 +13535,7 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.4";
+var APP_VERSION = "0.1.5";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];

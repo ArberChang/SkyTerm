@@ -1358,4 +1358,19 @@ export const SKYTERM_CSS = `
 .skyterm-sh-worldtable tbody tr:nth-child(even) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent); }
 .skyterm-sh-worldtable tbody tr:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .skyterm-sh-tdcode { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-weight: 600; }
+
+/* 自助培训：航空公司联系方式（按航司 + 办事处结构化） */
+.skyterm-contacts { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.skyterm-contact-search { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0 8px; background: var(--dsw-alias-bg-base); }
+.skyterm-contact-search .skyterm-input { flex: 1; min-width: 220px; }
+.skyterm-contact-summary { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.skyterm-contact-card { border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; overflow: hidden; background: var(--dsw-alias-bg-base); }
+.skyterm-contact-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--dsw-alias-bg-layer-1); border-bottom: 1px solid var(--dsw-alias-border-l2); }
+.skyterm-contact-code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent); color: var(--dsw-alias-state-business-primary); }
+.skyterm-contact-name { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-contact-count { margin-left: auto; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; padding: 10px 12px 12px; }
+.skyterm-contact-block { border: 1px solid var(--dsw-alias-border-l2); border-left: 3px solid var(--dsw-alias-state-business-primary); border-radius: 7px; padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); min-width: 0; }
+.skyterm-contact-office { font-size: 12.5px; font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 4px; }
+.skyterm-contact-line { font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
 `
