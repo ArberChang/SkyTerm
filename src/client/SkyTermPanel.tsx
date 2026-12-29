@@ -18,11 +18,10 @@ import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/clie
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
 import type { EtermStatus, SkinMode, SkyTermTheme } from '../types.ts'
 import { resolveTheme } from './theme.ts'
-import { SkyTermClient, DEFAULT_CONFIG, type SkyTermClientState, type SkyTermConfigState, type SessionRecord } from './service.ts'
+import { SkyTermClient, DEFAULT_CONFIG, type SkyTermClientState, type SkyTermConfigState, type SessionRecord, type PrinterStatusInfo } from './service.ts'
 import { MenuBar, type MenuDef } from './MenuBar.tsx'
 import { Toolbar, type ToolbarAction } from './Toolbar.tsx'
 import { TerminalCanvas, type TerminalApi } from './TerminalCanvas.tsx'
-import { CommandBar, type CommandBarHandle } from './CommandBar.tsx'
 import { Icon } from './icons.tsx'
 import { loadHistory } from './history.ts'
 import {
@@ -144,13 +143,15 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   const [exitConfirm, setExitConfirm] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [sessionAppearance, setSessionAppearance] = useState<Record<string, AppearanceSettings>>({})
+  const [printerInfo, setPrinterInfo] = useState<PrinterStatusInfo | undefined>(undefined)
 
   const autoStarted = useRef(false)
-  const cmdRef = useRef<CommandBarHandle>(null)
   const termApis = useRef(new Map<string, TerminalApi>())
   const batchTimer = useRef<number | undefined>(undefined)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const actionsRef = useRef({ newSession: () => {}, printActive: () => {} })
+  const dialogRef = useRef<DialogState>(undefined)
+  dialogRef.current = dialog
 
   const scheme = useTheme((s) => s.active.colorScheme)
   const theme = useMemo(() => resolveTheme(skin, scheme), [skin, scheme])
@@ -215,6 +216,37 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     return () => document.removeEventListener('mousedown', onDown)
   }, [historyOpen])
 
+  // 打印机真实状态检测：进入面板时探测一次，此后每 60 秒刷新。
+  useEffect(() => {
+    let cancelled = false
+    const refresh = (): void => {
+      void client.detectPrinters().then((info) => {
+        if (cancelled) return
+        setPrinterInfo(info ?? {
+          detected: false, systemPrinter: null, localStatus: '未知', port: '未知', type: '未知',
+          detail: '宿主未返回打印机检测结果', checkedAt: Date.now(),
+        })
+      })
+    }
+    refresh()
+    const timer = window.setInterval(refresh, 60_000)
+    return () => { cancelled = true; window.clearInterval(timer) }
+  }, [client])
+
+  /** 对话框/菜单关闭后把键盘焦点还给黑屏终端（未连接时除外）。 */
+  const restoreTerminalFocus = useCallback((): void => {
+    window.setTimeout(() => {
+      if (dialogRef.current !== undefined) return
+      const active = client.getActive()
+      if (!active || active.status !== 'connected') return
+      termApis.current.get(active.id)?.focus()
+    }, 30)
+  }, [client])
+
+  useEffect(() => {
+    if (dialog === undefined) restoreTerminalFocus()
+  }, [dialog, restoreTerminalFocus])
+
   // —— 基础动作 ——
   const log = useCallback((text: string, level: 'info' | 'warn' | 'error' = 'info') => {
     client.log(text, level)
@@ -223,10 +255,12 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   const sendLine = useCallback((line: string): void => {
     const target = client.getActive()
     if (!target || target.status !== 'connected') {
-      client.log('未连接：请先通过「网络 → 连接通信服务器」或工具栏连接。', 'warn')
+      client.log('未连接：请先在黑屏终端中通过「网络 → 连接通信服务器」连接。', 'warn')
       return
     }
-    void client.send(target.id, line)
+    const api = termApis.current.get(target.id)
+    if (api) api.submitText(line)
+    else void client.send(target.id, line)
   }, [client])
 
   const connectRequest = useCallback(async (request: ConnectionRequest): Promise<boolean> => {
@@ -270,32 +304,43 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   }, [client])
 
   const copySelection = useCallback(async (): Promise<void> => {
-    const copiedInput = await (cmdRef.current?.copy() ?? Promise.resolve(false))
-    if (copiedInput) { client.log('已复制指令输入选区'); return }
-    const selection = termApis.current.get(state.activeId ?? '')?.getSelection() ?? ''
-    if (selection.length === 0) { client.log('没有可复制的内容：请先在终端或指令输入框中选择文本', 'warn'); return }
+    const api = state.activeId ? termApis.current.get(state.activeId) : undefined
+    if (!api) { client.log('没有当前会话，无法复制', 'warn'); return }
+    const selection = api.getSelection()
+    const input = api.getInputLine()
+    const text = selection.length > 0 ? selection : input
+    if (text.length === 0) { client.log('没有可复制的内容：请先在黑屏终端选择文本或输入指令', 'warn'); return }
     try {
-      await navigator.clipboard.writeText(selection)
-      client.log(`已复制终端选区（${selection.length} 字符）`)
+      await navigator.clipboard.writeText(text)
+      client.log(selection.length > 0 ? `已复制终端选区（${text.length} 字符）` : `已复制输入行（${text.length} 字符）`)
     } catch {
       client.log('复制失败：剪贴板不可用', 'error')
     }
   }, [client, state.activeId])
 
   const pasteClipboard = useCallback(async (): Promise<void> => {
-    const ok = await (cmdRef.current?.paste() ?? Promise.resolve(false))
-    if (!ok) client.log('粘贴失败：剪贴板不可读或权限不足（将焦点放到指令输入框后可用 Ctrl+V）', 'warn')
-  }, [client])
+    const api = state.activeId ? termApis.current.get(state.activeId) : undefined
+    if (!api) { client.log('没有当前会话，无法粘贴', 'warn'); return }
+    try {
+      const text = (await navigator.clipboard.readText()).replace(/\r?\n/g, ' ')
+      if (text.length === 0) { client.log('剪贴板为空', 'warn'); return }
+      api.insertText(text)
+      api.focus()
+      client.log(`已粘贴 ${text.length} 个字符到黑屏输入行（按 Enter 发送）`)
+    } catch {
+      client.log('粘贴失败：剪贴板不可读或权限不足', 'warn')
+    }
+  }, [client, state.activeId])
 
   const undoEdit = useCallback(async (): Promise<void> => {
-    const ok = await (cmdRef.current?.undo() ?? Promise.resolve(false))
-    if (!ok) client.log('没有可撤消的编辑（请先在指令输入框中编辑）', 'warn')
-  }, [client])
+    const api = state.activeId ? termApis.current.get(state.activeId) : undefined
+    if (!api?.undo()) client.log('没有可撤消的输入编辑', 'warn')
+  }, [client, state.activeId])
 
   const redoEdit = useCallback(async (): Promise<void> => {
-    const ok = await (cmdRef.current?.redo() ?? Promise.resolve(false))
-    if (!ok) client.log('没有可恢复的编辑（请先在指令输入框中编辑）', 'warn')
-  }, [client])
+    const api = state.activeId ? termApis.current.get(state.activeId) : undefined
+    if (!api?.redo()) client.log('没有可恢复的输入编辑', 'warn')
+  }, [client, state.activeId])
 
   const sendMail = useCallback((): void => {
     const target = client.getActive()
@@ -320,8 +365,11 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   }, [])
 
   const insertText = useCallback((text: string): void => {
-    cmdRef.current?.insert(text)
-    client.log(`已插入：${text}`)
+    const activeId = client.getState().activeId
+    const api = activeId ? termApis.current.get(activeId) : undefined
+    if (!api) { client.log('没有当前会话，无法插入到黑屏输入行', 'warn'); return }
+    api.insertText(text)
+    client.log(`已填入黑屏输入行：${text}（按 Enter 发送）`)
   }, [client])
 
   const updateSkin = useCallback((next: SkinMode): void => {
@@ -395,7 +443,9 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         return
       }
       const line = lines[index++]!
-      void client.send(target.id, line)
+      const api = termApis.current.get(target.id)
+      if (api) api.submitText(line)
+      else void client.send(target.id, line)
       batchTimer.current = window.setTimeout(step, intervalMs)
     }
     step()
@@ -453,16 +503,26 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   }, [])
 
   const cutSelection = useCallback(async (): Promise<void> => {
-    const ok = await (cmdRef.current?.cut() ?? Promise.resolve(false))
-    client.log(ok ? '已剪切' : '没有可剪切的指令输入选区', ok ? 'info' : 'warn')
-  }, [client])
+    const api = state.activeId ? termApis.current.get(state.activeId) : undefined
+    if (!api) { client.log('没有当前会话，无法剪切', 'warn'); return }
+    const selection = api.getSelection()
+    const text = selection.length > 0 ? selection : api.getInputLine()
+    if (text.length === 0) { client.log('没有可剪切的内容：请先在黑屏输入指令或选择文本', 'warn'); return }
+    try {
+      await navigator.clipboard.writeText(text)
+      if (selection.length > 0) api.clearSelection()
+      else api.setInputLine('')
+      client.log(`已剪切 ${text.length} 个字符到剪贴板`)
+    } catch {
+      client.log('剪切失败：剪贴板不可用', 'warn')
+    }
+  }, [client, state.activeId])
 
-  /** XMIT：先发送终端内联输入行；若为空则发送底部 composer 内容。 */
+  /** XMIT：发送黑屏终端当前输入行。 */
   const xmitCurrent = useCallback((): void => {
     const target = client.getActive()
     if (!target || target.status !== 'connected') { client.log('未连接，无法传送（XMIT）', 'warn'); return }
     termApis.current.get(target.id)?.xmit()
-    cmdRef.current?.xmit()
   }, [client])
 
   // 批处理设定页「传送」按钮：把内容按行发送到当前会话（忽略 SOE / Tab Stop 标记）。
@@ -482,7 +542,9 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     if (!prefs.general.sealCallback) { client.log('封口回调未启用：请在「参数设置 → 全局参数配置」勾选「封口回调」', 'warn'); return }
     const target = client.getActive()
     if (!target || target.status !== 'connected') { client.log('未连接，无法执行封口回调', 'warn'); return }
-    void client.send(target.id, '@')
+    const api = termApis.current.get(target.id)
+    if (api) api.submitText('@')
+    else void client.send(target.id, '@')
     client.log('封口回调：已向当前会话发送封口指令 @')
   }, [client])
 
@@ -534,7 +596,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     },
     {
       id: 'edit', label: '编辑(E)', items: [
-        { id: 'cut', label: '剪切(T)', shortcut: 'Ctrl+X', onSelect: () => { void (async () => { const ok = await (cmdRef.current?.cut() ?? Promise.resolve(false)); client.log(ok ? '已剪切' : '没有可剪切的指令输入选区', ok ? 'info' : 'warn') })() } },
+        { id: 'cut', label: '剪切(T)', shortcut: 'Ctrl+X', onSelect: () => { void cutSelection() } },
         { id: 'copy', label: '复制(C)', shortcut: 'Ctrl+C', onSelect: () => { void copySelection() } },
         { id: 'paste', label: '粘贴(P)', shortcut: 'Ctrl+V', onSelect: () => { void pasteClipboard() } },
         null,
@@ -570,7 +632,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         null,
         { id: 'soe', label: '放置SOE(S)', onSelect: () => startPlace('soe') },
         { id: 'tabstop', label: '放置TAB STOP(T)', onSelect: () => startPlace('tabstop') },
-        { id: 'xmit', label: 'XMIT(X)', onSelect: () => cmdRef.current?.xmit() },
+        { id: 'xmit', label: 'XMIT(X)', onSelect: () => xmitCurrent() },
         { id: 'sysparams', label: '放置系统参数(M)', onSelect: () => setDialog({ kind: 'params' }) },
         { id: 'export', label: '导出系统参数', onSelect: exportParams },
         { id: 'import', label: '导入系统参数', onSelect: () => fileInputRef.current?.click() },
@@ -641,7 +703,10 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         key={s.id}
         className={`skyterm-pane${isActive ? ' skyterm-pane-active' : ''}`}
         style={paneStyle}
-        onMouseDown={() => { if (!isActive) client.setActive(s.id) }}
+        onMouseDown={() => {
+          if (!isActive) client.setActive(s.id)
+          window.setTimeout(() => { termApis.current.get(s.id)?.focus() }, 30)
+        }}
       >
         {!standalone ? (
           <div className="skyterm-pane-head">
@@ -661,8 +726,10 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
             sessionId={s.id}
             clearKey={isActive ? clearKey : undefined}
             interactive={isActive && s.status === 'connected'}
+            tabStops={tabStops}
             onSubmit={(line) => { void client.send(s.id, line) }}
             onCursor={isActive ? (row, col) => setCursor({ row, col }) : undefined}
+            onOverwriteChange={isActive ? setOverwrite : undefined}
             onApi={(api) => {
               if (api) termApis.current.set(s.id, api)
               else termApis.current.delete(s.id)
@@ -695,10 +762,10 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
       </div>
 
       {/* 菜单栏 */}
-      <MenuBar menus={menus} />
+      <MenuBar menus={menus} onAfterAction={restoreTerminalFocus} />
 
       {/* 工具栏 */}
-      {view.toolbar ? <Toolbar connected={connected} hasSession={session !== undefined} onAction={onToolbar} /> : null}
+      {view.toolbar ? <Toolbar connected={connected} hasSession={session !== undefined} onAction={(action) => { onToolbar(action); restoreTerminalFocus() }} /> : null}
 
       {/* 插件栏 */}
       {view.plugins ? (
@@ -738,7 +805,11 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
 
       {/* 工作区：终端 + 可选信息栏 */}
       <div className="skyterm-workspace-row">
-        <div className={`skyterm-workspace${layout !== 'tabs' && state.sessions.length > 0 ? ' skyterm-workspace-multi' : ''}`} data-layout={layout}>
+        <div
+          className={`skyterm-workspace${layout !== 'tabs' && state.sessions.length > 0 ? ' skyterm-workspace-multi' : ''}`}
+          data-layout={layout}
+          onMouseDown={(event) => { if (event.target === event.currentTarget) restoreTerminalFocus() }}
+        >
           {state.sessions.length === 0 ? (
             <div className="skyterm-emptystate">
               <div className="skyterm-emptystate-mark" aria-hidden="true">&gt;_</div>
@@ -808,19 +879,9 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         </div>
       ) : null}
 
-      {/* 指令 composer */}
-      <CommandBar
-        ref={cmdRef}
-        onSubmit={sendLine}
-        placeholder={connected ? '也可在这里输入 ETERM 指令并回车（上方终端可直接键入，Tab 补全 · ↑↓ 历史）' : '未连接 — 请通过「网络 → 连接通信服务器」或工具栏连接'}
-        disabled={!connected}
-        onOverwriteChange={setOverwrite}
-        tabStops={tabStops}
-      />
-
       {/* 快捷指令 chips */}
       <div className="skyterm-quick">
-        <span className="skyterm-quick-label">{session?.mode === 'online' ? '常用' : '离线练习'}</span>
+        <span className="skyterm-quick-label">{session?.mode === 'online' ? '常用指令' : '离线练习'}</span>
         {(session?.mode === 'online'
           ? ['AV:PEKSHA/27DEC', 'RT:H3K2LM', 'DETR:TN/999-1234567890', 'SY:CA123/27DEC', 'PD:ALL']
           : ['AV:PEKSHA/27DEC', 'RT:H3K2LM', 'PAT:A*CNY', 'SY:CA123/27DEC', 'PD:ALL']
@@ -829,9 +890,15 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
             key={command}
             type="button"
             className="skyterm-chip"
-            title={`执行 ${command}`}
+            title={`填入黑屏输入行：${command}（按 Enter 发送）`}
             disabled={!connected}
-            onClick={() => sendLine(command)}
+            onClick={() => {
+              const api = state.activeId ? termApis.current.get(state.activeId) : undefined
+              if (api) {
+                api.setInputLine(command)
+                client.log(`已填入黑屏输入行：${command}（按 Enter 发送）`)
+              }
+            }}
           >{command}</button>
         ))}
         <span className="skyterm-spacer" />
@@ -856,7 +923,6 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
                 onClick={() => {
                   const api = state.activeId ? termApis.current.get(state.activeId) : undefined
                   if (api) api.setInputLine(item)
-                  else cmdRef.current?.insert(item)
                   setHistoryOpen(false)
                 }}
               >{item}</button>
@@ -867,8 +933,10 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
 
       {/* 状态栏（仿 eTerm 状态栏分段） */}
       <div className="skyterm-statusbar" role="status">
-        <span className="skyterm-status-seg">系统打印机 {sysParams.printer || '未定义'}</span>
-        <span className="skyterm-status-seg">本地打印机状态:不可用</span>
+        <span className="skyterm-status-seg" title={printerInfo?.detail ?? '正在检测本机打印机'}>系统打印机 {printerInfo ? (printerInfo.systemPrinter ?? '未定义') : '检测中…'}</span>
+        <span className="skyterm-status-seg">本地打印机状态:{printerInfo?.localStatus ?? '检测中…'}</span>
+        <span className="skyterm-status-seg">本地打印机端口:{printerInfo?.port ?? '—'}</span>
+        <span className="skyterm-status-seg">本地打印机类型:{printerInfo?.type ?? '—'}</span>
         <span className="skyterm-status-seg">{connected ? '键盘可用' : '键盘锁定'}</span>
         <span className="skyterm-status-seg">行: {session ? cursor.row : 0}</span>
         <span className="skyterm-status-seg">列: {session ? cursor.col : 0}</span>
@@ -972,7 +1040,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
       {dialog?.kind === 'lcc' ? (
         <LccDialog
           onClose={() => setDialog(undefined)}
-          onInsert={(command) => { cmdRef.current?.insert(command); client.log(`已插入：${command}`) }}
+          onInsert={(command) => { insertText(command) }}
         />
       ) : null}
       {dialog?.kind === 'gp' ? (

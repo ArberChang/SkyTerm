@@ -1,10 +1,10 @@
 /**
- * 终端画布：xterm.js 渲染 + 内联命令行编辑（像真实终端一样直接在黑屏里输入）。
+ * 终端画布：xterm.js 渲染 + 黑屏内联命令行编辑（终端内任何位置可直接键入）。
  *
  * - 内联编辑：可打印字符 / Backspace / Delete / ←→ / Home End / Ctrl+C / Ctrl+L /
- *   Ctrl+U / Tab 补全；↑↓ 翻阅历史（与底部 composer 共享 localStorage 历史）。
- * - Enter 提交：本地换行后由宿主流回显/回复（离线模拟器回复末尾带 `❯ ` 提示符）。
- * - 对外 API：选区读取 / 清选区 / 聚焦 / setInputLine（历史菜单回填）。
+ *   Ctrl+U / Ctrl+A / Ctrl+E / Tab 补全（无候选时跳 TAB STOP）/ Insert 切换改写；
+ *   ↑↓ 翻阅历史（与快捷「历史 ▾」共用 localStorage 历史），历史填入后需手动 Enter 才发送。
+ * - 对外 API：选区读取 / 清选区 / 聚焦 / setInputLine / insertText / submitText / getInputLine / undo / redo / xmit。
  * - 光标行列上报（状态栏 行/列）、网格点击上报（放置 SOE / TAB STOP）。
  * - 主题、字号即时生效；ResizeObserver + rAF 节流 fit。
  */
@@ -20,14 +20,19 @@ import { loadHistory, pushHistory } from './history.ts'
 const DEFAULT_MONO = '"JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace'
 const WELCOME = '\x1b[2mSkyTerm · ETERM 黑屏仿真终端 — 离线练习默认就绪；在线业务请在顶部选择服务器并连接。\x1b[0m\r\n\r\n'
 const PROMPT = '\x1b[1m❯\x1b[0m '
-const PROMPT_WIDTH = 2
+const UNDO_LIMIT = 200
 
 export interface TerminalApi {
   getSelection(): string
   clearSelection(): void
   focus(): void
   setInputLine(text: string): void
-  /** 把终端内联输入行提交给宿主（XMIT）。 */
+  insertText(text: string): void
+  /** 在提示符行写入 text 并提交（工具栏封口回调 / 批处理 / 批量姓名等外部发送）。 */
+  submitText(text: string): void
+  getInputLine(): string
+  undo(): boolean
+  redo(): boolean
   xmit(): void
 }
 
@@ -40,10 +45,12 @@ interface TerminalCanvasProps {
   readonly sessionId?: string
   readonly clearKey?: number
   readonly interactive?: boolean
+  readonly tabStops?: readonly number[]
   readonly onSubmit?: (line: string) => void
   readonly onCursor?: (row: number, col: number) => void
   readonly onApi?: (api: TerminalApi | null) => void
   readonly onGridClick?: (row: number, col: number) => void
+  readonly onOverwriteChange?: (overwrite: boolean) => void
 }
 
 /** 中日韩全角字符宽度按 2 列计算，用于行内编辑光标定位。 */
@@ -61,7 +68,8 @@ function displayWidth(text: string): number {
 }
 
 export function TerminalCanvas({
-  output, theme, fontSize, cols, rows, sessionId, clearKey, interactive = false, onSubmit, onCursor, onApi, onGridClick,
+  output, theme, fontSize, cols, rows, sessionId, clearKey, interactive = false, tabStops = [],
+  onSubmit, onCursor, onApi, onGridClick, onOverwriteChange,
 }: TerminalCanvasProps): ReactElement {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
@@ -79,14 +87,21 @@ export function TerminalCanvas({
   onGridClickRef.current = onGridClick
   const onSubmitRef = useRef(onSubmit)
   onSubmitRef.current = onSubmit
+  const onOverwriteRef = useRef(onOverwriteChange)
+  onOverwriteRef.current = onOverwriteChange
   const interactiveRef = useRef(interactive)
   interactiveRef.current = interactive
+  const tabStopsRef = useRef(tabStops)
+  tabStopsRef.current = tabStops
 
   // 内联命令行状态。
   const lineRef = useRef('')
   const caretRef = useRef(0)
   const histIdxRef = useRef(-1)
   const draftRef = useRef('')
+  const overwriteRef = useRef(false)
+  const undoStackRef = useRef<string[]>([])
+  const redoStackRef = useRef<string[]>([])
 
   // 初始化终端（只跑一次）。
   useEffect(() => {
@@ -116,7 +131,7 @@ export function TerminalCanvas({
     }
     const cursorDisposable = term.onCursorMove(reportCursor)
 
-    // —— 内联编辑：所有输入都写到当前提示符行 ——
+    // —— 内联编辑 ——
     const redrawLine = (): void => {
       term.write('\r\x1b[2K')
       term.write(PROMPT + lineRef.current)
@@ -125,16 +140,39 @@ export function TerminalCanvas({
       reportCursor()
     }
 
-    const submitLine = (): void => {
-      const value = lineRef.current.trim()
-      if (value.length === 0) { redrawLine(); return }
-      term.write('\r\n')
+    const pushUndo = (): void => {
+      undoStackRef.current.push(lineRef.current)
+      if (undoStackRef.current.length > UNDO_LIMIT) undoStackRef.current.shift()
+      redoStackRef.current = []
+    }
+
+    /** 替换整行并重绘（记录撤销栈）。 */
+    const replaceLine = (next: string, caret = next.length): void => {
+      if (next === lineRef.current && caret === caretRef.current) return
+      pushUndo()
+      lineRef.current = next
+      caretRef.current = caret
+      histIdxRef.current = -1
+      redrawLine()
+    }
+
+    const resetLineState = (): void => {
       lineRef.current = ''
       caretRef.current = 0
       histIdxRef.current = -1
       draftRef.current = ''
+      undoStackRef.current = []
+      redoStackRef.current = []
+    }
+
+    const submitLine = (): void => {
+      const value = lineRef.current.trim()
+      if (value.length === 0) { redrawLine(); return }
+      term.write('\r\n')
+      resetLineState()
       pushHistory(value)
       onSubmitRef.current?.(value)
+      reportCursor()
     }
 
     const historyPrev = (): void => {
@@ -146,9 +184,7 @@ export function TerminalCanvas({
       } else {
         histIdxRef.current = Math.max(0, histIdxRef.current - 1)
       }
-      lineRef.current = history[histIdxRef.current] ?? ''
-      caretRef.current = lineRef.current.length
-      redrawLine()
+      replaceLine(history[histIdxRef.current] ?? '')
     }
 
     const historyNext = (): void => {
@@ -156,13 +192,11 @@ export function TerminalCanvas({
       const history = loadHistory()
       if (histIdxRef.current >= history.length - 1) {
         histIdxRef.current = -1
-        lineRef.current = draftRef.current
+        replaceLine(draftRef.current)
       } else {
         histIdxRef.current += 1
-        lineRef.current = history[histIdxRef.current] ?? ''
-        caretRef.current = lineRef.current.length
+        replaceLine(history[histIdxRef.current] ?? '')
       }
-      redrawLine()
     }
 
     const eraseBack = (): void => {
@@ -171,10 +205,7 @@ export function TerminalCanvas({
       let start = caret - 1
       const code = lineRef.current.charCodeAt(start)
       if (code >= 0xdc00 && code <= 0xdfff && start > 0) start -= 1
-      lineRef.current = lineRef.current.slice(0, start) + lineRef.current.slice(caret)
-      caretRef.current = start
-      histIdxRef.current = -1
-      redrawLine()
+      replaceLine(lineRef.current.slice(0, start) + lineRef.current.slice(caret), start)
     }
 
     const deleteForward = (): void => {
@@ -184,9 +215,7 @@ export function TerminalCanvas({
       let end = caret + 1
       const code = line.charCodeAt(caret)
       if (code >= 0xd800 && code <= 0xdbff && end < line.length) end += 1
-      lineRef.current = line.slice(0, caret) + line.slice(end)
-      histIdxRef.current = -1
-      redrawLine()
+      replaceLine(line.slice(0, caret) + line.slice(end), caret)
     }
 
     const moveLeft = (): void => {
@@ -208,27 +237,38 @@ export function TerminalCanvas({
       redrawLine()
     }
 
+    const toggleOverwrite = (): void => {
+      overwriteRef.current = !overwriteRef.current
+      onOverwriteRef.current?.(overwriteRef.current)
+    }
+
     const completeInline = (): void => {
       const raw = lineRef.current
-      if (!/^[$@A-Za-z]+$/.test(raw)) return
-      const candidates = completeVerb(raw, 8)
-      if (candidates.length === 0) return
-      let common = candidates[0]!.verb
-      for (const c of candidates.slice(1)) {
-        while (!c.verb.startsWith(common)) common = common.slice(0, -1)
+      const candidates = /^[$@A-Za-z]+$/.test(raw) ? completeVerb(raw, 8) : []
+      if (candidates.length > 0) {
+        let common = candidates[0]!.verb
+        for (const c of candidates.slice(1)) {
+          while (!c.verb.startsWith(common)) common = common.slice(0, -1)
+        }
+        let filled: string
+        if (candidates.length === 1) {
+          const verb = candidates[0]!.verb
+          filled = verb === '@' || verb.startsWith('$$') ? verb : `${verb}:`
+        } else if (common.length > raw.length) {
+          filled = common
+        } else {
+          const verb = candidates[0]!.verb
+          filled = verb === '@' || verb.startsWith('$$') ? verb : `${verb}:`
+        }
+        replaceLine(filled)
+        return
       }
-      let filled: string
-      if (candidates.length === 1) {
-        const verb = candidates[0]!.verb
-        filled = verb === '@' || verb.startsWith('$$') ? verb : `${verb}:`
-      } else if (common.length > raw.length) {
-        filled = common
-      } else {
-        const verb = candidates[0]!.verb
-        filled = verb === '@' || verb.startsWith('$$') ? verb : `${verb}:`
-      }
-      lineRef.current = filled
-      caretRef.current = filled.length
+      // 无候选动词时，若放置过 TAB STOP 则跳到下一个停靠列。
+      const stops = [...tabStopsRef.current].sort((a, b) => a - b)
+      if (stops.length === 0) return
+      const caret = caretRef.current
+      const target = stops.map((col) => Math.max(0, col - 1)).find((pos) => pos > caret) ?? Math.max(0, stops[0]! - 1)
+      caretRef.current = Math.min(target, lineRef.current.length)
       redrawLine()
     }
 
@@ -238,6 +278,7 @@ export function TerminalCanvas({
       ['\x1b[C', moveRight], ['\x1bOC', moveRight],
       ['\x1b[D', moveLeft], ['\x1bOD', moveLeft],
       ['\x1b[3~', deleteForward],
+      ['\x1b[2~', toggleOverwrite],
       ['\x1b[H', (): void => { caretRef.current = 0; redrawLine() }],
       ['\x1bOH', (): void => { caretRef.current = 0; redrawLine() }],
       ['\x1b[1~', (): void => { caretRef.current = 0; redrawLine() }],
@@ -269,22 +310,26 @@ export function TerminalCanvas({
         if (ch === '\x7f' || ch === '\b') { eraseBack(); continue }
         if (ch === '\t') { completeInline(); continue }
         if (ch === '\x03') {
-          lineRef.current = ''
-          caretRef.current = 0
-          histIdxRef.current = -1
+          replaceLine('')
           term.write('^C\r\n')
           redrawLine()
           continue
         }
-        if (ch === '\x0c') { term.clear(); redrawLine(); continue }
-        if (ch === '\x15') { lineRef.current = ''; caretRef.current = 0; redrawLine(); continue }
+        if (ch === '\x0c') { term.clear(); resetLineState(); redrawLine(); continue }
+        if (ch === '\x15') { replaceLine(''); continue }
         if (ch === '\x01') { caretRef.current = 0; redrawLine(); continue }
         if (ch === '\x05') { caretRef.current = lineRef.current.length; redrawLine(); continue }
         if (ch >= ' ' && ch !== '\x7f') {
-          lineRef.current = lineRef.current.slice(0, caretRef.current) + ch + lineRef.current.slice(caretRef.current)
-          caretRef.current += ch.length
-          histIdxRef.current = -1
-          redrawLine()
+          const caret = caretRef.current
+          const line = lineRef.current
+          if (overwriteRef.current && caret < line.length) {
+            let end = caret + 1
+            const code = line.charCodeAt(caret)
+            if (code >= 0xd800 && code <= 0xdbff && end < line.length) end += 1
+            replaceLine(line.slice(0, caret) + ch + line.slice(end), caret + ch.length)
+          } else {
+            replaceLine(line.slice(0, caret) + ch + line.slice(caret), caret + ch.length)
+          }
         }
       }
     })
@@ -294,15 +339,46 @@ export function TerminalCanvas({
       clearSelection: () => term.clearSelection(),
       focus: () => term.focus(),
       setInputLine: (text: string) => {
+        replaceLine(text)
+        term.focus()
+      },
+      insertText: (text: string) => {
+        const caret = caretRef.current
+        const line = lineRef.current
+        replaceLine(line.slice(0, caret) + text + line.slice(caret), caret + text.length)
+        term.focus()
+      },
+      submitText: (text: string) => {
         lineRef.current = text
         caretRef.current = text.length
-        histIdxRef.current = -1
         redrawLine()
-        term.focus()
+        submitLine()
+      },
+      getInputLine: () => lineRef.current,
+      undo: () => {
+        const prev = undoStackRef.current.pop()
+        if (prev === undefined) return false
+        redoStackRef.current.push(lineRef.current)
+        lineRef.current = prev
+        caretRef.current = prev.length
+        redrawLine()
+        return true
+      },
+      redo: () => {
+        const next = redoStackRef.current.pop()
+        if (next === undefined) return false
+        undoStackRef.current.push(lineRef.current)
+        lineRef.current = next
+        caretRef.current = next.length
+        redrawLine()
+        return true
       },
       xmit: () => { submitLine() },
     }
     onApiRef.current?.(api)
+
+    const onMouseDown = (): void => { if (interactiveRef.current) term.focus() }
+    container.addEventListener('mousedown', onMouseDown)
 
     const onClick = (event: MouseEvent): void => {
       if (!onGridClickRef.current) return
@@ -335,6 +411,7 @@ export function TerminalCanvas({
       cancelAnimationFrame(raf)
       observer?.disconnect()
       window.removeEventListener('resize', scheduleFit)
+      container.removeEventListener('mousedown', onMouseDown)
       container.removeEventListener('click', onClick)
       dataDisposable.dispose()
       cursorDisposable.dispose()
@@ -371,6 +448,10 @@ export function TerminalCanvas({
       caretRef.current = 0
       histIdxRef.current = -1
       draftRef.current = ''
+      undoStackRef.current = []
+      redoStackRef.current = []
+      overwriteRef.current = false
+      onOverwriteRef.current?.(false)
     }
     if (output.length < writtenRef.current) {
       term.reset()
@@ -394,6 +475,8 @@ export function TerminalCanvas({
     lineRef.current = ''
     caretRef.current = 0
     histIdxRef.current = -1
+    undoStackRef.current = []
+    redoStackRef.current = []
     term.write(WELCOME + PROMPT)
     writtenRef.current = outputRef.current.length
   }, [clearKey])

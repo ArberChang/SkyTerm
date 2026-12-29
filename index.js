@@ -1,5 +1,6 @@
 // src/host.ts
 import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
 
 // src/config.ts
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -256,7 +257,7 @@ var BUILTIN_SCENARIOS = [
   {
     id: "fallback",
     match: () => true,
-    reply: (cmd) => ` ${cmd.verb.toUpperCase()} RESPONSE SIMULATED \u2014 OFFLINE MODE\r
+    reply: (cmd) => ` ${cmd.verb.toUpperCase()} \u6307\u4EE4\u5DF2\u6536\u5230 \xB7 \u79BB\u7EBF\u6A21\u62DF\u5668\u6682\u65E0\u8BE5\u6307\u4EE4\u7684\u4EFF\u771F\u5267\u672C\r
 `
   }
 ];
@@ -277,7 +278,7 @@ var OfflineAdapter = class {
   async connect(opts) {
     this.setStatus("connecting");
     this.setStatus("connected");
-    this.emit(`\x1B[1mSkyTerm Offline Simulator\x1B[0m  \x1B[2m${opts.cols}\xD7${opts.rows} \xB7 \u4E0D\u8FDE\u63A5\u771F\u5B9E\u4E3B\u673A\x1B[0m\r
+    this.emit(`\x1B[1mSkyTerm \u79BB\u7EBF\u6A21\u62DF\u5668\x1B[0m  \x1B[2m${opts.cols}\xD7${opts.rows} \xB7 \u4E0D\u8FDE\u63A5\u771F\u5B9E\u4E3B\u673A\x1B[0m\r
 `);
     this.emit("\x1B[2m\u8F93\u5165 HELP:\u52A8\u8BCD \u67E5\u770B\u6307\u4EE4\u5E2E\u52A9\uFF1B\u793A\u4F8B\uFF1AAV:PEKSHA/27DEC \u67E5\u822A\u73ED\uFF0CRT:H3K2LM \u53D6 PNR\uFF0CSY:CA123/27DEC \u770B\u822A\u73ED\u72B6\u6001\x1B[0m\r\n\r\n");
     this.emit("\x1B[1m\u276F\x1B[0m ");
@@ -849,6 +850,102 @@ function isDangerous(line) {
 var API_ROUTE = "/skyterm/api";
 var STREAM_ROUTE = "/skyterm/stream";
 var MAX_BODY_BYTES = 1024 * 1024;
+function runCommand(file, args, timeout = 2500) {
+  return new Promise((resolve) => {
+    execFile(file, [...args], { timeout, maxBuffer: 256 * 1024, windowsHide: true }, (error, stdout, stderr) => {
+      const err = error;
+      resolve({
+        ok: error === null,
+        stdout: String(stdout ?? ""),
+        stderr: String(stderr ?? ""),
+        code: err?.code ?? 0
+      });
+    });
+  });
+}
+function lastColonValue(text) {
+  const line = text.trim().split(/\r?\n/)[0] ?? "";
+  const match = /[:：]/.exec(line);
+  return match ? line.slice(match.index + 1).trim() : "";
+}
+async function detectPrinters() {
+  const checkedAt = Date.now();
+  if (process.platform === "win32") {
+    const script = "Get-CimInstance Win32_Printer | Select-Object Name,Default,WorkOffline,PrinterStatus | ConvertTo-Json -Compress";
+    const res = await runCommand("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], 4e3);
+    if (!res.ok) {
+      return { detected: false, systemPrinter: null, localStatus: "\u672A\u77E5", port: "\u672A\u77E5", type: "\u672A\u77E5", detail: res.stderr.trim() || "\u6253\u5370\u673A\u68C0\u6D4B\u5931\u8D25", checkedAt };
+    }
+    try {
+      const parsed = JSON.parse(res.stdout.trim() || "null");
+      const list2 = Array.isArray(parsed) ? parsed : parsed ? [parsed] : [];
+      if (list2.length === 0) {
+        return { detected: true, systemPrinter: null, localStatus: "\u4E0D\u53EF\u7528", port: "\u672A\u68C0\u6D4B\u5230", type: "\u672A\u68C0\u6D4B\u5230", detail: "\u7CFB\u7EDF\u672A\u5B89\u88C5\u6253\u5370\u673A", checkedAt };
+      }
+      const chosen = list2.find((p) => p.Default === true) ?? list2[0];
+      const offline = chosen.WorkOffline === true;
+      return {
+        detected: true,
+        systemPrinter: typeof chosen.Name === "string" ? chosen.Name : null,
+        localStatus: offline ? "\u4E0D\u53EF\u7528" : "\u53EF\u7528",
+        port: "\u7CFB\u7EDF\u6253\u5370\u961F\u5217",
+        type: typeof chosen.Name === "string" ? chosen.Name : "\u7CFB\u7EDF\u6253\u5370\u673A",
+        detail: `PrinterStatus=${String(chosen.PrinterStatus ?? "")}`,
+        checkedAt
+      };
+    } catch {
+      return { detected: false, systemPrinter: null, localStatus: "\u672A\u77E5", port: "\u672A\u77E5", type: "\u672A\u77E5", detail: "\u65E0\u6CD5\u89E3\u6790\u6253\u5370\u673A\u68C0\u6D4B\u7ED3\u679C", checkedAt };
+    }
+  }
+  if (process.platform !== "darwin" && process.platform !== "linux") {
+    return { detected: false, systemPrinter: null, localStatus: "\u672A\u77E5", port: "\u672A\u77E5", type: "\u672A\u77E5", detail: "\u5F53\u524D\u5E73\u53F0\u6682\u4E0D\u652F\u6301\u6253\u5370\u673A\u68C0\u6D4B", checkedAt };
+  }
+  const list = await runCommand("lpstat", ["-e"]);
+  if (!list.ok) {
+    const missing = String(list.code).includes("ENOENT") || /not found|No such file/i.test(list.stderr);
+    return {
+      detected: false,
+      systemPrinter: null,
+      localStatus: "\u672A\u77E5",
+      port: "\u672A\u77E5",
+      type: "\u672A\u77E5",
+      detail: missing ? "\u672A\u627E\u5230 lpstat \u547D\u4EE4\uFF0C\u65E0\u6CD5\u68C0\u6D4B\u6253\u5370\u673A" : list.stderr.trim() || "\u6253\u5370\u673A\u68C0\u6D4B\u5931\u8D25",
+      checkedAt
+    };
+  }
+  const printers = list.stdout.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0);
+  if (printers.length === 0) {
+    return { detected: true, systemPrinter: null, localStatus: "\u4E0D\u53EF\u7528", port: "\u672A\u68C0\u6D4B\u5230", type: "\u672A\u68C0\u6D4B\u5230", detail: "\u7CFB\u7EDF\u672A\u5B89\u88C5\u6253\u5370\u673A", checkedAt };
+  }
+  const def = await runCommand("lpstat", ["-d"]);
+  const defName = lastColonValue(def.stdout);
+  const systemPrinter = defName.length > 0 ? defName : printers[0];
+  const st = await runCommand("lpstat", ["-p", systemPrinter]);
+  const statusText = `${st.stdout}
+${st.stderr}`.trim();
+  const enabled = st.ok ? !/disabled|已停用|禁用/i.test(statusText) : /idle|now printing|闲置|正在打印/i.test(statusText);
+  let port = "\u7CFB\u7EDF\u6253\u5370\u961F\u5217";
+  const v = await runCommand("lpstat", ["-v", systemPrinter]);
+  const uri = lastColonValue(v.stdout);
+  if (/^usb:/i.test(uri)) port = "USB";
+  else if (/^(ipp|ipps|https?|dnssd):/i.test(uri)) port = "\u7F51\u7EDC(IPP)";
+  else if (/^(lpd|socket):/i.test(uri)) port = `\u7F51\u7EDC(${uri.split(":")[0].toUpperCase()})`;
+  else if (/^parallel:/i.test(uri)) port = "\u5E76\u53E3";
+  else if (/^serial:/i.test(uri)) port = "\u4E32\u53E3";
+  let type = "\u7CFB\u7EDF\u6253\u5370\u673A";
+  const detailRes = await runCommand("lpstat", ["-l", "-p", systemPrinter]);
+  const desc = /(?:Description|描述)\s*[:：]\s*(.+)/i.exec(detailRes.stdout)?.[1]?.trim();
+  if (desc) type = desc;
+  return {
+    detected: true,
+    systemPrinter,
+    localStatus: enabled ? "\u53EF\u7528" : "\u4E0D\u53EF\u7528",
+    port,
+    type,
+    detail: statusText.split(/\r?\n/)[0] ?? "",
+    checkedAt
+  };
+}
 function frameSize(frame) {
   return frame.type === "output" ? frame.data.length : 64;
 }
@@ -961,6 +1058,8 @@ var SkyTermHost = class {
         return { config: this.config };
       case "audit":
         return { entries: this.audit.read().slice(-300) };
+      case "printers":
+        return { printers: await detectPrinters() };
       default:
         throw new Error(`\u672A\u77E5\u64CD\u4F5C: ${String(body.action)}`);
     }

@@ -25,7 +25,7 @@ export class OfflineAdapter implements EtermAdapter {
   async connect(opts: ConnectOptions): Promise<void> {
     this.setStatus('connecting')
     this.setStatus('connected')
-    this.emit(`\x1b[1mSkyTerm Offline Simulator\x1b[0m  \x1b[2m${opts.cols}×${opts.rows} · 不连接真实主机\x1b[0m\r\n`)
+    this.emit(`\x1b[1mSkyTerm 离线模拟器\x1b[0m  \x1b[2m${opts.cols}×${opts.rows} · 不连接真实主机\x1b[0m\r\n`)
     this.emit('\x1b[2m输入 HELP:动词 查看指令帮助；示例：AV:PEKSHA/27DEC 查航班，RT:H3K2LM 取 PNR，SY:CA123/27DEC 看航班状态\x1b[0m\r\n\r\n')
     this.emit('\x1b[1m❯\x1b[0m ')
   }

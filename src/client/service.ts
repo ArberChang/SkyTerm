@@ -298,3 +298,26 @@ export class SkyTermClient {
     }
   }
 }
+
+/** 宿主实际探测到的打印机状态。 */
+export interface PrinterStatusInfo {
+  readonly detected: boolean
+  readonly systemPrinter: string | null
+  readonly localStatus: '可用' | '不可用' | '未知'
+  readonly port: string
+  readonly type: string
+  readonly detail: string
+  readonly checkedAt: number
+}
+
+declare module './service.ts' {
+  interface SkyTermClient {
+    detectPrinters(): Promise<PrinterStatusInfo | undefined>
+  }
+}
+
+SkyTermClient.prototype.detectPrinters = async function detectPrinters(this: SkyTermClient): Promise<PrinterStatusInfo | undefined> {
+  const res = await (this as unknown as { api(action: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> }).api('printers', {})
+  if (res.ok && res.printers && typeof res.printers === 'object') return res.printers as PrinterStatusInfo
+  return undefined
+}

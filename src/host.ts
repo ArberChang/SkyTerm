@@ -9,6 +9,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { execFile } from 'node:child_process'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile } from './types.ts'
@@ -28,6 +29,118 @@ export type SkyTermFrame =
 const API_ROUTE = '/skyterm/api'
 const STREAM_ROUTE = '/skyterm/stream'
 const MAX_BODY_BYTES = 1024 * 1024
+
+/** 打印机实际检测结果（供状态栏真实显示）。 */
+export interface PrinterStatus {
+  readonly detected: boolean
+  readonly systemPrinter: string | null
+  readonly localStatus: '可用' | '不可用' | '未知'
+  readonly port: string
+  readonly type: string
+  readonly detail: string
+  readonly checkedAt: number
+}
+
+interface CommandResult {
+  readonly ok: boolean
+  readonly stdout: string
+  readonly stderr: string
+  readonly code: string | number
+}
+
+function runCommand(file: string, args: readonly string[], timeout = 2500): Promise<CommandResult> {
+  return new Promise((resolve) => {
+    execFile(file, [...args], { timeout, maxBuffer: 256 * 1024, windowsHide: true }, (error, stdout, stderr) => {
+      const err = error as (Error & { code?: string | number }) | null
+      resolve({
+        ok: error === null,
+        stdout: String(stdout ?? ''),
+        stderr: String(stderr ?? ''),
+        code: err?.code ?? 0,
+      })
+    })
+  })
+}
+
+function lastColonValue(text: string): string {
+  const line = text.trim().split(/\r?\n/)[0] ?? ''
+  const match = /[:：]/.exec(line)
+  return match ? line.slice(match.index + 1).trim() : ''
+}
+
+/** 实际探测本机打印机（macOS/Linux 用 lpstat，Windows 用 PowerShell CIM），不做任何硬编码。 */
+export async function detectPrinters(): Promise<PrinterStatus> {
+  const checkedAt = Date.now()
+  if (process.platform === 'win32') {
+    const script = 'Get-CimInstance Win32_Printer | Select-Object Name,Default,WorkOffline,PrinterStatus | ConvertTo-Json -Compress'
+    const res = await runCommand('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 4000)
+    if (!res.ok) {
+      return { detected: false, systemPrinter: null, localStatus: '未知', port: '未知', type: '未知', detail: res.stderr.trim() || '打印机检测失败', checkedAt }
+    }
+    try {
+      const parsed = JSON.parse(res.stdout.trim() || 'null') as unknown
+      const list = (Array.isArray(parsed) ? parsed : parsed ? [parsed] : []) as Array<Record<string, unknown>>
+      if (list.length === 0) {
+        return { detected: true, systemPrinter: null, localStatus: '不可用', port: '未检测到', type: '未检测到', detail: '系统未安装打印机', checkedAt }
+      }
+      const chosen = list.find((p) => p.Default === true) ?? list[0]!
+      const offline = chosen.WorkOffline === true
+      return {
+        detected: true,
+        systemPrinter: typeof chosen.Name === 'string' ? chosen.Name : null,
+        localStatus: offline ? '不可用' : '可用',
+        port: '系统打印队列',
+        type: typeof chosen.Name === 'string' ? chosen.Name : '系统打印机',
+        detail: `PrinterStatus=${String(chosen.PrinterStatus ?? '')}`,
+        checkedAt,
+      }
+    } catch {
+      return { detected: false, systemPrinter: null, localStatus: '未知', port: '未知', type: '未知', detail: '无法解析打印机检测结果', checkedAt }
+    }
+  }
+  if (process.platform !== 'darwin' && process.platform !== 'linux') {
+    return { detected: false, systemPrinter: null, localStatus: '未知', port: '未知', type: '未知', detail: '当前平台暂不支持打印机检测', checkedAt }
+  }
+  const list = await runCommand('lpstat', ['-e'])
+  if (!list.ok) {
+    const missing = String(list.code).includes('ENOENT') || /not found|No such file/i.test(list.stderr)
+    return {
+      detected: false, systemPrinter: null, localStatus: '未知', port: '未知', type: '未知',
+      detail: missing ? '未找到 lpstat 命令，无法检测打印机' : (list.stderr.trim() || '打印机检测失败'), checkedAt,
+    }
+  }
+  const printers = list.stdout.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0)
+  if (printers.length === 0) {
+    return { detected: true, systemPrinter: null, localStatus: '不可用', port: '未检测到', type: '未检测到', detail: '系统未安装打印机', checkedAt }
+  }
+  const def = await runCommand('lpstat', ['-d'])
+  const defName = lastColonValue(def.stdout)
+  const systemPrinter = defName.length > 0 ? defName : printers[0]!
+  const st = await runCommand('lpstat', ['-p', systemPrinter])
+  const statusText = `${st.stdout}\n${st.stderr}`.trim()
+  const enabled = st.ok ? !/disabled|已停用|禁用/i.test(statusText) : /idle|now printing|闲置|正在打印/i.test(statusText)
+  let port = '系统打印队列'
+  const v = await runCommand('lpstat', ['-v', systemPrinter])
+  const uri = lastColonValue(v.stdout)
+  if (/^usb:/i.test(uri)) port = 'USB'
+  else if (/^(ipp|ipps|https?|dnssd):/i.test(uri)) port = '网络(IPP)'
+  else if (/^(lpd|socket):/i.test(uri)) port = `网络(${uri.split(':')[0]!.toUpperCase()})`
+  else if (/^parallel:/i.test(uri)) port = '并口'
+  else if (/^serial:/i.test(uri)) port = '串口'
+  let type = '系统打印机'
+  const detailRes = await runCommand('lpstat', ['-l', '-p', systemPrinter])
+  const desc = /(?:Description|描述)\s*[:：]\s*(.+)/i.exec(detailRes.stdout)?.[1]?.trim()
+  if (desc) type = desc
+  return {
+    detected: true,
+    systemPrinter,
+    localStatus: enabled ? '可用' : '不可用',
+    port,
+    type,
+    detail: statusText.split(/\r?\n/)[0] ?? '',
+    checkedAt,
+  }
+}
 
 function frameSize(frame: SkyTermFrame): number {
   return frame.type === 'output' ? frame.data.length : 64
@@ -165,6 +278,8 @@ export class SkyTermHost {
         return { config: this.config }
       case 'audit':
         return { entries: this.audit.read().slice(-300) }
+      case 'printers':
+        return { printers: await detectPrinters() }
       default:
         throw new Error(`未知操作: ${String(body.action)}`)
     }

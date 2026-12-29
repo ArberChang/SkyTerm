@@ -26,9 +26,11 @@ export interface MenuDef {
 
 export interface MenuBarProps {
   readonly menus: readonly MenuDef[]
+  /** 菜单项执行后回调（用于把键盘焦点还给终端）。 */
+  readonly onAfterAction?: () => void
 }
 
-export function MenuBar({ menus }: MenuBarProps): ReactElement {
+export function MenuBar({ menus, onAfterAction }: MenuBarProps): ReactElement {
   const [open, setOpen] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -76,7 +78,7 @@ export function MenuBar({ menus }: MenuBarProps): ReactElement {
                       className="skyterm-menuitem"
                       data-separator={item.separatorBefore === true}
                       disabled={item.disabled === true}
-                      onClick={() => { setOpen(null); item.onSelect() }}
+                      onClick={() => { setOpen(null); item.onSelect(); onAfterAction?.() }}
                     >
                       <span className="skyterm-menuitem-check" aria-hidden="true">{item.checked ? '✓' : ''}</span>
                       <span className="skyterm-menuitem-label">{item.label}</span>

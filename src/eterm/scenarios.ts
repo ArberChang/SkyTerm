@@ -219,7 +219,7 @@ export const BUILTIN_SCENARIOS: readonly Scenario[] = [
   {
     id: 'fallback',
     match: () => true,
-    reply: (cmd) => ` ${cmd.verb.toUpperCase()} RESPONSE SIMULATED — OFFLINE MODE\r\n`,
+    reply: (cmd) => ` ${cmd.verb.toUpperCase()} 指令已收到 · 离线模拟器暂无该指令的仿真剧本\r\n`,
   },
 ]
 
