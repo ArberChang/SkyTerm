@@ -8762,7 +8762,7 @@ function TerminalCanvas({
         redrawLine();
         return;
       }
-      term.write("\r\n");
+      term.write("\r\x1B[2K");
       resetLineState();
       pushHistory(value);
       onSubmitRef.current?.(value);
@@ -8980,7 +8980,6 @@ function TerminalCanvas({
       submitText: (text) => {
         lineRef.current = text;
         caretRef.current = text.length;
-        redrawLine();
         submitLine();
       },
       getInputLine: () => lineRef.current,
@@ -13082,7 +13081,7 @@ function SelfHelpDialog({ onClose }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.5 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.6 \u7248\uFF09",
       onClose,
       width: 1060,
       className: "skyterm-selfhelp-modal",
@@ -13535,7 +13534,7 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.5";
+var APP_VERSION = "0.1.6";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];

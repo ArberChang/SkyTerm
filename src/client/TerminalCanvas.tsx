@@ -168,7 +168,8 @@ export function TerminalCanvas({
     const submitLine = (): void => {
       const value = lineRef.current.trim()
       if (value.length === 0) { redrawLine(); return }
-      term.write('\r\n')
+      // 提交后先擦除当前提示符行（不再显示输入过的指令），直接输出主机结果。
+      term.write('\r\x1b[2K')
       resetLineState()
       pushHistory(value)
       onSubmitRef.current?.(value)
@@ -351,7 +352,6 @@ export function TerminalCanvas({
       submitText: (text: string) => {
         lineRef.current = text
         caretRef.current = text.length
-        redrawLine()
         submitLine()
       },
       getInputLine: () => lineRef.current,
