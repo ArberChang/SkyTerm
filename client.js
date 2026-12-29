@@ -6801,15 +6801,20 @@ var SKYTERM_CSS = `
   gap: 8px;
 }
 
-.skyterm-workspace[data-layout='cascade'] { display: block; }
+.skyterm-workspace[data-layout='cascade'] { display: block; padding: 0; }
 .skyterm-workspace[data-layout='cascade'] .skyterm-pane {
   position: absolute;
-  width: 78%;
-  height: 80%;
-  left: calc(5% + var(--skyterm-i, 0) * 26px);
-  top: calc(4% + var(--skyterm-i, 0) * 22px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  background: var(--dsw-alias-bg-base);
 }
+.skyterm-workspace[data-layout='cascade'] .skyterm-pane-floating .skyterm-pane-head {
+  cursor: grab;
+  user-select: none;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.skyterm-workspace[data-layout='cascade'] .skyterm-pane-floating .skyterm-pane-head:active { cursor: grabbing; }
 
 .skyterm-pane {
   flex: 1;
@@ -7733,10 +7738,12 @@ var SkyTermClient = class {
       return void 0;
     }
     const snapshot = res.snapshot;
+    if (this.state.sessions.length === 0) this.seq = 0;
     this.seq += 1;
+    const existing = this.state.sessions.map((s) => s.title === "SESSION 1" ? { ...s, title: "SESSION 1:1" } : s);
     const record = {
       id: snapshot.sessionId,
-      title: `SESSION ${this.seq}`,
+      title: this.seq === 1 ? "SESSION 1" : `SESSION 1:${this.seq}`,
       mode: snapshot.mode,
       serverId: snapshot.serverId,
       serverName: snapshot.serverName,
@@ -7746,7 +7753,7 @@ var SkyTermClient = class {
     };
     this.state = {
       ...this.state,
-      sessions: [...this.state.sessions, record],
+      sessions: [...existing, record],
       activeId: record.id
     };
     this.appendLog("info", `\u5DF2\u8FDE\u63A5 ${record.mode === "online" ? `\u5728\u7EBF\u4E3B\u673A ${record.serverName ?? record.serverId ?? ""}` : "\u79BB\u7EBF\u6A21\u62DF\u5668"} \xB7 ${record.title}`);
@@ -8227,9 +8234,13 @@ var PATHS = {
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M18 3v4h-4M6 21v-4h4" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M9 12l2 2 4-4" })
   ] }),
-  soe: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M5 21V4M5 5h11l-2 3 2 3H5" }) }),
-  tabstop: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M4 5h16M8 9v10M4 19h8M14 14h6M17 11l3 3-3 3" }) }),
-  xmit: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M22 2L11 13M22 2l-7 20-4-9-9-4z" }) }),
+  soe: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M7 4l12 8-12 8z" }),
+  tabstop: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M12 3l8 9-8 9-8-9z" }),
+  xmit: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M10 14L5 9l5-5" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M5 9h11a4 4 0 0 1 4 4v6" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M16 16l4 3 4-3" })
+  ] }),
   hotel: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M3 19V7M3 15h18v4M21 19v-6a2 2 0 0 0-2-2h-8v4" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("circle", { cx: "7", cy: "11", r: "2" })
@@ -11503,7 +11514,7 @@ var SKIN_LABELS2 = {
   "high-contrast": "\u9AD8\u5BF9\u6BD4",
   midnight: "\u6DF1\u84DD"
 };
-var DEFAULT_VIEW = { toolbar: true, plugins: true, info: false, messages: false };
+var DEFAULT_VIEW = { toolbar: true, info: false, messages: false };
 var AIRLINES = [
   ["CA", "\u4E2D\u56FD\u56FD\u9645\u822A\u7A7A"],
   ["MU", "\u4E2D\u56FD\u4E1C\u65B9\u822A\u7A7A"],
@@ -11527,7 +11538,6 @@ function loadView() {
     const parsed = JSON.parse(raw);
     return {
       toolbar: parsed.toolbar !== false,
-      plugins: parsed.plugins !== false,
       info: parsed.info === true,
       messages: parsed.messages === true
     };
@@ -11584,10 +11594,12 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
   const [historyOpen, setHistoryOpen] = (0, import_react7.useState)(false);
   const [sessionAppearance, setSessionAppearance] = (0, import_react7.useState)({});
   const [printerInfo, setPrinterInfo] = (0, import_react7.useState)(void 0);
+  const [floatingPositions, setFloatingPositions] = (0, import_react7.useState)({});
   const autoStarted = (0, import_react7.useRef)(false);
   const termApis = (0, import_react7.useRef)(/* @__PURE__ */ new Map());
   const batchTimer = (0, import_react7.useRef)(void 0);
   const fileInputRef = (0, import_react7.useRef)(null);
+  const workspaceRef = (0, import_react7.useRef)(null);
   const actionsRef = (0, import_react7.useRef)({ newSession: () => {
   }, printActive: () => {
   } });
@@ -12124,7 +12136,7 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
     },
     {
       id: "network",
-      label: "\u7F51\u7EDC(V)",
+      label: "\u7F51\u7EDC",
       items: [
         { id: "connect", label: "\u8FDE\u63A5\u901A\u4FE1\u670D\u52A1\u5668(C)", onSelect: () => setDialog({ kind: "connection" }) },
         { id: "disconnect", label: "\u65AD\u5F00\u8FDE\u63A5(D)", disabled: !connected, onSelect: disconnectActive },
@@ -12139,25 +12151,13 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
       label: "\u67E5\u770B(V)",
       items: [
         { id: "toolbar", label: "\u5DE5\u5177\u680F(T)", checked: view.toolbar, onSelect: () => toggleView("toolbar") },
-        { id: "plugins", label: "\u63D2\u4EF6(P)", checked: view.plugins, onSelect: () => toggleView("plugins") },
         { id: "info", label: "\u4FE1\u606F\u680F(I)", checked: view.info, onSelect: () => toggleView("info") },
         { id: "messages", label: "\u6D88\u606F\u680F(M)", checked: view.messages, onSelect: () => toggleView("messages") }
       ]
     },
     {
-      id: "plugins",
-      label: "\u63D2\u4EF6(P)",
-      items: [
-        { id: "3in1", label: "3in1 Printer\u2026", onSelect: () => {
-          if (!view.plugins) toggleView("plugins");
-          setDialog({ kind: "plugin" });
-        } },
-        { id: "pluginbar", label: "\u663E\u793A\u63D2\u4EF6\u5DE5\u5177\u680F", checked: view.plugins, onSelect: () => toggleView("plugins") }
-      ]
-    },
-    {
       id: "settings",
-      label: "\u8BBE\u7F6E(T)",
+      label: "\u8BBE\u7F6E",
       items: [
         { id: "paramsettings", label: "\u53C2\u6570\u8BBE\u7F6E\u2026", onSelect: () => setDialog({ kind: "paramsettings" }) },
         null,
@@ -12216,21 +12216,67 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
   ];
   const serverProfile = session?.serverId ? cfg.servers.find((s) => s.id === session.serverId) : void 0;
   const titleHost = !session ? "\u672A\u8FDE\u63A5" : session.mode === "offline" ? "\u79BB\u7EBF\u6A21\u62DF\u5668" : `${serverProfile?.host ?? session.serverName ?? "\u5728\u7EBF\u4E3B\u673A"}:${serverProfile?.port ?? ""}`;
-  const titleText = `${titleHost}${session?.account ? ` (\u5DE5\u4F5C\u53F7: ${session.account})` : ""}${session ? ` \u2014 [${session.title}]` : ""}`;
+  const titleText = `(\u53E3\u4EE4\u7248) - ${titleHost}${session?.account ? ` (\u7528\u6237\u540D: ${session.account})` : ""}${session ? ` - [${session.title}]` : ""}`;
   const techText = session ? ` \xB7 ${cfg.cols}\xD7${cfg.rows} \xB7 ${session.mode} \xB7 ${session.status} \xB7 ${session.id.slice(0, 8)}` : ` \xB7 ${cfg.cols}\xD7${cfg.rows}`;
   const lastLogs = state.logs.slice(-2);
   const logEntries = [
     ...state.logs.map((entry) => ({ ts: entry.ts, source: "client", level: entry.level, text: entry.text })),
     ...hostAudit
   ].sort((a, b) => a.ts - b.ts);
+  const startFloatDrag = (0, import_react7.useCallback)((event, sessionId) => {
+    if (event.button !== 0) return;
+    if (event.target.closest("button")) return;
+    const workspace = workspaceRef.current;
+    const pane = event.currentTarget.parentElement;
+    if (!workspace || !pane) return;
+    event.preventDefault();
+    client.setActive(sessionId);
+    const wsRect = workspace.getBoundingClientRect();
+    const paneRect = pane.getBoundingClientRect();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const originLeft = paneRect.left - wsRect.left;
+    const originTop = paneRect.top - wsRect.top;
+    const width = paneRect.width;
+    const height = paneRect.height;
+    const maxLeft = Math.max(0, wsRect.width - width);
+    const maxTop = Math.max(0, wsRect.height - 36);
+    const onMove = (ev) => {
+      const nx = Math.min(Math.max(0, originLeft + ev.clientX - startX), maxLeft);
+      const ny = Math.min(Math.max(0, originTop + ev.clientY - startY), maxTop);
+      setFloatingPositions((prev) => ({ ...prev, [sessionId]: { x: nx, y: ny, w: width, h: height } }));
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "grabbing";
+  }, [client]);
   const renderPane = (s, index, standalone) => {
     const isActive = s.id === state.activeId;
     const paneTheme = sessionThemes[s.id] ?? theme;
-    const paneStyle = layout === "cascade" && !standalone ? { "--skyterm-i": index, zIndex: isActive ? 100 + index : index + 1 } : void 0;
+    const floating = layout === "cascade" && !standalone;
+    let paneStyle;
+    if (floating) {
+      const wsRect = workspaceRef.current?.getBoundingClientRect();
+      const workspaceW = wsRect?.width || 1e3;
+      const workspaceH = wsRect?.height || 560;
+      const saved = floatingPositions[s.id];
+      const w = saved?.w ?? Math.min(760, Math.max(420, Math.round(workspaceW * 0.72)));
+      const h = saved?.h ?? Math.min(560, Math.max(260, Math.round(workspaceH * 0.72)));
+      const x = saved?.x ?? Math.min(20 + index * 40, Math.max(0, workspaceW - w));
+      const y = saved?.y ?? Math.min(14 + index * 30, Math.max(0, workspaceH - 36));
+      paneStyle = { position: "absolute", left: x, top: y, width: w, height: h, zIndex: isActive ? 100 + index : index + 1 };
+    }
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
       "div",
       {
-        className: `skyterm-pane${isActive ? " skyterm-pane-active" : ""}`,
+        className: `skyterm-pane${isActive ? " skyterm-pane-active" : ""}${floating ? " skyterm-pane-floating" : ""}`,
         style: paneStyle,
         onMouseDown: () => {
           if (!isActive) client.setActive(s.id);
@@ -12239,19 +12285,27 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
           }, 30);
         },
         children: [
-          !standalone ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "skyterm-pane-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "skyterm-pane-dot", "data-status": s.status }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "skyterm-pane-title", children: [
-              index + 1,
-              " ",
-              s.title
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "skyterm-pane-status", children: statusLabel(s.status) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "skyterm-pane-close", "aria-label": `\u5173\u95ED ${s.title}`, onClick: (e) => {
-              e.stopPropagation();
-              void client.closeSession(s.id);
-            }, children: "\xD7" })
-          ] }) : null,
+          !standalone ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+            "div",
+            {
+              className: "skyterm-pane-head",
+              title: floating ? "\u6309\u4F4F\u62D6\u52A8\u79FB\u52A8\u7A97\u53E3" : void 0,
+              onMouseDown: floating ? (event) => startFloatDrag(event, s.id) : void 0,
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "skyterm-pane-dot", "data-status": s.status }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "skyterm-pane-title", children: [
+                  index + 1,
+                  " ",
+                  s.title
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "skyterm-pane-status", children: statusLabel(s.status) }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "skyterm-pane-close", "aria-label": `\u5173\u95ED ${s.title}`, onClick: (e) => {
+                  e.stopPropagation();
+                  void client.closeSession(s.id);
+                }, children: "\xD7" })
+              ]
+            }
+          ) : null,
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "skyterm-canvas-wrap", style: { background: paneTheme.background }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             TerminalCanvas,
             {
@@ -12308,13 +12362,6 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
       onToolbar(action);
       restoreTerminalFocus();
     } }) : null,
-    view.plugins ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "skyterm-pluginbar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "skyterm-pluginbar-label", children: "\u63D2\u4EF6" }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "skyterm-pluginbtn", onClick: () => setDialog({ kind: "plugin" }), title: "3in1 Printer \u63D2\u4EF6\uFF08\u6253\u5370 / \u90AE\u4EF6 / \u4F20\u771F\uFF09", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icon, { name: "print", size: 13 }),
-        " 3in1 Printer"
-      ] })
-    ] }) : null,
     state.sessions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "skyterm-tabs", role: "tablist", "aria-label": "\u4F1A\u8BDD\u7A97\u53E3", children: [
       state.sessions.map((s, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
         "div",
@@ -12354,6 +12401,7 @@ function SkyTermPanel({ client, t, useTheme, onExit }) {
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
         "div",
         {
+          ref: workspaceRef,
           className: `skyterm-workspace${layout !== "tabs" && state.sessions.length > 0 ? " skyterm-workspace-multi" : ""}`,
           "data-layout": layout,
           onMouseDown: (event) => {

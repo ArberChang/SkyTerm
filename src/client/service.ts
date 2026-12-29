@@ -117,10 +117,12 @@ export class SkyTermClient {
       return undefined
     }
     const snapshot = res.snapshot as EtermSessionSnapshot
+    if (this.state.sessions.length === 0) this.seq = 0
     this.seq += 1
+    const existing = this.state.sessions.map((s) => (s.title === 'SESSION 1' ? { ...s, title: 'SESSION 1:1' } : s))
     const record: SessionRecord = {
       id: snapshot.sessionId,
-      title: `SESSION ${this.seq}`,
+      title: this.seq === 1 ? 'SESSION 1' : `SESSION 1:${this.seq}`,
       mode: snapshot.mode,
       serverId: snapshot.serverId,
       serverName: snapshot.serverName,
@@ -130,7 +132,7 @@ export class SkyTermClient {
     }
     this.state = {
       ...this.state,
-      sessions: [...this.state.sessions, record],
+      sessions: [...existing, record],
       activeId: record.id,
     }
     this.appendLog('info', `已连接 ${record.mode === 'online' ? `在线主机 ${record.serverName ?? record.serverId ?? ''}` : '离线模拟器'} · ${record.title}`)

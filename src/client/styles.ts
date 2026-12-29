@@ -439,15 +439,20 @@ export const SKYTERM_CSS = `
   gap: 8px;
 }
 
-.skyterm-workspace[data-layout='cascade'] { display: block; }
+.skyterm-workspace[data-layout='cascade'] { display: block; padding: 0; }
 .skyterm-workspace[data-layout='cascade'] .skyterm-pane {
   position: absolute;
-  width: 78%;
-  height: 80%;
-  left: calc(5% + var(--skyterm-i, 0) * 26px);
-  top: calc(4% + var(--skyterm-i, 0) * 22px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  background: var(--dsw-alias-bg-base);
 }
+.skyterm-workspace[data-layout='cascade'] .skyterm-pane-floating .skyterm-pane-head {
+  cursor: grab;
+  user-select: none;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.skyterm-workspace[data-layout='cascade'] .skyterm-pane-floating .skyterm-pane-head:active { cursor: grabbing; }
 
 .skyterm-pane {
   flex: 1;

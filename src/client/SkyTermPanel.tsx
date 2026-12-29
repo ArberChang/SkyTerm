@@ -1,18 +1,18 @@
 /**
  * SkyTerm 主面板：eTerm 3 风格工作台（视觉仍使用 DSH design token）。
  *
- * 版式：标题栏 → 菜单栏 → 工具栏 →（插件栏）→ 工作区（多会话标签 + 终端 + 可选信息栏）
+ * 版式（对齐最新 eTerm 3 口令版）：标题栏 → 8 项菜单栏 → 23 按钮工具栏 → 工作区（多会话标签 + 终端 + 可选信息栏）
  *       →（消息栏）→ 指令 composer → 状态栏。
  *
- * 功能覆盖 eTerm 截图中的菜单与工具栏：文件 / 编辑 / 网络 / 查看 / 插件 / 设置 /
- * 工具 / 窗口 / 帮助；多会话（新建 / 切换 / 层叠 / 平铺 / 排列图标）；打印、剪贴板、
+ * 功能覆盖 eTerm 截图中的菜单与工具栏：文件 / 编辑 / 网络 / 查看 / 设置 /
+ * 工具 / 窗口 / 帮助；多会话（新建 / 切换 / 层叠浮动可拖动 / 平铺 / 排列图标）；打印、剪贴板、
  * 记事本、计算器、日历、批量导入姓名、邮件、3in1 Printer、SOE / TAB STOP / XMIT /
  * 系统参数导入导出 / 批处理、帮助主题、向导、技术参数标题、Log 窗口、关于。
  */
 
 import {
   useCallback, useEffect, useMemo, useRef, useState,
-  type CSSProperties, type ReactElement,
+  type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactElement,
 } from 'react'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
@@ -44,8 +44,8 @@ const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
   paper: '白底', 'high-contrast': '高对比', midnight: '深蓝',
 }
 
-interface ViewFlags { readonly toolbar: boolean; readonly plugins: boolean; readonly info: boolean; readonly messages: boolean }
-const DEFAULT_VIEW: ViewFlags = { toolbar: true, plugins: true, info: false, messages: false }
+interface ViewFlags { readonly toolbar: boolean; readonly info: boolean; readonly messages: boolean }
+const DEFAULT_VIEW: ViewFlags = { toolbar: true, info: false, messages: false }
 
 type Layout = 'tabs' | 'tile' | 'cascade'
 type InfoTab = '酒店' | '租车' | '航空公司'
@@ -86,7 +86,6 @@ function loadView(): ViewFlags {
     const parsed = JSON.parse(raw) as Partial<ViewFlags>
     return {
       toolbar: parsed.toolbar !== false,
-      plugins: parsed.plugins !== false,
       info: parsed.info === true,
       messages: parsed.messages === true,
     }
@@ -144,11 +143,13 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [sessionAppearance, setSessionAppearance] = useState<Record<string, AppearanceSettings>>({})
   const [printerInfo, setPrinterInfo] = useState<PrinterStatusInfo | undefined>(undefined)
+  const [floatingPositions, setFloatingPositions] = useState<Record<string, { x: number; y: number; w: number; h: number }>>({})
 
   const autoStarted = useRef(false)
   const termApis = useRef(new Map<string, TerminalApi>())
   const batchTimer = useRef<number | undefined>(undefined)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const workspaceRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef({ newSession: () => {}, printActive: () => {} })
   const dialogRef = useRef<DialogState>(undefined)
   dialogRef.current = dialog
@@ -605,7 +606,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
       ],
     },
     {
-      id: 'network', label: '网络(V)', items: [
+      id: 'network', label: '网络', items: [
         { id: 'connect', label: '连接通信服务器(C)', onSelect: () => setDialog({ kind: 'connection' }) },
         { id: 'disconnect', label: '断开连接(D)', disabled: !connected, onSelect: disconnectActive },
         null,
@@ -615,19 +616,12 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     {
       id: 'view', label: '查看(V)', items: [
         { id: 'toolbar', label: '工具栏(T)', checked: view.toolbar, onSelect: () => toggleView('toolbar') },
-        { id: 'plugins', label: '插件(P)', checked: view.plugins, onSelect: () => toggleView('plugins') },
         { id: 'info', label: '信息栏(I)', checked: view.info, onSelect: () => toggleView('info') },
         { id: 'messages', label: '消息栏(M)', checked: view.messages, onSelect: () => toggleView('messages') },
       ],
     },
     {
-      id: 'plugins', label: '插件(P)', items: [
-        { id: '3in1', label: '3in1 Printer…', onSelect: () => { if (!view.plugins) toggleView('plugins'); setDialog({ kind: 'plugin' }) } },
-        { id: 'pluginbar', label: '显示插件工具栏', checked: view.plugins, onSelect: () => toggleView('plugins') },
-      ],
-    },
-    {
-      id: 'settings', label: '设置(T)', items: [
+      id: 'settings', label: '设置', items: [
         { id: 'paramsettings', label: '参数设置…', onSelect: () => setDialog({ kind: 'paramsettings' }) },
         null,
         { id: 'soe', label: '放置SOE(S)', onSelect: () => startPlace('soe') },
@@ -681,7 +675,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   // —— 标题栏文本 ——
   const serverProfile = session?.serverId ? cfg.servers.find((s) => s.id === session.serverId) : undefined
   const titleHost = !session ? '未连接' : session.mode === 'offline' ? '离线模拟器' : `${serverProfile?.host ?? session.serverName ?? '在线主机'}:${serverProfile?.port ?? ''}`
-  const titleText = `${titleHost}${session?.account ? ` (工作号: ${session.account})` : ''}${session ? ` — [${session.title}]` : ''}`
+  const titleText = `(口令版) - ${titleHost}${session?.account ? ` (用户名: ${session.account})` : ''}${session ? ` - [${session.title}]` : ''}`
   const techText = session
     ? ` · ${cfg.cols}×${cfg.rows} · ${session.mode} · ${session.status} · ${session.id.slice(0, 8)}`
     : ` · ${cfg.cols}×${cfg.rows}`
@@ -691,17 +685,63 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     ...hostAudit,
   ].sort((a, b) => a.ts - b.ts)
 
+  /** 浮动窗口（窗口 → 层叠）拖动：按住子窗口标题栏可随意移动，限制在工作区内。 */
+  const startFloatDrag = useCallback((event: ReactMouseEvent<HTMLDivElement>, sessionId: string): void => {
+    if (event.button !== 0) return
+    if ((event.target as HTMLElement).closest('button')) return
+    const workspace = workspaceRef.current
+    const pane = event.currentTarget.parentElement as HTMLElement | null
+    if (!workspace || !pane) return
+    event.preventDefault()
+    client.setActive(sessionId)
+    const wsRect = workspace.getBoundingClientRect()
+    const paneRect = pane.getBoundingClientRect()
+    const startX = event.clientX
+    const startY = event.clientY
+    const originLeft = paneRect.left - wsRect.left
+    const originTop = paneRect.top - wsRect.top
+    const width = paneRect.width
+    const height = paneRect.height
+    const maxLeft = Math.max(0, wsRect.width - width)
+    const maxTop = Math.max(0, wsRect.height - 36)
+    const onMove = (ev: MouseEvent): void => {
+      const nx = Math.min(Math.max(0, originLeft + ev.clientX - startX), maxLeft)
+      const ny = Math.min(Math.max(0, originTop + ev.clientY - startY), maxTop)
+      setFloatingPositions((prev) => ({ ...prev, [sessionId]: { x: nx, y: ny, w: width, h: height } }))
+    }
+    const onUp = (): void => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+      document.body.style.userSelect = ''
+      document.body.style.cursor = ''
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    document.body.style.userSelect = 'none'
+    document.body.style.cursor = 'grabbing'
+  }, [client])
+
   // —— 渲染终端窗格 ——
   const renderPane = (s: SessionRecord, index: number, standalone: boolean): ReactElement => {
     const isActive = s.id === state.activeId
     const paneTheme = sessionThemes[s.id] ?? theme
-    const paneStyle: CSSProperties | undefined = layout === 'cascade' && !standalone
-      ? ({ '--skyterm-i': index, zIndex: isActive ? 100 + index : index + 1 } as CSSProperties)
-      : undefined
+    const floating = layout === 'cascade' && !standalone
+    let paneStyle: CSSProperties | undefined
+    if (floating) {
+      const wsRect = workspaceRef.current?.getBoundingClientRect()
+      const workspaceW = wsRect?.width || 1000
+      const workspaceH = wsRect?.height || 560
+      const saved = floatingPositions[s.id]
+      const w = saved?.w ?? Math.min(760, Math.max(420, Math.round(workspaceW * 0.72)))
+      const h = saved?.h ?? Math.min(560, Math.max(260, Math.round(workspaceH * 0.72)))
+      const x = saved?.x ?? Math.min(20 + index * 40, Math.max(0, workspaceW - w))
+      const y = saved?.y ?? Math.min(14 + index * 30, Math.max(0, workspaceH - 36))
+      paneStyle = { position: 'absolute', left: x, top: y, width: w, height: h, zIndex: isActive ? 100 + index : index + 1 }
+    }
     return (
       <div
         key={s.id}
-        className={`skyterm-pane${isActive ? ' skyterm-pane-active' : ''}`}
+        className={`skyterm-pane${isActive ? ' skyterm-pane-active' : ''}${floating ? ' skyterm-pane-floating' : ''}`}
         style={paneStyle}
         onMouseDown={() => {
           if (!isActive) client.setActive(s.id)
@@ -709,7 +749,11 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         }}
       >
         {!standalone ? (
-          <div className="skyterm-pane-head">
+          <div
+            className="skyterm-pane-head"
+            title={floating ? '按住拖动移动窗口' : undefined}
+            onMouseDown={floating ? (event) => startFloatDrag(event, s.id) : undefined}
+          >
             <span className="skyterm-pane-dot" data-status={s.status} />
             <span className="skyterm-pane-title">{index + 1} {s.title}</span>
             <span className="skyterm-pane-status">{statusLabel(s.status)}</span>
@@ -767,16 +811,6 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
       {/* 工具栏 */}
       {view.toolbar ? <Toolbar connected={connected} hasSession={session !== undefined} onAction={(action) => { onToolbar(action); restoreTerminalFocus() }} /> : null}
 
-      {/* 插件栏 */}
-      {view.plugins ? (
-        <div className="skyterm-pluginbar">
-          <span className="skyterm-pluginbar-label">插件</span>
-          <button type="button" className="skyterm-pluginbtn" onClick={() => setDialog({ kind: 'plugin' })} title="3in1 Printer 插件（打印 / 邮件 / 传真）">
-            <Icon name="print" size={13} /> 3in1 Printer
-          </button>
-        </div>
-      ) : null}
-
       {/* 会话标签 */}
       {state.sessions.length > 0 ? (
         <div className="skyterm-tabs" role="tablist" aria-label="会话窗口">
@@ -806,6 +840,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
       {/* 工作区：终端 + 可选信息栏 */}
       <div className="skyterm-workspace-row">
         <div
+          ref={workspaceRef}
           className={`skyterm-workspace${layout !== 'tabs' && state.sessions.length > 0 ? ' skyterm-workspace-multi' : ''}`}
           data-layout={layout}
           onMouseDown={(event) => { if (event.target === event.currentTarget) restoreTerminalFocus() }}
