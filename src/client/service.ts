@@ -76,6 +76,7 @@ export class SkyTermClient {
   private readonly streams = new Map<string, EventSource>()
   private state: SkyTermClientState = { sessions: [], activeId: undefined, logs: [], lastMessage: '' }
   private readonly listeners = new Set<Listener>()
+  private readonly configListeners = new Set<(config: SkyTermConfigState) => void>()
   private configCache: SkyTermConfigState = DEFAULT_CONFIG
   private seq = 0
 
@@ -91,6 +92,16 @@ export class SkyTermClient {
 
   getConfig(): SkyTermConfigState {
     return this.configCache
+  }
+
+  /** 订阅配置变更（DSH 设置页 / 面板设置对话框保存后同步到主面板）。 */
+  subscribeConfig(listener: (config: SkyTermConfigState) => void): () => void {
+    this.configListeners.add(listener)
+    return () => this.configListeners.delete(listener)
+  }
+
+  private notifyConfig(): void {
+    for (const listener of this.configListeners) listener(this.configCache)
   }
 
   getActive(): SessionRecord | undefined {
@@ -184,14 +195,14 @@ export class SkyTermClient {
   /** 拉取配置。 */
   async refreshConfig(): Promise<SkyTermConfigState> {
     const res = await this.api('config', {})
-    if (res.ok) this.configCache = res.config as SkyTermConfigState
+    if (res.ok) { this.configCache = res.config as SkyTermConfigState; this.notifyConfig() }
     return this.configCache
   }
 
   /** 保存配置。 */
   async saveConfig(patch: Partial<SkyTermConfigState>): Promise<SkyTermConfigState> {
     const res = await this.api('saveConfig', { config: patch })
-    if (res.ok) this.configCache = res.config as SkyTermConfigState
+    if (res.ok) { this.configCache = res.config as SkyTermConfigState; this.notifyConfig() }
     else this.appendLog('error', String(res.error ?? '保存配置失败'))
     return this.configCache
   }

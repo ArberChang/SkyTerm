@@ -8,6 +8,7 @@
 import { useEffect, useState, type ChangeEvent, type ReactElement } from 'react'
 import type { ConnectionPolicy, ServerProfile, SkinMode } from '../types.ts'
 import type { SkyTermClient } from './service.ts'
+import { ParamSettingsDialog } from './ParamSettings.tsx'
 
 export interface SkyTermSettingsProps {
   readonly client: SkyTermClient
@@ -42,6 +43,7 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
   const [fontSize, setFontSize] = useState(15)
   const [policy, setPolicy] = useState<ConnectionPolicy>(DEFAULT_POLICY)
   const [saved, setSaved] = useState(false)
+  const [paramOpen, setParamOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -88,6 +90,17 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
         <h2 className="skyterm-page-title">SkyTerm 终端设置</h2>
         <p className="skyterm-page-desc">配置远程 ETERM 主机、默认运行模式、终端皮肤与连接保活策略。保存后即时生效，配置写入本机 ~/.dsh/skyterm/config.json。</p>
       </div>
+
+      {/* —— eTerm 参数设置入口（与主面板工具栏联动） —— */}
+      <section className="skyterm-card">
+        <div className="skyterm-card-head">
+          <div>
+            <h3 className="skyterm-card-title">eTerm 参数设置</h3>
+            <p className="skyterm-card-desc">全局参数配置、用户设定、代理服务器、邮件、数据库、本地打印、键盘设定（键值表）、批处理设定、工作日志、城市代码、航空公司代码、Session 字体/颜色设定。与主面板工具栏按钮「设置系统参数」「批处理设定」「当前屏幕字体颜色」「封口回调」联动。</p>
+          </div>
+          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setParamOpen(true)}>打开参数设置…</button>
+        </div>
+      </section>
 
       {/* —— 远程服务器 —— */}
       <section className="skyterm-card">
@@ -261,6 +274,13 @@ export function SkyTermSettings({ client }: SkyTermSettingsProps): ReactElement 
         {saved ? <span className="skyterm-saved">✓ 已保存</span> : null}
         <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={save}>保存设置</button>
       </div>
+
+      {paramOpen ? (
+        <ParamSettingsDialog
+          onClose={() => setParamOpen(false)}
+          onLog={(text) => client.log(text)}
+        />
+      ) : null}
     </div>
   )
 }

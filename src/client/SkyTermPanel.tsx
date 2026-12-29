@@ -27,11 +27,12 @@ import { Icon } from './icons.tsx'
 import { loadHistory } from './history.ts'
 import {
   AboutDialog, BatchDialog, CalculatorDialog, CalendarDialog, ConnectionDialog, DEFAULT_SYSPARAMS, Dialog,
-  FontColorDialog, GpDialog, HelpDialog, LccDialog, LogDialog, NotepadDialog, PluginDialog, PrintPreviewDialog,
+  GpDialog, HelpDialog, LccDialog, LogDialog, NotepadDialog, PluginDialog, PrintPreviewDialog,
   SystemParamsDialog, WizardDialog,
   type ConnectionRequest, type SystemParams, type LogTableEntry,
 } from './dialogs.tsx'
-import { ParamSettingsDialog } from './ParamSettings.tsx'
+import { ParamSettingsDialog, loadParamSettings, type AppearanceSettings, type PageId } from './ParamSettings.tsx'
+import { SelfHelpDialog } from './SelfHelp.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
@@ -64,8 +65,8 @@ type DialogState =
   | { readonly kind: 'log' }
   | { readonly kind: 'help' }
   | { readonly kind: 'settings' }
-  | { readonly kind: 'paramsettings' }
-  | { readonly kind: 'fontcolor' }
+  | { readonly kind: 'paramsettings'; readonly page?: PageId }
+  | { readonly kind: 'selfhelp' }
   | { readonly kind: 'lcc' }
   | { readonly kind: 'gp' }
   | undefined
@@ -142,7 +143,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   const [hostAudit, setHostAudit] = useState<readonly LogTableEntry[]>([])
   const [exitConfirm, setExitConfirm] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [fontOverrides, setFontOverrides] = useState<Record<string, string>>({})
+  const [sessionAppearance, setSessionAppearance] = useState<Record<string, AppearanceSettings>>({})
 
   const autoStarted = useRef(false)
   const cmdRef = useRef<CommandBarHandle>(null)
@@ -156,11 +157,13 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   const sessionThemes = useMemo(() => {
     const map: Record<string, SkyTermTheme> = {}
     for (const s of state.sessions) {
-      const foreground = fontOverrides[s.id]
-      map[s.id] = foreground ? { ...theme, foreground } : theme
+      const a = sessionAppearance[s.id]
+      map[s.id] = a
+        ? { ...theme, foreground: a.foreground, background: a.background, fontFamily: a.fontFamily || theme.fontFamily }
+        : theme
     }
     return map
-  }, [theme, fontOverrides, state.sessions])
+  }, [theme, sessionAppearance, state.sessions])
 
   const session = state.sessions.find((s) => s.id === state.activeId)
   const connected = session?.status === 'connected'
@@ -169,6 +172,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
   // —— 初始化：订阅客户端状态、拉配置、默认离线模式自动开一个会话 ——
   useEffect(() => {
     const unsubscribe = client.subscribe(setState)
+    const unsubscribeConfig = client.subscribeConfig((c) => { setCfg(c); setSkin(c.skin) })
     let cancelled = false
     void client.refreshConfig().then((c) => {
       if (cancelled) return
@@ -179,7 +183,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         void client.connect({ mode: 'offline', cols: c.cols, rows: c.rows })
       }
     })
-    return () => { cancelled = true; unsubscribe() }
+    return () => { cancelled = true; unsubscribe(); unsubscribeConfig() }
   }, [client])
 
   // 卸载 / 切换面板时停止批处理定时器。
@@ -472,17 +476,28 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     return () => window.removeEventListener('skyterm-send-line', onSend as EventListener)
   }, [sendLine])
 
-  // —— 工具栏动作分发（22 个按钮） ——
+  /** 封口回调：受「参数设置 → 全局参数配置 → 封口回调」开关控制，向当前会话发送封口指令 @。 */
+  const handleSeal = useCallback((): void => {
+    const prefs = loadParamSettings()
+    if (!prefs.general.sealCallback) { client.log('封口回调未启用：请在「参数设置 → 全局参数配置」勾选「封口回调」', 'warn'); return }
+    const target = client.getActive()
+    if (!target || target.status !== 'connected') { client.log('未连接，无法执行封口回调', 'warn'); return }
+    void client.send(target.id, '@')
+    client.log('封口回调：已向当前会话发送封口指令 @')
+  }, [client])
+
+  // —— 工具栏动作分发（23 个按钮） ——
   const onToolbar = useCallback((action: ToolbarAction): void => {
     switch (action) {
       case 'build': setDialog({ kind: 'connection' }); break
       case 'disconnect': disconnectActive(); break
-      case 'sysparams': setDialog({ kind: 'params' }); break
-      case 'batch': setDialog({ kind: 'batch' }); break
+      case 'sysparams': setDialog({ kind: 'paramsettings', page: 'user' }); break
+      case 'batch': setDialog({ kind: 'paramsettings', page: 'batch' }); break
       case 'fontcolor':
         if (!session) client.log('没有当前会话，无法设置字体颜色', 'warn')
-        else setDialog({ kind: 'fontcolor' })
+        else setDialog({ kind: 'paramsettings', page: 'session-font' })
         break
+      case 'seal': handleSeal(); break
       case 'soe': startPlace('soe'); break
       case 'tabstop': startPlace('tabstop'); break
       case 'xmit': xmitCurrent(); break
@@ -499,12 +514,12 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         if (!view.info) toggleView('info')
         break
       case 'newwindow': newSession(); break
-      case 'help': setDialog({ kind: 'help' }); break
+      case 'help': setDialog({ kind: 'selfhelp' }); break
       case 'lcc': setDialog({ kind: 'lcc' }); break
       case 'gp': setDialog({ kind: 'gp' }); break
       case 'printer3in1': setDialog({ kind: 'plugin' }); break
     }
-  }, [newSession, printActive, disconnectActive, copySelection, pasteClipboard, sendMail, startPlace, xmitCurrent, cutSelection, session, client, toggleView, view.info])
+  }, [newSession, printActive, disconnectActive, copySelection, pasteClipboard, sendMail, startPlace, xmitCurrent, cutSelection, session, client, toggleView, view.info, handleSeal])
 
   // —— 菜单定义 ——
   const menus: MenuDef[] = [
@@ -590,6 +605,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
     },
     {
       id: 'help', label: '帮助(H)', items: [
+        { id: 'selfhelp', label: '自助培训（帮助中心）', onSelect: () => setDialog({ kind: 'selfhelp' }) },
         { id: 'topics', label: '帮助主题(H)', onSelect: () => setDialog({ kind: 'help' }) },
         { id: 'wizard', label: '显示 SkyTerm 向导(W)...', onSelect: () => setDialog({ kind: 'wizard' }) },
         { id: 'tech', label: '标题显示技术参数', checked: showTech, onSelect: () => setShowTech((v) => !v) },
@@ -639,7 +655,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
           <TerminalCanvas
             output={s.output}
             theme={paneTheme}
-            fontSize={cfg.fontSize}
+            fontSize={sessionAppearance[s.id]?.fontSize ?? cfg.fontSize}
             cols={cfg.cols}
             rows={cfg.rows}
             sessionId={s.id}
@@ -932,6 +948,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         <LogDialog entries={logEntries} onClose={() => setDialog(undefined)} onRefresh={() => { void refreshAudit() }} />
       ) : null}
       {dialog?.kind === 'help' ? <HelpDialog onClose={() => setDialog(undefined)} /> : null}
+      {dialog?.kind === 'selfhelp' ? <SelfHelpDialog onClose={() => setDialog(undefined)} /> : null}
       {dialog?.kind === 'settings' ? (
         <Dialog title="SkyTerm 设置" onClose={() => { setDialog(undefined); void client.refreshConfig().then((c) => { setCfg(c); setSkin(c.skin) }) }} width={900} className="skyterm-settings-modal">
           <div className="skyterm-settings-dialog">
@@ -940,20 +957,15 @@ export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps)
         </Dialog>
       ) : null}
       {dialog?.kind === 'paramsettings' ? (
-        <ParamSettingsDialog onClose={() => setDialog(undefined)} onLog={(text) => client.log(text)} />
-      ) : null}
-      {dialog?.kind === 'fontcolor' && session ? (
-        <FontColorDialog
-          current={fontOverrides[session.id] ?? theme.foreground}
+        <ParamSettingsDialog
+          initialPage={dialog.page}
           onClose={() => setDialog(undefined)}
-          onPick={(color) => {
-            setFontOverrides((prev) => {
-              const next = { ...prev }
-              if (color) next[session.id] = color
-              else delete next[session.id]
-              return next
-            })
-            client.log(color ? `当前屏幕字体颜色已设为 ${color}` : '当前屏幕字体颜色已恢复默认')
+          onLog={(text) => client.log(text)}
+          onAppearance={(appearance) => {
+            const sid = state.activeId
+            if (!sid) return
+            setSessionAppearance((prev) => ({ ...prev, [sid]: appearance }))
+            client.log(`字体/颜色已应用到当前会话：${appearance.foreground} / ${appearance.background} / ${appearance.fontSize}px`)
           }}
         />
       ) : null}

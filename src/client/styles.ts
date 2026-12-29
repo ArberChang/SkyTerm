@@ -271,19 +271,23 @@ export const SKYTERM_CSS = `
 
 /* ============ 工具栏 ============ */
 .skyterm-toolbar {
+  position: relative;
+  z-index: 60;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 4px 8px;
   background: var(--dsw-alias-bg-base);
   border-bottom: 1px solid var(--dsw-alias-border-l2);
-  overflow-x: auto;
+  overflow: visible;
 }
 
-.skyterm-toolbar-cell { display: inline-flex; align-items: center; flex: none; }
+.skyterm-toolbar-cell { position: relative; display: inline-flex; align-items: center; flex: none; }
 .skyterm-toolbar-sep { width: 1px; height: 18px; margin: 0 5px; background: var(--dsw-alias-border-l2); }
 
 .skyterm-iconbtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -302,6 +306,38 @@ export const SKYTERM_CSS = `
 .skyterm-iconbtn:disabled { opacity: 0.36; cursor: not-allowed; }
 .skyterm-iconbtn:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -1px; }
 .skyterm-icon { display: block; flex: none; }
+/* 工具栏自定义悬停提示（不依赖系统 title） */
+.skyterm-toolbar-cell .skyterm-iconbtn.skyterm-has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-2px);
+  z-index: 300;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #1f1e1b;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
+  font-family: var(--dsw-font-family, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+  transition: opacity 0.1s ease, transform 0.1s ease;
+}
+.skyterm-toolbar-cell .skyterm-iconbtn.skyterm-has-tip:hover::after,
+.skyterm-toolbar-cell .skyterm-iconbtn.skyterm-has-tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+.skyterm-toolbar-cell:last-child .skyterm-iconbtn.skyterm-has-tip::after { left: auto; right: 0; transform: translateY(-2px); }
+.skyterm-toolbar-cell:last-child .skyterm-iconbtn.skyterm-has-tip:hover::after { transform: translateY(0); }
 
 /* ============ 插件栏 ============ */
 .skyterm-pluginbar {
@@ -1079,7 +1115,7 @@ export const SKYTERM_CSS = `
 }
 .skyterm-colorpreview-title { font-weight: 700; margin-bottom: 4px; }
 .skyterm-lcclist { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 8px; margin-top: 10px; max-height: 50vh; overflow-y: auto; }
-.skyterm-gp-row { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; }
+.skyterm-gp-row { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; width: 100%; max-width: 100%; overflow: hidden; }
 .skyterm-gp-row .skyterm-input { flex: 1; min-width: 0; }
 
 /* ============ 参数设置（eTerm 3 风格树形设置） ============ */
@@ -1173,4 +1209,99 @@ export const SKYTERM_CSS = `
   .skyterm-ps-keyform { flex-direction: column; align-items: stretch; }
   .skyterm-ps-btncol { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* 参数设置：字体/颜色页与 Session 层级 */
+.skyterm-ps-treeitem[data-depth='3'] { padding-left: 46px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.skyterm-ps-fontlabel { font-size: 12px; color: var(--dsw-alias-label-secondary); margin-bottom: 6px; }
+.skyterm-ps-fontpreview {
+  max-width: 480px; padding: 10px 12px; border-radius: 4px; overflow-x: auto; white-space: pre;
+  font-family: 'SF Mono', Menlo, Consolas, monospace; line-height: 1.5; border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.skyterm-ps-fonteditor {
+  display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1);
+}
+.skyterm-ps-fontbuttons { margin-top: 10px; position: relative; }
+.skyterm-ps-fontmeta { margin-top: 8px; font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-hidden-colorinput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+
+/* ============ 自助培训（帮助中心） ============ */
+.skyterm-selfhelp-modal .skyterm-modal-body { padding: 0; }
+.skyterm-sh { display: flex; flex-direction: column; height: 560px; max-height: calc(86vh - 100px); min-height: 0; }
+.skyterm-sh-toolbar {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
+}
+.skyterm-sh-tool {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+  border: none; background: transparent; color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 11px; line-height: 16px; padding: 4px 8px; border-radius: 6px; cursor: pointer; min-width: 46px;
+}
+.skyterm-sh-tool:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-sh-tool:disabled { opacity: 0.38; cursor: not-allowed; }
+.skyterm-sh-toolbar-note { margin-left: auto; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-sh-body { display: flex; flex: 1; min-height: 0; }
+.skyterm-sh-side {
+  width: 212px; flex: none; display: flex; flex-direction: column; min-height: 0;
+  border-right: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
+}
+.skyterm-sh-tabs { display: flex; gap: 2px; padding: 6px 6px 0; border-bottom: 1px solid var(--dsw-alias-border-l2); }
+.skyterm-sh-tabs button {
+  border: 1px solid transparent; border-bottom: none; background: transparent; padding: 4px 10px;
+  font: inherit; font-size: 12px; color: var(--dsw-alias-label-secondary); border-radius: 5px 5px 0 0; cursor: pointer;
+}
+.skyterm-sh-tabs button[data-active='true'] {
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-border-l2); font-weight: 600;
+}
+.skyterm-sh-list { flex: 1; overflow-y: auto; padding: 6px 4px; display: flex; flex-direction: column; gap: 1px; }
+.skyterm-sh-topic {
+  display: flex; align-items: center; gap: 6px; text-align: left; border: none; background: transparent;
+  padding: 4px 6px; border-radius: 5px; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer;
+}
+.skyterm-sh-topic:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-sh-topic[data-active='true'] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent); }
+.skyterm-sh-q {
+  display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none;
+  border-radius: 3px; background: var(--dsw-alias-state-business-primary); color: #ffffff; font-size: 10px; font-weight: 700;
+}
+.skyterm-sh-main { flex: 1; min-width: 0; overflow-y: auto; padding: 16px 24px 22px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); line-height: 1.65; }
+.skyterm-sh-title { margin: 0 0 10px; font-size: 1.15em; font-weight: 700; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-para { margin: 0 0 10px; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-rows { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 6px; }
+.skyterm-sh-rows li { padding-left: 2px; }
+.skyterm-sh-rowlabel { margin-right: 8px; }
+.skyterm-sh-code {
+  display: inline-block; padding: 1px 6px; border-radius: 2px; background: #0f3d1f; color: #7ee787;
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 0.92em; font-weight: 600; line-height: 1.45;
+}
+.skyterm-sh-pairs { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+.skyterm-sh-pair { display: flex; align-items: baseline; gap: 12px; font-size: 0.95em; }
+.skyterm-sh-pairleft { min-width: 150px; }
+.skyterm-sh-return { display: flex; justify-content: flex-end; margin-top: 18px; }
+.skyterm-sh-link {
+  border: none; background: transparent; color: var(--dsw-alias-state-business-primary);
+  font: inherit; font-size: 0.95em; cursor: pointer; padding: 4px 6px; border-radius: 4px;
+}
+.skyterm-sh-link:hover { text-decoration: underline; }
+.skyterm-sh-toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.skyterm-sh-tocitem {
+  display: flex; align-items: center; gap: 6px; text-align: left; border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 0.92em; padding: 6px 8px; cursor: pointer;
+}
+.skyterm-sh-tocitem:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+.skyterm-ps-fontpage { gap: 8px; }
+.skyterm-ps-fontpage .skyterm-ps-form { gap: 6px; }
+.skyterm-ps-fontpage .skyterm-ps-field { gap: 3px; }
+.skyterm-ps-fontpage .skyterm-input, .skyterm-ps-fontpage .skyterm-select { height: 28px; line-height: 26px; font-size: 12px; }
+.skyterm-ps-fontpage .skyterm-ps-fieldset { padding: 6px 12px 10px; }
+.skyterm-ps-fontpage .skyterm-ps-inlinechecks { gap: 4px 16px; margin: 0; }
+.skyterm-ps-fontpage .skyterm-check { font-size: 12px; }
+.skyterm-ps-fontpage .skyterm-ps-heading { font-size: 12.5px; }
+.skyterm-ps-fontpage .skyterm-ps-fontpreview { padding: 7px 10px; line-height: 1.35; font-size: 12px !important; }
+.skyterm-ps-fontpage .skyterm-ps-fontbuttons { margin-top: 8px; }
+.skyterm-ps-fontpage .skyterm-ps-fontmeta { margin-top: 6px; }
+.skyterm-ps-fontpage .skyterm-btn { height: 28px; font-size: 12px; padding: 0 10px; }
 `

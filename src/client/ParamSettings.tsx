@@ -109,6 +109,12 @@ export interface WorklogSettings {
 }
 export interface CityRow { readonly name: string; readonly pinyin: string; readonly code: string }
 export interface AirlineRow { readonly cn: string; readonly en: string; readonly code: string }
+export interface AppearanceSettings {
+  readonly fontFamily: string
+  readonly fontSize: number
+  readonly foreground: string
+  readonly background: string
+}
 
 export interface ParamSettings {
   general: GeneralSettings
@@ -122,6 +128,7 @@ export interface ParamSettings {
   worklog: WorklogSettings
   cities: readonly CityRow[]
   airlines: readonly AirlineRow[]
+  appearance: AppearanceSettings
 }
 
 const STORAGE_KEY = 'skyterm.params.settings.v1'
@@ -192,9 +199,10 @@ const DEFAULT_SETTINGS: ParamSettings = {
   worklog: { perSession: false, disabled: true, recordTime: true, target: '文件', defaultName: true, fileName: '2026_12_29.log', defaultPath: true, path: 'D:\\Program Files (x86)\\Travelsky\\eTerm3', overwrite: true },
   cities: DEFAULT_CITIES,
   airlines: DEFAULT_AIRLINES,
+  appearance: { fontFamily: '', fontSize: 15, foreground: '#33ff33', background: '#000000' },
 }
 
-function loadSettings(): ParamSettings {
+export function loadParamSettings(): ParamSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return DEFAULT_SETTINGS
@@ -211,6 +219,7 @@ function loadSettings(): ParamSettings {
       worklog: { ...DEFAULT_SETTINGS.worklog, ...(parsed.worklog ?? {}) },
       cities: Array.isArray(parsed.cities) && parsed.cities.length > 0 ? parsed.cities : DEFAULT_CITIES,
       airlines: Array.isArray(parsed.airlines) && parsed.airlines.length > 0 ? parsed.airlines : DEFAULT_AIRLINES,
+      appearance: { ...DEFAULT_SETTINGS.appearance, ...(parsed.appearance ?? {}) },
     }
   } catch {
     return DEFAULT_SETTINGS
@@ -227,8 +236,9 @@ function saveSettings(settings: ParamSettings): void {
 // 页面标识与左侧树
 // ============================================================================
 
-type PageId = 'general' | 'users-info' | 'user' | 'proxy' | 'mail-info' | 'mail' | 'db'
+export type PageId = 'general' | 'users-info' | 'user' | 'proxy' | 'mail-info' | 'mail' | 'db'
   | 'printer' | 'keyboard-info' | 'keyboard' | 'batch' | 'worklog' | 'cities' | 'airlines'
+  | 'session-info' | 'session1-info' | 'session-print' | 'session-font'
 
 interface TreeNode {
   readonly id: PageId
@@ -252,6 +262,10 @@ const TREE: readonly TreeNode[] = [
   { id: 'worklog', label: '工作日志设定', depth: 1 },
   { id: 'cities', label: '城市代码设定', depth: 1 },
   { id: 'airlines', label: '航空公司代码设定', depth: 1 },
+  { id: 'session-info', label: 'Session参数设定', depth: 1, hasChildren: true },
+  { id: 'session1-info', label: 'Session1 参数设定', depth: 2, hasChildren: true },
+  { id: 'session-print', label: '打印设定', depth: 3 },
+  { id: 'session-font', label: '字体/颜色设定', depth: 3 },
 ]
 
 // ============================================================================
@@ -298,11 +312,14 @@ function NumInput({ value, onChange, min = 0, max = 999999, width }: {
 export interface ParamSettingsDialogProps {
   readonly onClose: () => void
   readonly onLog?: (text: string) => void
+  readonly initialPage?: PageId
+  /** 字体/颜色设定页点击应用时回调，用于把外观联动到当前终端会话。 */
+  readonly onAppearance?: (appearance: AppearanceSettings) => void
 }
 
-export function ParamSettingsDialog({ onClose, onLog }: ParamSettingsDialogProps): ReactElement {
-  const [settings, setSettings] = useState<ParamSettings>(loadSettings)
-  const [page, setPage] = useState<PageId>('general')
+export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance }: ParamSettingsDialogProps): ReactElement {
+  const [settings, setSettings] = useState<ParamSettings>(loadParamSettings)
+  const [page, setPage] = useState<PageId>(initialPage ?? 'general')
   const [dirty, setDirty] = useState(false)
   const [passwords, setPasswords] = useState<Record<string, string>>({})
 
@@ -357,6 +374,55 @@ export function ParamSettingsDialog({ onClose, onLog }: ParamSettingsDialogProps
         onChange={(rows) => setSlice('airlines', rows.map((r) => ({ cn: r[0] ?? '', en: r[1] ?? '', code: r[2] ?? '' })))}
         onSave={apply}
       />
+      case 'session-info': return (
+        <DescCard>
+          <div className="skyterm-ps-desc-title">Session 参数设定</div>
+          <div className="skyterm-ps-desc-item">
+            <span className="skyterm-ps-desc-icon"><Icon name="notepad" size={30} /></span>
+            <div>
+              <strong>Session 参数设定</strong>
+              <p>可对不同 Session 分别设置打印与字体颜色。当前版本提供 Session1 的「打印设定」与「字体/颜色设定」。</p>
+              <p>请在左侧展开 Session1 参数设定后选择对应项目。</p>
+            </div>
+          </div>
+        </DescCard>
+      )
+      case 'session1-info': return (
+        <DescCard>
+          <div className="skyterm-ps-desc-title">Session1 参数设定</div>
+          <div className="skyterm-ps-desc-item">
+            <span className="skyterm-ps-desc-icon"><Icon name="settings" size={30} /></span>
+            <div>
+              <strong>Session1 参数设定</strong>
+              <p>请选择左侧的「打印设定」或「字体/颜色设定」。</p>
+            </div>
+          </div>
+        </DescCard>
+      )
+      case 'session-print': return (
+        <DescCard>
+          <div className="skyterm-ps-desc-title">Session1 打印设定</div>
+          <div className="skyterm-ps-desc-item">
+            <span className="skyterm-ps-desc-icon"><Icon name="print" size={30} /></span>
+            <div>
+              <strong>Session1 打印设定</strong>
+              <p>当前 Session1 的打印输出沿用「本地打印设定」：{settings.printer.mode} · {settings.printer.port} · {settings.printer.model}。</p>
+              <p>如需更改，请到左侧「本地打印设定」。</p>
+            </div>
+          </div>
+        </DescCard>
+      )
+      case 'session-font': return (
+        <FontColorPage
+          worklog={settings.worklog}
+          onWorklogChange={(v) => setSlice('worklog', v)}
+          appearance={settings.appearance}
+          onAppearanceChange={(next, applied) => {
+            setSlice('appearance', next)
+            if (applied) onAppearance?.(next)
+          }}
+        />
+      )
     }
   })()
 
@@ -385,7 +451,7 @@ export function ParamSettingsDialog({ onClose, onLog }: ParamSettingsDialogProps
               data-group={node.hasChildren === true}
               onClick={() => setPage(node.id)}
             >
-              {node.depth === 0 ? '▾ ' : node.depth === 1 && node.hasChildren ? '▾ ' : node.depth > 0 ? '· ' : ''}{node.label}
+              {node.hasChildren === true ? '▾ ' : node.depth > 0 ? '· ' : ''}{node.label}
             </button>
           ))}
         </nav>
@@ -903,37 +969,119 @@ function BatchPage({ value, onChange }: { readonly value: BatchSettings; readonl
 // 工作日志设定
 // ============================================================================
 
-function WorklogPage({ value, onChange }: { readonly value: WorklogSettings; readonly onChange: (v: WorklogSettings) => void }): ReactElement {
+function WorklogGroup({ value, onChange, compact = false }: { readonly value: WorklogSettings; readonly onChange: (v: WorklogSettings) => void; readonly compact?: boolean }): ReactElement {
   const set = (patch: Partial<WorklogSettings>): void => onChange({ ...value, ...patch })
+  return (
+    <div className="skyterm-ps-form">
+      {!compact ? <Check label="根据不同的Session分别纪录(请到session worklog里去设置)" checked={value.perSession} onChange={(v) => set({ perSession: v })} /> : null}
+      <div className="skyterm-ps-inlinechecks">
+        <Check label="不写入日志" checked={value.disabled} onChange={(v) => set({ disabled: v })} />
+        {!compact ? <Check label="记录工作时间" checked={value.recordTime} disabled={value.disabled} onChange={(v) => set({ recordTime: v })} /> : null}
+      </div>
+      <div className="skyterm-ps-row2">
+        <Field label="日志记入：">
+          <select className="skyterm-select" disabled={value.disabled} value={value.target} onChange={(e) => set({ target: e.target.value })}>
+            <option>文件</option><option>数据库</option>
+          </select>
+        </Field>
+      </div>
+      <Check label="使用默认的文件名称(格式: yyyy_mm_dd.log)" checked={value.defaultName} disabled={value.disabled} onChange={(v) => set({ defaultName: v })} />
+      <div className="skyterm-ps-row2">
+        <Field label="文件名称："><input className="skyterm-input" disabled={value.disabled || value.defaultName} value={value.fileName} onChange={(e) => set({ fileName: e.target.value })} /></Field>
+      </div>
+      <Check label="使用默认的文件路径" checked={value.defaultPath} disabled={value.disabled} onChange={(v) => set({ defaultPath: v })} />
+      <Field label="日志保存路径：" wide>
+        <span className="skyterm-gp-row">
+          <input className="skyterm-input" disabled={value.disabled || value.defaultPath} value={value.path} onChange={(e) => set({ path: e.target.value })} />
+          <button type="button" className="skyterm-btn" disabled={value.disabled || value.defaultPath} onClick={() => set({ path: `${value.path}${value.path.endsWith('\\') ? '' : '\\'}logs` })}>浏览…</button>
+        </span>
+      </Field>
+      {compact ? (
+        <div className="skyterm-ps-inlinechecks">
+          <Check label="覆盖原文件" checked={value.overwrite} disabled={value.disabled} onChange={(v) => set({ overwrite: v })} />
+          <Check label="记录工作时间" checked={value.recordTime} disabled={value.disabled} onChange={(v) => set({ recordTime: v })} />
+        </div>
+      ) : (
+        <Check label="覆盖原文件" checked={value.overwrite} disabled={value.disabled} onChange={(v) => set({ overwrite: v })} />
+      )}
+    </div>
+  )
+}
+
+function WorklogPage({ value, onChange }: { readonly value: WorklogSettings; readonly onChange: (v: WorklogSettings) => void }): ReactElement {
   return (
     <div className="skyterm-ps-page">
       <h4 className="skyterm-ps-heading">工作日志：</h4>
-      <div className="skyterm-ps-form">
-        <Check label="根据不同的Session分别纪录(请到session worklog里去设置)" checked={value.perSession} onChange={(v) => set({ perSession: v })} />
-        <div className="skyterm-ps-inlinechecks">
-          <Check label="不写入日志" checked={value.disabled} onChange={(v) => set({ disabled: v })} />
-          <Check label="记录工作时间" checked={value.recordTime} disabled={value.disabled} onChange={(v) => set({ recordTime: v })} />
+      <WorklogGroup value={value} onChange={onChange} />
+    </div>
+  )
+}
+
+const FONT_FAMILIES: readonly [string, string][] = [
+  ['', '等宽默认（跟随系统）'],
+  ['"JetBrains Mono", monospace', 'JetBrains Mono'],
+  ['"SF Mono", Menlo, monospace', 'SF Mono'],
+  ['Menlo, Consolas, monospace', 'Menlo / Consolas'],
+  ['Consolas, monospace', 'Consolas'],
+  ['"PingFang SC", "Microsoft YaHei", monospace', '苹方 / 微软雅黑'],
+]
+
+function FontColorPage({ worklog, onWorklogChange, appearance, onAppearanceChange }: {
+  readonly worklog: WorklogSettings
+  readonly onWorklogChange: (v: WorklogSettings) => void
+  readonly appearance: AppearanceSettings
+  readonly onAppearanceChange: (next: AppearanceSettings, applied: boolean) => void
+}): ReactElement {
+  const [fontEditorOpen, setFontEditorOpen] = useState(false)
+  const [draftFamily, setDraftFamily] = useState(appearance.fontFamily)
+  const [draftSize, setDraftSize] = useState(appearance.fontSize)
+  const fgRef = useRef<HTMLInputElement>(null)
+  const bgRef = useRef<HTMLInputElement>(null)
+  const update = (patch: Partial<AppearanceSettings>): void => onAppearanceChange({ ...appearance, ...patch }, true)
+  const familyLabel = FONT_FAMILIES.find(([v]) => v === appearance.fontFamily)?.[1] ?? '自定义等宽'
+  return (
+    <div className="skyterm-ps-page skyterm-ps-fontpage">
+      <h4 className="skyterm-ps-heading">工作日志：</h4>
+      <fieldset className="skyterm-ps-fieldset"><WorklogGroup value={worklog} onChange={onWorklogChange} compact /></fieldset>
+      <h4 className="skyterm-ps-heading">字体、颜色设定：</h4>
+      <fieldset className="skyterm-ps-fieldset">
+        <div className="skyterm-ps-fontlabel">颜色、字体预览：</div>
+        <div
+          className="skyterm-ps-fontpreview"
+          style={{
+            background: appearance.background,
+            color: appearance.foreground,
+            fontFamily: appearance.fontFamily || undefined,
+            fontSize: Math.min(Math.max(appearance.fontSize, 10), 20),
+          }}
+        >
+          <div>Aa</div>
+          <div>A  8888 24Mar 1536 9 PEK099</div>
+          <div>B  9999 24Mar 5188 43 BJS191</div>
+          <div>C   AVAIL</div>
         </div>
-        <div className="skyterm-ps-row2">
-          <Field label="日志记入：">
-            <select className="skyterm-select" disabled={value.disabled} value={value.target} onChange={(e) => set({ target: e.target.value })}>
-              <option>文件</option><option>数据库</option>
-            </select>
-          </Field>
+        {fontEditorOpen ? (
+          <div className="skyterm-ps-fonteditor">
+            <Field label="字体">
+              <select className="skyterm-select" value={draftFamily} onChange={(e) => setDraftFamily(e.target.value)}>
+                {FONT_FAMILIES.map(([v, label]) => <option key={label} value={v}>{label}</option>)}
+              </select>
+            </Field>
+            <Field label="字号（px）"><NumInput value={draftSize} min={10} max={32} onChange={setDraftSize} width={96} /></Field>
+            <button type="button" className="skyterm-btn skyterm-btn-primary skyterm-btn-sm" onClick={() => { update({ fontFamily: draftFamily, fontSize: draftSize }); setFontEditorOpen(false) }}>应用字体</button>
+            <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setFontEditorOpen(false)}>取消</button>
+          </div>
+        ) : null}
+        <div className="skyterm-ps-actions skyterm-ps-fontbuttons">
+          <button type="button" className="skyterm-btn" onClick={() => { setDraftFamily(appearance.fontFamily); setDraftSize(appearance.fontSize); setFontEditorOpen(true) }}>设置字体</button>
+          <button type="button" className="skyterm-btn" onClick={() => { update({ fontFamily: '', fontSize: 15 }); setDraftFamily(''); setDraftSize(15) }}>恢复默认字体</button>
+          <button type="button" className="skyterm-btn" onClick={() => fgRef.current?.click()}>设置前景色</button>
+          <button type="button" className="skyterm-btn" onClick={() => bgRef.current?.click()}>设置背景色</button>
+          <input ref={fgRef} className="skyterm-hidden-colorinput" type="color" value={appearance.foreground} onChange={(e) => update({ foreground: e.target.value })} aria-label="选择前景色" />
+          <input ref={bgRef} className="skyterm-hidden-colorinput" type="color" value={appearance.background} onChange={(e) => update({ background: e.target.value })} aria-label="选择背景色" />
         </div>
-        <Check label="使用默认的文件名称(格式: yyyy_mm_dd.log)" checked={value.defaultName} disabled={value.disabled} onChange={(v) => set({ defaultName: v })} />
-        <div className="skyterm-ps-row2">
-          <Field label="文件名称："><input className="skyterm-input" disabled={value.disabled || value.defaultName} value={value.fileName} onChange={(e) => set({ fileName: e.target.value })} /></Field>
-        </div>
-        <Check label="使用默认的文件路径" checked={value.defaultPath} disabled={value.disabled} onChange={(v) => set({ defaultPath: v })} />
-        <Field label="日志保存路径：" wide>
-          <span className="skyterm-gp-row">
-            <input className="skyterm-input" disabled={value.disabled || value.defaultPath} value={value.path} onChange={(e) => set({ path: e.target.value })} />
-            <button type="button" className="skyterm-btn" disabled={value.disabled || value.defaultPath} onClick={() => set({ path: `${value.path}${value.path.endsWith('\\') ? '' : '\\'}logs` })}>浏览…</button>
-          </span>
-        </Field>
-        <Check label="覆盖原文件" checked={value.overwrite} disabled={value.disabled} onChange={(v) => set({ overwrite: v })} />
-      </div>
+        <div className="skyterm-ps-fontmeta">当前：{familyLabel} · 字号 {appearance.fontSize}px · 前景 {appearance.foreground} · 背景 {appearance.background}（立即应用到当前会话）</div>
+      </fieldset>
     </div>
   )
 }

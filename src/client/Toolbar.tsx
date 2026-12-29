@@ -1,7 +1,7 @@
 /**
- * eTerm 3 风格工具栏：完整复刻截图中的 22 个按钮（顺序一致）。
+ * eTerm 3 风格工具栏：完整复刻截图中的 23 个按钮（顺序一致）。
  *
- * 建立 / 断开 / 设置系统参数 / 批处理设定 / 当前屏幕字体颜色 / Set SOE / Set TabStop /
+ * 建立 / 断开 / 设置系统参数 / 批处理设定 / 当前屏幕字体颜色 / 封口回调 / Set SOE / Set TabStop /
  * XMIT / 剪切 / 复制 / 粘贴 / 打印 / 发送电子邮件 / 记事本 / 计算器 / 日历 /
  * 酒店预订辅助系统 / 新建窗口 / 帮助中心 / 低成本航空公司 / 政府采购 / 3in1 printer
  */
@@ -10,7 +10,7 @@ import type { ReactElement } from 'react'
 import { Icon, type IconName } from './icons.tsx'
 
 export type ToolbarAction =
-  | 'build' | 'disconnect' | 'sysparams' | 'batch' | 'fontcolor' | 'soe' | 'tabstop' | 'xmit'
+  | 'build' | 'disconnect' | 'sysparams' | 'batch' | 'fontcolor' | 'seal' | 'soe' | 'tabstop' | 'xmit'
   | 'cut' | 'copy' | 'paste' | 'print' | 'email' | 'notepad' | 'calc' | 'calendar'
   | 'hotel' | 'newwindow' | 'help' | 'lcc' | 'gp' | 'printer3in1'
 
@@ -33,6 +33,7 @@ const ITEMS: readonly ToolbarItem[] = [
   { action: 'sysparams', icon: 'sysparams', label: '设置系统参数', dividerBefore: true },
   { action: 'batch', icon: 'batch', label: '批处理设定' },
   { action: 'fontcolor', icon: 'fontcolor', label: '当前屏幕字体颜色' },
+  { action: 'seal', icon: 'seal', label: '封口回调' },
   { action: 'soe', icon: 'soe', label: 'Set SOE', dividerBefore: true },
   { action: 'tabstop', icon: 'tabstop', label: 'Set TabStop' },
   { action: 'xmit', icon: 'xmit', label: 'XMIT' },
@@ -64,8 +65,8 @@ export function Toolbar({ connected, hasSession, onAction }: ToolbarProps): Reac
             {item.dividerBefore ? <span className="skyterm-toolbar-sep" aria-hidden="true" /> : null}
             <button
               type="button"
-              className="skyterm-iconbtn"
-              title={item.label}
+              className="skyterm-iconbtn skyterm-has-tip"
+              data-tip={item.label}
               aria-label={item.label}
               disabled={disabled}
               onClick={() => onAction(item.action)}
