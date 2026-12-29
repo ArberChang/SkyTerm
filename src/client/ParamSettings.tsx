@@ -627,27 +627,23 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
   const connectionPage = (
     <>
       <Card title="用户设定" desc="用户名、默认服务器与系统类型会带入在线登录框。服务器地址为内置固定列表，只能下拉选择，不可增加、删除或修改。">
-        <div className="skyterm-set-grid">
-          <label className="skyterm-set-field">
+        <div className="skyterm-set-grid-user">
+          <label className="skyterm-set-field skyterm-set-field-full">
             <span className="skyterm-field-label">用户名</span>
             <input className="skyterm-input" value={draft.user.username} spellCheck={false} autoComplete="off"
               onChange={(e: ChangeEvent<HTMLInputElement>) => setUser({ username: e.target.value })} />
           </label>
-          <label className="skyterm-set-field skyterm-set-field-wide">
-            <span className="skyterm-field-label">服务器/域名地址（固定 {DEFAULT_SERVERS.length} 个，仅下拉选择）</span>
+          <label className="skyterm-set-field">
+            <span className="skyterm-field-label">服务器/域名地址（固定 {DEFAULT_SERVERS.length} 个）</span>
             <select className="skyterm-select" value={draft.user.server} onChange={(e: ChangeEvent<HTMLSelectElement>) => setUser({ server: e.target.value })}>
               {DEFAULT_SERVERS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">端口</span>
             <input className="skyterm-input" type="number" min={1} max={65535} value={draft.user.port}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setUser({ port: Number(e.target.value) })} />
           </label>
-          <div className="skyterm-set-field">
-            <span className="skyterm-field-label">传输方式</span>
-            <Check checked={draft.user.secureTransport} onChange={(v) => setUser({ secureTransport: v })} label="安全传输（TLS）" hint="关闭后按普通 TCP 连接" />
-          </div>
         </div>
         <div className="skyterm-set-radio-row" role="radiogroup" aria-label="系统类型">
           <span className="skyterm-field-label">系统类型</span>
@@ -655,16 +651,18 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
             <label key={mode} className="skyterm-radio" title={SYSTEM_LABELS[mode]}>
               <input type="radio" name="skyterm-user-system" checked={draft.user.system === mode} onChange={() => setUser({ system: mode })} />
               <span>{mode}</span>
-              <span className="skyterm-set-hint">{SYSTEM_LABELS[mode]}</span>
             </label>
           ))}
+        </div>
+        <div className="skyterm-set-rowcheck">
+          <Check checked={draft.user.secureTransport} onChange={(v) => setUser({ secureTransport: v })} label="安全传输（TLS）" hint="关闭后按普通 TCP 连接" />
         </div>
         <p className="skyterm-set-hint">默认服务器：{draft.user.server} · 端口 {draft.user.port} · {draft.user.secureTransport ? 'TLS 安全传输' : '普通 TCP'} · {draft.user.system}（{SYSTEM_LABELS[draft.user.system]}）。内置地址共 {DEFAULT_SERVERS.length} 个，与 eTerm 用户设定下拉一致；认证模式固定为密码认证。</p>
       </Card>
 
       <Card title="代理服务器设定" desc="启用后，在线连接会真实经由代理转发：SOCKS5（含用户名/密码认证）或 HTTP CONNECT 隧道；TLS 在隧道内完成握手，断线重连同样走代理。">
         <Check checked={draft.proxy.enabled} onChange={(v) => setProxy({ enabled: v })} label="使用代理服务器" />
-        <div className="skyterm-set-grid" data-disabled={!draft.proxy.enabled}>
+        <div className="skyterm-set-grid skyterm-set-grid-proxy" data-disabled={!draft.proxy.enabled}>
           <label className="skyterm-set-field">
             <span className="skyterm-field-label">代理类型</span>
             <select className="skyterm-select" value={draft.proxy.type} disabled={!draft.proxy.enabled}
@@ -678,7 +676,7 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
             <input className="skyterm-input" value={draft.proxy.host} placeholder="如 127.0.0.1" spellCheck={false} disabled={!draft.proxy.enabled}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setProxy({ host: e.target.value })} />
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">代理端口</span>
             <input className="skyterm-input" type="number" min={1} max={65535} value={draft.proxy.port} disabled={!draft.proxy.enabled}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setProxy({ port: Number(e.target.value) })} />
@@ -687,7 +685,7 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
         <div data-disabled={!draft.proxy.enabled}>
           <Check checked={draft.proxy.noAuth} onChange={(v) => setProxy({ noAuth: v })} label="代理不需要认证" />
           {!draft.proxy.noAuth ? (
-            <div className="skyterm-set-grid">
+            <div className="skyterm-set-grid skyterm-set-grid-auth">
               <label className="skyterm-set-field">
                 <span className="skyterm-field-label">代理用户名</span>
                 <input className="skyterm-input" value={draft.proxy.username} autoComplete="off" spellCheck={false} disabled={!draft.proxy.enabled}
@@ -718,29 +716,29 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
   const appearancePage = (
     <>
       <Card title="终端基础外观" desc="作用于整个 SkyTerm 面板：皮肤、字符网格、全局字号与可回看的屏幕历史。">
-        <div className="skyterm-set-grid">
-          <label className="skyterm-set-field skyterm-set-field-wide">
+        <div className="skyterm-set-grid skyterm-set-grid-appearance">
+          <label className="skyterm-set-field skyterm-set-field-full">
             <span className="skyterm-field-label">终端皮肤</span>
             <select className="skyterm-select" value={cfg.skin} onChange={(e: ChangeEvent<HTMLSelectElement>) => updateCfg({ skin: e.target.value as SkinMode })}>
               {SKINS.map((s) => <option key={s} value={s}>{SKIN_LABELS[s]}</option>)}
             </select>
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">列数（cols）</span>
             <input className="skyterm-input" type="number" min={24} max={200} value={cfg.cols}
               onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ cols: Number(e.target.value) })} />
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">行数（rows）</span>
             <input className="skyterm-input" type="number" min={5} max={100} value={cfg.rows}
               onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ rows: Number(e.target.value) })} />
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">全局字号（px）</span>
             <input className="skyterm-input" type="number" min={8} max={40} value={cfg.fontSize}
               onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ fontSize: Number(e.target.value) })} />
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">保留历史屏幕数</span>
             <input className="skyterm-input" type="number" min={1} max={999} value={draft.general.maxHistoryScreens}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setGeneral({ maxHistoryScreens: Number(e.target.value) })} />
@@ -751,8 +749,8 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
 
       <Card title="当前会话字体与颜色" desc="仅覆盖当前活跃会话的终端前景色、背景色、字体与字号；切换会话后各自保持自己的覆盖，不影响全局皮肤。"
         extra={<span className="skyterm-set-pill" data-on={Boolean(activeId && clientState.appearances[activeId])}>{!activeId ? '暂无会话' : clientState.appearances[activeId] ? '当前会话：自定义覆盖' : '当前会话：跟随皮肤'}</span>}>
-        <div className="skyterm-set-grid">
-          <label className="skyterm-set-field skyterm-set-field-wide">
+        <div className="skyterm-set-grid skyterm-set-grid-appearance">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">会话字体</span>
             <select className="skyterm-select" value={draft.appearance.fontFamily} onChange={(e: ChangeEvent<HTMLSelectElement>) => setAppearance({ fontFamily: e.target.value })}>
               <option value="">跟随皮肤默认（等宽）</option>
@@ -762,12 +760,12 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
               <option value="'Courier New', Courier, monospace">Courier New</option>
             </select>
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">会话字号（px）</span>
             <input className="skyterm-input" type="number" min={8} max={40} value={draft.appearance.fontSize}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setAppearance({ fontSize: Number(e.target.value) })} />
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">前景色</span>
             <span className="skyterm-set-color">
               <input type="color" value={COLOR_RE.test(draft.appearance.foreground) ? draft.appearance.foreground : '#33ff33'} aria-label="前景色取色器"
@@ -776,7 +774,7 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
                 onChange={(e: ChangeEvent<HTMLInputElement>) => setAppearance({ foreground: e.target.value })} />
             </span>
           </label>
-          <label className="skyterm-set-field skyterm-set-field-sm">
+          <label className="skyterm-set-field">
             <span className="skyterm-field-label">背景色</span>
             <span className="skyterm-set-color">
               <input type="color" value={COLOR_RE.test(draft.appearance.background) ? draft.appearance.background : '#000000'} aria-label="背景色取色器"
@@ -894,7 +892,7 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
             <div className="skyterm-set-field"><span className="skyterm-field-label">状态</span><span className="skyterm-set-readonly">{printer.localStatus}</span></div>
             <div className="skyterm-set-field"><span className="skyterm-field-label">端口</span><span className="skyterm-set-readonly">{printer.port}</span></div>
             <div className="skyterm-set-field"><span className="skyterm-field-label">类型</span><span className="skyterm-set-readonly">{printer.type}</span></div>
-            {printer.detail ? <p className="skyterm-set-hint skyterm-set-field-wide">{printer.detail}</p> : null}
+            {printer.detail ? <p className="skyterm-set-hint skyterm-set-field-full">{printer.detail}</p> : null}
           </div>
         ) : <div className="skyterm-empty">{printerLoading ? '正在查询本机打印机…' : '切换到此页时自动检测本机打印机。'}</div>}
         <p className="skyterm-set-hint">打印输出使用当前会话画面文本（最近 6000 字符随「发送电子邮件」调用本机邮件客户端）。</p>

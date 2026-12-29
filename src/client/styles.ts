@@ -1401,22 +1401,25 @@ export const SKYTERM_CSS = `
   .skyterm-ps-embedded-foot { justify-content: flex-start; }
 }
 
-/* ============ SkyTerm 设置中心（分页，不堆叠） ============ */
-.skyterm-paramsettings .skyterm-modal-body { padding: 0; }
+/* ============ SkyTerm 设置中心（固定网格 · 与 DSH 设置卡片同风格） ============ */
 .skyterm-set-page {
   display: flex; flex-direction: column; gap: 14px;
-  width: 100%; min-width: 0; max-width: 920px; margin: 0 auto;
+  width: 100%; min-width: 0; max-width: 860px; margin: 0 auto; padding: 0;
   color: var(--dsw-alias-label-primary);
   font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
   font-size: 13px; line-height: 20px;
+  box-sizing: border-box;
 }
+.skyterm-set-page *, .skyterm-set-page *::before, .skyterm-set-page *::after { box-sizing: border-box; }
 .skyterm-set-page-dialog { padding: 18px 20px 22px; max-height: 74vh; overflow-y: auto; overflow-x: clip; }
 .skyterm-set-head .skyterm-page-title { margin: 0; }
 .skyterm-set-head .skyterm-page-desc { margin: 4px 0 0; }
+
+/* 顶部分组标签 */
 .skyterm-set-tabs {
-  display: flex; gap: 4px; flex-wrap: wrap;
+  display: flex; gap: 3px; flex-wrap: wrap; align-self: flex-start; max-width: 100%;
   padding: 3px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-module-platform); align-self: flex-start; max-width: 100%;
+  background: var(--dsw-alias-bg-module-platform);
 }
 .skyterm-set-tab {
   display: inline-flex; align-items: center; gap: 6px; flex: none;
@@ -1426,81 +1429,106 @@ export const SKYTERM_CSS = `
 }
 .skyterm-set-tab:hover { color: var(--dsw-alias-label-primary, #1f2328); background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); }
 .skyterm-set-tab[data-active='true'] { background: var(--dsw-alias-bg-base, #ffffff); color: var(--dsw-alias-label-primary, #1f2328); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-.skyterm-set-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--dsw-alias-state-error-primary); color: #fff; font-size: 10px; font-weight: 700; }
+.skyterm-set-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--dsw-alias-state-error-primary); color: #fff; font-size: 10px; line-height: 16px; font-weight: 700; }
+
+/* 卡片 */
 .skyterm-set-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .skyterm-set-card {
   border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2));
   border-radius: var(--dsw-radius-md, 12px);
   background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1));
-  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
 }
-.skyterm-set-cardhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.skyterm-set-cardhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.skyterm-set-cardhead > div { min-width: 0; flex: 1 1 200px; }
 .skyterm-set-cardtitle { margin: 0; font-size: 13.5px; line-height: 20px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .skyterm-set-carddesc { margin: 3px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
-.skyterm-set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; min-width: 0; }
-.skyterm-set-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.skyterm-set-field-wide { grid-column: span 2; }
-.skyterm-set-field-sm { max-width: none; }
-.skyterm-set-field .skyterm-input, .skyterm-set-field .skyterm-select { width: 100%; min-width: 0; }
-.skyterm-set-check { flex-wrap: wrap; }
+
+/* 表单网格：固定 2 列，窄容器再降为 1 列 */
+.skyterm-set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: end; min-width: 0; }
+.skyterm-set-grid-user { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 12px 16px; align-items: end; min-width: 0; }
+.skyterm-set-grid-proxy { grid-template-columns: 128px minmax(0, 1fr) 92px; }
+.skyterm-set-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.skyterm-set-field-full { grid-column: 1 / -1; }
+.skyterm-set-field > .skyterm-input,
+.skyterm-set-field > .skyterm-select {
+  display: block; width: 100%; min-width: 0; max-width: 100%; flex: none; margin: 0;
+  height: 32px; font-size: 13px; line-height: 30px;
+}
+.skyterm-set-field > .skyterm-input[type='number'] { text-align: left; }
+.skyterm-set-field .skyterm-field-label { display: block; min-height: 18px; }
+.skyterm-set-rowcheck { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.skyterm-set-check { flex-wrap: wrap; row-gap: 3px; }
 .skyterm-set-checks { display: flex; flex-direction: column; gap: 8px; }
 .skyterm-set-checkhint { flex-basis: 100%; margin-left: 23px; }
 .skyterm-set-hint { margin: 0; font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
-.skyterm-set-subhead { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
-.skyterm-set-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.skyterm-set-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 9px; border-radius: 13px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-base); font-size: 12px; color: var(--dsw-alias-label-primary); }
-.skyterm-set-chip[data-current='true'] { border-color: var(--dsw-alias-state-business-primary); }
-.skyterm-set-chip button { width: 18px; height: 18px; border: none; border-radius: 50%; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; line-height: 16px; font-size: 13px; }
-.skyterm-set-chip button:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); color: var(--dsw-alias-state-error-primary); }
-.skyterm-set-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.skyterm-set-inline .skyterm-input { flex: 1 1 220px; min-width: 160px; }
-.skyterm-set-inlinehint { flex: none; }
+
+/* 系统类型单选行 */
+.skyterm-set-radio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 22px; padding: 2px 0; }
+.skyterm-set-radio-row > .skyterm-field-label { flex: none; min-height: 0; }
+.skyterm-radio-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.skyterm-radio { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, #1f2328); }
+.skyterm-radio input[type='radio'] { width: 15px; height: 15px; margin: 0; flex: none; accent-color: #1f6feb; cursor: pointer; }
+.skyterm-login-system { margin-top: 2px; }
+.skyterm-login-system-label { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, #1f2328); }
+
+/* 颜色输入 */
+.skyterm-set-color { display: flex; align-items: center; gap: 6px; min-width: 0; height: 32px; }
+.skyterm-set-color input[type='color'] { width: 32px; height: 32px; flex: none; margin: 0; padding: 2px; border: 1px solid var(--dsw-alias-border-l2, #d0d7de); border-radius: 8px; background: var(--dsw-alias-bg-base, #fff); cursor: pointer; }
+.skyterm-set-color .skyterm-input { flex: 1 1 auto; width: auto; min-width: 0; height: 32px; margin: 0; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+.skyterm-set-preview { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l2, #d0d7de); line-height: 1.5; overflow-x: auto; white-space: pre; }
 [data-disabled='true'] { opacity: .55; }
-.skyterm-set-pill { flex: none; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2); font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-.skyterm-set-pill[data-on='true'] { border-color: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-state-business-primary); }
-.skyterm-set-color { display: flex; align-items: center; gap: 6px; }
-.skyterm-set-color input[type='color'] { width: 32px; height: 32px; flex: none; padding: 1px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-base); cursor: pointer; }
-.skyterm-set-color .skyterm-input { flex: 1; min-width: 0; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); }
-.skyterm-set-preview { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l2); line-height: 1.5; overflow-x: auto; white-space: pre; }
-.skyterm-set-table { display: flex; flex-direction: column; gap: 6px; }
-.skyterm-set-tr { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(140px, 1.3fr) minmax(130px, .9fr); gap: 8px; align-items: center; }
+.skyterm-set-pill { flex: none; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2, #d0d7de); font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-secondary, #57606a); white-space: nowrap; }
+.skyterm-set-pill[data-on='true'] { border-color: var(--dsw-alias-state-business-primary, #1f6feb); color: var(--dsw-alias-state-business-primary, #1f6feb); }
+.skyterm-set-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.skyterm-set-inlinehint { flex: none; }
+
+/* 键盘映射表 */
+.skyterm-set-table { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.skyterm-set-tr { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) 124px; gap: 10px; align-items: center; min-width: 0; }
 .skyterm-set-th { font-size: 11.5px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
-.skyterm-set-tr[data-invalid='true'] .skyterm-set-keyinput { border-color: var(--dsw-alias-state-error-primary); }
-.skyterm-set-code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 11px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
-.skyterm-set-td-desc { font-size: 12.5px; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
-.skyterm-set-keyinput { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+.skyterm-set-tr[data-invalid='true'] .skyterm-set-keyinput { border-color: var(--dsw-alias-state-error-primary, #cf222e); }
+.skyterm-set-code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 11px; line-height: 17px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.skyterm-set-td-desc { font-size: 12.5px; line-height: 19px; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
+.skyterm-set-keyinput { width: 100%; min-width: 0; height: 32px; margin: 0; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+
+/* 批处理：每项两行——首行 快捷键 / 名称 / 操作，次行 指令内容占满整行 */
 .skyterm-set-batchlist { display: flex; flex-direction: column; gap: 8px; }
-.skyterm-set-batchrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 9px; background: var(--dsw-alias-bg-base); }
+.skyterm-set-batchrow { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--dsw-alias-border-l2, #d0d7de); border-radius: 10px; background: var(--dsw-alias-bg-base, #fff); min-width: 0; }
 .skyterm-set-batchrow[data-invalid='true'] { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-border-l2)); }
-.skyterm-set-batchkey { flex: 0 0 92px; width: 92px; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
-.skyterm-set-batchname { flex: 1 1 120px; min-width: 100px; }
-.skyterm-set-batchcontent { flex: 2 1 220px; min-width: 150px; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
-.skyterm-set-batchactions { display: inline-flex; gap: 6px; flex: none; }
+.skyterm-set-batchkey { grid-column: 1; grid-row: 1; width: 100%; min-width: 0; height: 32px; margin: 0; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+.skyterm-set-batchname { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; height: 32px; margin: 0; }
+.skyterm-set-batchcontent { grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0; height: 32px; margin: 0; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+.skyterm-set-batchactions { grid-column: 3; grid-row: 1; display: inline-flex; gap: 6px; flex: none; justify-self: end; }
+
+/* 校验错误 */
 .skyterm-set-errors { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
 .skyterm-set-errors ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
 .skyterm-set-errorlink { padding: 0; border: none; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
-.skyterm-set-footer { position: sticky; bottom: -1px; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--dsw-alias-border-l2, #d0d7de); background: var(--dsw-alias-bg-base, #ffffff); }
-.skyterm-set-status { margin-right: auto; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+
+/* 页脚：正常文档流，绝不覆盖卡片内容 */
+.skyterm-set-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 2px 4px; border-top: 1px solid var(--dsw-alias-border-l2, #d0d7de); background: transparent; position: static; }
+.skyterm-set-status { margin-right: auto; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, #8c959f); }
 .skyterm-set-footer .skyterm-btn-primary { min-width: 108px; }
-@media (max-width: 720px) {
-  .skyterm-set-page { padding-left: 12px; padding-right: 12px; }
+
+@media (max-width: 640px) {
+  .skyterm-set-page { padding-left: 4px; padding-right: 4px; }
   .skyterm-set-page-dialog { padding: 14px 12px 18px; }
-  .skyterm-set-field-wide { grid-column: span 1; }
-  .skyterm-set-tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .skyterm-set-grid-user { grid-template-columns: minmax(0, 1fr) 92px; gap: 12px 12px; }
+  .skyterm-set-grid-proxy { grid-template-columns: minmax(0, 1fr) 92px; }
+  .skyterm-set-grid-proxy > .skyterm-set-field:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+  .skyterm-set-tr { grid-template-columns: minmax(0, 1fr) 116px; }
   .skyterm-set-tr .skyterm-set-code { grid-column: 1 / -1; }
-  .skyterm-set-tr > :last-child { grid-column: 1 / -1; }
   .skyterm-set-tr.skyterm-set-th { display: none; }
-  .skyterm-set-cardhead { flex-wrap: wrap; }
+  .skyterm-set-batchrow { grid-template-columns: 104px minmax(0, 1fr); }
+  .skyterm-set-batchkey { grid-column: 1; grid-row: 1; }
+  .skyterm-set-batchname { grid-column: 2; grid-row: 1; }
+  .skyterm-set-batchcontent { grid-column: 1 / -1; grid-row: 2; }
+  .skyterm-set-batchactions { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
   .skyterm-set-status { flex-basis: 100%; margin-right: 0; }
 }
-
-/* 系统类型单选（ICS / DCS / CRS） */
-.skyterm-radio-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.skyterm-radio { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, #1f2328); }
-.skyterm-radio input[type='radio'] { width: 15px; height: 15px; margin: 0; accent-color: #1f6feb; cursor: pointer; }
-.skyterm-set-radio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 2px 0; }
-.skyterm-set-radio-row > .skyterm-field-label { flex: none; }
-.skyterm-set-radio-row .skyterm-radio .skyterm-set-hint { font-size: 11.5px; }
-.skyterm-login-system { margin-top: 2px; }
-.skyterm-login-system-label { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, #1f2328); }
+@media (max-width: 420px) {
+  .skyterm-set-grid { grid-template-columns: minmax(0, 1fr); }
+  .skyterm-set-grid-user { grid-template-columns: minmax(0, 1fr); }
+}
 `
