@@ -30,12 +30,12 @@ import {
   SystemParamsDialog, WizardDialog,
   type ConnectionRequest, type SystemParams, type LogTableEntry,
 } from './dialogs.tsx'
-import { ParamSettingsDialog, loadParamSettings, loadProxyPassword, type AppearanceSettings, type PageId } from './ParamSettings.tsx'
+import { ParamSettingsDialog, PARAMS_CHANGED_EVENT, BATCH_RUN_EVENT, loadParamSettings, loadProxyPassword, type BatchBinding, type PageId, type ParamSettings } from './ParamSettings.tsx'
 import { SelfHelpDialog } from './SelfHelp.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
-const APP_VERSION = '0.1.9'
+const APP_VERSION = '0.1.10'
 const VIEW_KEY = 'skyterm.view.v1'
 const PARAMS_KEY = 'skyterm.params.v1'
 const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
@@ -125,6 +125,7 @@ export interface SkyTermPanelProps {
 
 export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: SkyTermPanelProps): ReactElement {
   const [cfg, setCfg] = useState<SkyTermConfigState>(DEFAULT_CONFIG)
+  const [params, setParams] = useState<ParamSettings>(() => loadParamSettings())
   const [state, setState] = useState<SkyTermClientState>(client.getState())
   const [skin, setSkin] = useState<SkinMode>('eterm-light')
   const [layout, setLayout] = useState<Layout>('tabs')
@@ -143,7 +144,6 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
   const [hostAudit, setHostAudit] = useState<readonly LogTableEntry[]>([])
   const [exitConfirm, setExitConfirm] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [sessionAppearance, setSessionAppearance] = useState<Record<string, AppearanceSettings>>({})
   const [printerInfo, setPrinterInfo] = useState<PrinterStatusInfo | undefined>(undefined)
   const [floatingPositions, setFloatingPositions] = useState<Record<string, { x: number; y: number; w: number; h: number }>>({})
 
@@ -161,13 +161,13 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
   const sessionThemes = useMemo(() => {
     const map: Record<string, SkyTermTheme> = {}
     for (const s of state.sessions) {
-      const a = sessionAppearance[s.id]
+      const a = state.appearances[s.id]
       map[s.id] = a
         ? { ...theme, foreground: a.foreground, background: a.background, fontFamily: a.fontFamily || theme.fontFamily }
         : theme
     }
     return map
-  }, [theme, sessionAppearance, state.sessions])
+  }, [theme, state.appearances, state.sessions])
 
   const session = state.sessions.find((s) => s.id === state.activeId)
   const connected = session?.status === 'connected'
@@ -188,6 +188,28 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
       }
     })
     return () => { cancelled = true; unsubscribe(); unsubscribeConfig() }
+  }, [client])
+
+  // 设置页保存后刷新本面板读取的参数（键盘、批处理、外观、历史屏幕数、封口与打印机监控）。
+  useEffect(() => {
+    const refresh = (): void => setParams(loadParamSettings())
+    window.addEventListener(PARAMS_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(PARAMS_CHANGED_EVENT, refresh)
+  }, [])
+
+  // 设置页的「发送」按钮：把批处理指令送入当前活跃终端（走内联提交，界面与手动输入一致）。
+  useEffect(() => {
+    const onRun = (event: Event): void => {
+      const content = (event as CustomEvent<{ content?: string }>).detail?.content?.trim() ?? ''
+      const target = client.getActive()
+      if (!content || !target || target.status !== 'connected') return
+      event.preventDefault()
+      const api = termApis.current.get(target.id)
+      if (api) api.submitText(content)
+      else void client.send(target.id, content)
+    }
+    window.addEventListener(BATCH_RUN_EVENT, onRun)
+    return () => window.removeEventListener(BATCH_RUN_EVENT, onRun)
   }, [client])
 
   // 卸载 / 切换面板时停止批处理定时器。
@@ -232,9 +254,10 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
       })
     }
     refresh()
+    if (!params.general.monitorPrinter) return () => { cancelled = true }
     const timer = window.setInterval(refresh, 60_000)
     return () => { cancelled = true; window.clearInterval(timer) }
-  }, [client])
+  }, [client, params.general.monitorPrinter])
 
   /** 对话框/菜单关闭后把键盘焦点还给黑屏终端（未连接时除外）。 */
   const restoreTerminalFocus = useCallback((): void => {
@@ -473,6 +496,18 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
     }
   }, [client, batchRunning])
 
+  /** 批处理快捷键：立即把该项指令提交到当前会话。 */
+  const runBatchBinding = useCallback((binding: BatchBinding): void => {
+    const content = binding.content.trim()
+    if (!content) { client.log(`批处理「${binding.name || binding.key}」尚未填写指令内容`, 'warn'); return }
+    const target = client.getActive()
+    if (!target || target.status !== 'connected') { client.log('批处理需要当前会话已连接', 'warn'); return }
+    const api = termApis.current.get(target.id)
+    if (api) api.submitText(content)
+    else void client.send(target.id, content)
+    client.log(`批处理「${binding.name || binding.key}」：${content}`)
+  }, [client])
+
   // —— 退出：关闭全部会话并返回 DSH 会话视图 ——
   const exitAll = useCallback(async (): Promise<void> => {
     for (const s of client.getState().sessions) await client.closeSession(s.id)
@@ -565,14 +600,14 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
       case 'build': setDialog({ kind: 'connection' }); break
       case 'disconnect': disconnectActive(); break
       case 'sysparams':
-        if (!onOpenSettings?.('user')) setDialog({ kind: 'paramsettings', page: 'user' })
+        if (!onOpenSettings?.('connection')) setDialog({ kind: 'paramsettings', page: 'connection' })
         break
       case 'batch':
-        if (!onOpenSettings?.('batch')) setDialog({ kind: 'paramsettings', page: 'batch' })
+        if (!onOpenSettings?.('keys')) setDialog({ kind: 'paramsettings', page: 'keys' })
         break
       case 'fontcolor':
         if (!session) client.log('没有当前会话，无法设置字体颜色', 'warn')
-        else if (!onOpenSettings?.('session-font')) setDialog({ kind: 'paramsettings', page: 'session-font' })
+        else if (!onOpenSettings?.('appearance')) setDialog({ kind: 'paramsettings', page: 'appearance' })
         break
       case 'seal': handleSeal(); break
       case 'soe': startPlace('soe'); break
@@ -636,7 +671,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
     },
     {
       id: 'settings', label: '设置', items: [
-        { id: 'paramsettings', label: '参数设置…', onSelect: () => setDialog({ kind: 'paramsettings' }) },
+        { id: 'paramsettings', label: '参数设置…', onSelect: () => { if (!onOpenSettings?.('connection')) setDialog({ kind: 'paramsettings', page: 'connection' }) } },
         null,
         { id: 'soe', label: '放置SOE(S)', onSelect: () => startPlace('soe') },
         { id: 'tabstop', label: '放置TAB STOP(T)', onSelect: () => startPlace('tabstop') },
@@ -778,9 +813,13 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
           <TerminalCanvas
             output={s.output}
             theme={paneTheme}
-            fontSize={sessionAppearance[s.id]?.fontSize ?? cfg.fontSize}
+            fontSize={state.appearances[s.id]?.fontSize ?? cfg.fontSize}
             cols={cfg.cols}
             rows={cfg.rows}
+            scrollback={Math.max(100, Math.min(200_000, params.general.maxHistoryScreens * cfg.rows))}
+            keymap={params.keys}
+            batch={params.batch.bindings}
+            onBatchRun={runBatchBinding}
             sessionId={s.id}
             clearKey={isActive ? clearKey : undefined}
             interactive={isActive && s.status === 'connected'}
@@ -1075,15 +1114,10 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
       ) : null}
       {dialog?.kind === 'paramsettings' ? (
         <ParamSettingsDialog
+          client={client}
           initialPage={dialog.page}
           onClose={() => setDialog(undefined)}
-          onLog={(text) => client.log(text)}
-          onAppearance={(appearance) => {
-            const sid = state.activeId
-            if (!sid) return
-            setSessionAppearance((prev) => ({ ...prev, [sid]: appearance }))
-            client.log(`字体/颜色已应用到当前会话：${appearance.foreground} / ${appearance.background} / ${appearance.fontSize}px`)
-          }}
+          onLog={(text, level) => client.log(text, level ?? 'info')}
         />
       ) : null}
       {dialog?.kind === 'lcc' ? (

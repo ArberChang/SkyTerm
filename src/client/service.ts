@@ -6,6 +6,7 @@
  */
 
 import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode, ConnectionPolicy } from '../types.ts'
+import type { AppearanceSettings } from './ParamSettings.ts'
 
 const API = '/skyterm/api'
 const STREAM = '/skyterm/stream'
@@ -35,6 +36,8 @@ export interface SkyTermClientState {
   readonly activeId: string | undefined
   readonly logs: readonly LogEntry[]
   readonly lastMessage: string
+  /** 按会话保存的字体/颜色覆盖（没有键表示跟随皮肤）。 */
+  readonly appearances: Readonly<Record<string, AppearanceSettings>>
 }
 
 export interface SkyTermConfigState {
@@ -74,7 +77,7 @@ const MAX_LOGS = 600
 
 export class SkyTermClient {
   private readonly streams = new Map<string, EventSource>()
-  private state: SkyTermClientState = { sessions: [], activeId: undefined, logs: [], lastMessage: '' }
+  private state: SkyTermClientState = { sessions: [], activeId: undefined, logs: [], lastMessage: '', appearances: {} }
   private readonly listeners = new Set<Listener>()
   private readonly configListeners = new Set<(config: SkyTermConfigState) => void>()
   private configCache: SkyTermConfigState = DEFAULT_CONFIG
@@ -175,7 +178,9 @@ export class SkyTermClient {
     const sessions = this.state.sessions.filter((s) => s.id !== sessionId)
     let activeId = this.state.activeId
     if (activeId === sessionId) activeId = sessions[sessions.length - 1]?.id
-    this.state = { ...this.state, sessions, activeId }
+    const appearances = { ...this.state.appearances }
+    delete appearances[sessionId]
+    this.state = { ...this.state, sessions, activeId, appearances }
     this.appendLog('info', `已关闭 ${session.title}`)
   }
 
@@ -183,6 +188,15 @@ export class SkyTermClient {
     if (sessionId === this.state.activeId) return
     if (!this.find(sessionId)) return
     this.state = { ...this.state, activeId: sessionId }
+    this.notify()
+  }
+
+  /** 设置或清除某个会话的字体/颜色覆盖；设置页与终端都订阅同一份状态。 */
+  setAppearance(sessionId: string, appearance: AppearanceSettings | undefined): void {
+    const appearances = { ...this.state.appearances }
+    if (appearance) appearances[sessionId] = appearance
+    else delete appearances[sessionId]
+    this.state = { ...this.state, appearances }
     this.notify()
   }
 

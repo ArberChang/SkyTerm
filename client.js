@@ -7172,17 +7172,17 @@ var SKYTERM_CSS = `
   height: 32px; padding: 0 14px;
   border-radius: 8px;
   font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 500;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
+  border: 1px solid var(--dsw-alias-border-l2, #d0d7de);
+  background: var(--dsw-alias-bg-base, #ffffff);
+  color: var(--dsw-alias-label-primary, #1f2328);
   cursor: pointer; white-space: nowrap;
   transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
 }
 .skyterm-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
 .skyterm-btn:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 .skyterm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.skyterm-btn-primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-inverted); border-color: transparent; }
-.skyterm-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+.skyterm-btn-primary { background: var(--dsw-alias-button-primary-fill, #1f6feb); color: var(--dsw-alias-label-primary-inverted, #ffffff); border-color: transparent; }
+.skyterm-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover, #1a5fd0); }
 .skyterm-btn-danger { background: transparent; color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); }
 .skyterm-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
 .skyterm-btn-sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
@@ -7203,8 +7203,8 @@ var SKYTERM_CSS = `
 }
 .skyterm-seg-btn:hover { color: var(--dsw-alias-label-primary); }
 .skyterm-seg-btn[data-active='true'] {
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base, #ffffff);
+  color: var(--dsw-alias-label-primary, #1f2328);
   font-weight: 500;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
 }
@@ -7762,6 +7762,99 @@ var SKYTERM_CSS = `
   .skyterm-ps-embedded .skyterm-ps-tree { width: 100%; max-height: 180px; border-right: none; border-bottom: 1px solid var(--dsw-alias-border-l2); }
   .skyterm-ps-embedded-foot { justify-content: flex-start; }
 }
+
+/* ============ SkyTerm \u8BBE\u7F6E\u4E2D\u5FC3\uFF08\u5206\u9875\uFF0C\u4E0D\u5806\u53E0\uFF09 ============ */
+.skyterm-paramsettings .skyterm-modal-body { padding: 0; }
+.skyterm-set-page {
+  display: flex; flex-direction: column; gap: 14px;
+  width: 100%; min-width: 0; max-width: 920px; margin: 0 auto;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  font-size: 13px; line-height: 20px;
+}
+.skyterm-set-page-dialog { padding: 18px 20px 22px; max-height: 74vh; overflow-y: auto; overflow-x: clip; }
+.skyterm-set-head .skyterm-page-title { margin: 0; }
+.skyterm-set-head .skyterm-page-desc { margin: 4px 0 0; }
+.skyterm-set-tabs {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  padding: 3px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-module-platform); align-self: flex-start; max-width: 100%;
+}
+.skyterm-set-tab {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  height: 30px; padding: 0 12px; border: none; border-radius: 7px; cursor: pointer;
+  background: transparent; color: var(--dsw-alias-label-secondary, #57606a);
+  font-family: inherit; font-size: 12.5px; line-height: 18px; white-space: nowrap;
+}
+.skyterm-set-tab:hover { color: var(--dsw-alias-label-primary, #1f2328); background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); }
+.skyterm-set-tab[data-active='true'] { background: var(--dsw-alias-bg-base, #ffffff); color: var(--dsw-alias-label-primary, #1f2328); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.skyterm-set-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--dsw-alias-state-error-primary); color: #fff; font-size: 10px; font-weight: 700; }
+.skyterm-set-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.skyterm-set-card {
+  border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2));
+  border-radius: var(--dsw-radius-md, 12px);
+  background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1));
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.skyterm-set-cardhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.skyterm-set-cardtitle { margin: 0; font-size: 13.5px; line-height: 20px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-set-carddesc { margin: 3px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.skyterm-set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; min-width: 0; }
+.skyterm-set-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.skyterm-set-field-wide { grid-column: span 2; }
+.skyterm-set-field-sm { max-width: none; }
+.skyterm-set-field .skyterm-input, .skyterm-set-field .skyterm-select { width: 100%; min-width: 0; }
+.skyterm-set-check { flex-wrap: wrap; }
+.skyterm-set-checks { display: flex; flex-direction: column; gap: 8px; }
+.skyterm-set-checkhint { flex-basis: 100%; margin-left: 23px; }
+.skyterm-set-hint { margin: 0; font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-set-subhead { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.skyterm-set-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.skyterm-set-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 9px; border-radius: 13px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-base); font-size: 12px; color: var(--dsw-alias-label-primary); }
+.skyterm-set-chip[data-current='true'] { border-color: var(--dsw-alias-state-business-primary); }
+.skyterm-set-chip button { width: 18px; height: 18px; border: none; border-radius: 50%; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; line-height: 16px; font-size: 13px; }
+.skyterm-set-chip button:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); color: var(--dsw-alias-state-error-primary); }
+.skyterm-set-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.skyterm-set-inline .skyterm-input { flex: 1 1 220px; min-width: 160px; }
+.skyterm-set-inlinehint { flex: none; }
+[data-disabled='true'] { opacity: .55; }
+.skyterm-set-pill { flex: none; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2); font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.skyterm-set-pill[data-on='true'] { border-color: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-state-business-primary); }
+.skyterm-set-color { display: flex; align-items: center; gap: 6px; }
+.skyterm-set-color input[type='color'] { width: 32px; height: 32px; flex: none; padding: 1px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-base); cursor: pointer; }
+.skyterm-set-color .skyterm-input { flex: 1; min-width: 0; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); }
+.skyterm-set-preview { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l2); line-height: 1.5; overflow-x: auto; white-space: pre; }
+.skyterm-set-table { display: flex; flex-direction: column; gap: 6px; }
+.skyterm-set-tr { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(140px, 1.3fr) minmax(130px, .9fr); gap: 8px; align-items: center; }
+.skyterm-set-th { font-size: 11.5px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.skyterm-set-tr[data-invalid='true'] .skyterm-set-keyinput { border-color: var(--dsw-alias-state-error-primary); }
+.skyterm-set-code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 11px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.skyterm-set-td-desc { font-size: 12.5px; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
+.skyterm-set-keyinput { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+.skyterm-set-batchlist { display: flex; flex-direction: column; gap: 8px; }
+.skyterm-set-batchrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 9px; background: var(--dsw-alias-bg-base); }
+.skyterm-set-batchrow[data-invalid='true'] { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-border-l2)); }
+.skyterm-set-batchkey { flex: 0 0 92px; width: 92px; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+.skyterm-set-batchname { flex: 1 1 120px; min-width: 100px; }
+.skyterm-set-batchcontent { flex: 2 1 220px; min-width: 150px; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; }
+.skyterm-set-batchactions { display: inline-flex; gap: 6px; flex: none; }
+.skyterm-set-errors { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
+.skyterm-set-errors ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.skyterm-set-errorlink { padding: 0; border: none; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.skyterm-set-footer { position: sticky; bottom: -1px; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--dsw-alias-border-l2, #d0d7de); background: var(--dsw-alias-bg-base, #ffffff); }
+.skyterm-set-status { margin-right: auto; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-set-footer .skyterm-btn-primary { min-width: 108px; }
+@media (max-width: 720px) {
+  .skyterm-set-page { padding-left: 12px; padding-right: 12px; }
+  .skyterm-set-page-dialog { padding: 14px 12px 18px; }
+  .skyterm-set-field-wide { grid-column: span 1; }
+  .skyterm-set-tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .skyterm-set-tr .skyterm-set-code { grid-column: 1 / -1; }
+  .skyterm-set-tr > :last-child { grid-column: 1 / -1; }
+  .skyterm-set-tr.skyterm-set-th { display: none; }
+  .skyterm-set-cardhead { flex-wrap: wrap; }
+  .skyterm-set-status { flex-basis: 100%; margin-right: 0; }
+}
 `;
 
 // src/client/service.ts
@@ -7792,7 +7885,7 @@ var MAX_LOGS = 600;
 var SkyTermClient = class {
   constructor() {
     __publicField(this, "streams", /* @__PURE__ */ new Map());
-    __publicField(this, "state", { sessions: [], activeId: void 0, logs: [], lastMessage: "" });
+    __publicField(this, "state", { sessions: [], activeId: void 0, logs: [], lastMessage: "", appearances: {} });
     __publicField(this, "listeners", /* @__PURE__ */ new Set());
     __publicField(this, "configListeners", /* @__PURE__ */ new Set());
     __publicField(this, "configCache", DEFAULT_CONFIG);
@@ -7884,13 +7977,23 @@ var SkyTermClient = class {
     const sessions = this.state.sessions.filter((s) => s.id !== sessionId);
     let activeId = this.state.activeId;
     if (activeId === sessionId) activeId = sessions[sessions.length - 1]?.id;
-    this.state = { ...this.state, sessions, activeId };
+    const appearances = { ...this.state.appearances };
+    delete appearances[sessionId];
+    this.state = { ...this.state, sessions, activeId, appearances };
     this.appendLog("info", `\u5DF2\u5173\u95ED ${session.title}`);
   }
   setActive(sessionId) {
     if (sessionId === this.state.activeId) return;
     if (!this.find(sessionId)) return;
     this.state = { ...this.state, activeId: sessionId };
+    this.notify();
+  }
+  /** 设置或清除某个会话的字体/颜色覆盖；设置页与终端都订阅同一份状态。 */
+  setAppearance(sessionId, appearance) {
+    const appearances = { ...this.state.appearances };
+    if (appearance) appearances[sessionId] = appearance;
+    else delete appearances[sessionId];
+    this.state = { ...this.state, appearances };
     this.notify();
   }
   /** 重命名会话标签。 */
@@ -8006,7 +8109,7 @@ SkyTermClient.prototype.detectPrinters = async function detectPrinters() {
 };
 
 // src/client/SkyTermPanel.tsx
-var import_react7 = require("react");
+var import_react6 = require("react");
 
 // src/client/theme.ts
 var ANSI_DARK = ["#484f58", "#ff7b72", "#3fb950", "#d29922", "#58a6ff", "#bc8cff", "#39c5cf", "#b1bac4"];
@@ -8700,7 +8803,11 @@ function TerminalCanvas({
   onCursor,
   onApi,
   onGridClick,
-  onOverwriteChange
+  onOverwriteChange,
+  scrollback = 1e4,
+  keymap = [],
+  batch = [],
+  onBatchRun
 }) {
   const containerRef = (0, import_react2.useRef)(null);
   const termRef = (0, import_react2.useRef)(null);
@@ -8723,6 +8830,12 @@ function TerminalCanvas({
   interactiveRef.current = interactive;
   const tabStopsRef = (0, import_react2.useRef)(tabStops);
   tabStopsRef.current = tabStops;
+  const keymapRef = (0, import_react2.useRef)(keymap);
+  keymapRef.current = keymap;
+  const batchRef = (0, import_react2.useRef)(batch);
+  batchRef.current = batch;
+  const onBatchRunRef = (0, import_react2.useRef)(onBatchRun);
+  onBatchRunRef.current = onBatchRun;
   const lineRef = (0, import_react2.useRef)("");
   const caretRef = (0, import_react2.useRef)(0);
   const histIdxRef = (0, import_react2.useRef)(-1);
@@ -8740,7 +8853,7 @@ function TerminalCanvas({
       fontFamily: theme.fontFamily ?? DEFAULT_MONO,
       cursorBlink: true,
       cursorStyle: "bar",
-      scrollback: 1e4,
+      scrollback: Math.max(100, Math.min(2e5, scrollback)),
       disableStdin: true,
       convertEol: false,
       theme: toXtermTheme(theme)
@@ -8962,6 +9075,10 @@ function TerminalCanvas({
           redrawLine();
           continue;
         }
+        if (ch === "\v") {
+          replaceLine(lineRef.current.slice(0, caretRef.current), caretRef.current);
+          continue;
+        }
         if (ch === "") {
           replaceLine("");
           continue;
@@ -8989,6 +9106,56 @@ function TerminalCanvas({
           }
         }
       }
+    });
+    const runKeyAction = (func) => {
+      if (func === "DUPLICATE_LINE") {
+        const history = loadHistory();
+        const latest = history[0];
+        if (latest) replaceLine(latest);
+        return;
+      }
+      if (func === "ERASE_ALL") {
+        term.clear();
+        redrawLine();
+        return;
+      }
+      if (func === "ERASE_WHOLELINE") {
+        replaceLine("");
+        return;
+      }
+      if (func === "ERASE_TO_LINEEND") {
+        replaceLine(lineRef.current.slice(0, caretRef.current), caretRef.current);
+        return;
+      }
+    };
+    const comboFromEvent = (event) => {
+      const raw = event.key;
+      if (raw === "Control" || raw === "Alt" || raw === "Shift" || raw === "Meta" || raw === "OS") return "";
+      const key = raw.length === 1 ? raw.toUpperCase() : raw;
+      const parts = [];
+      if (event.ctrlKey) parts.push("Ctrl");
+      if (event.altKey) parts.push("Alt");
+      if (event.shiftKey) parts.push("Shift");
+      parts.push(key);
+      return parts.join("+");
+    };
+    term.attachCustomKeyEventHandler((event) => {
+      if (!interactiveRef.current || event.type !== "keydown") return true;
+      const combo = comboFromEvent(event).toUpperCase();
+      if (!combo) return true;
+      const keyHit = keymapRef.current.find((k) => k.key.toUpperCase() === combo);
+      if (keyHit) {
+        event.preventDefault();
+        runKeyAction(keyHit.func);
+        return false;
+      }
+      const batchHit = batchRef.current.find((b) => b.key.toUpperCase() === combo && b.content.trim().length > 0);
+      if (batchHit) {
+        event.preventDefault();
+        onBatchRunRef.current?.(batchHit);
+        return false;
+      }
+      return true;
     });
     const api = {
       getSelection: () => term.getSelection(),
@@ -9134,6 +9301,11 @@ function TerminalCanvas({
     term.write(WELCOME + PROMPT);
     writtenRef.current = outputRef.current.length;
   }, [clearKey]);
+  (0, import_react2.useEffect)(() => {
+    const term = termRef.current;
+    if (!term) return;
+    term.options.scrollback = Math.max(100, Math.min(2e5, scrollback));
+  }, [scrollback]);
   (0, import_react2.useEffect)(() => {
     const term = termRef.current;
     if (!term) return;
@@ -9987,1048 +10159,1169 @@ function GpDialog({ onClose, onInsert, onLog }) {
 // src/client/ParamSettings.tsx
 var import_react4 = require("react");
 var import_jsx_runtime6 = require("react/jsx-runtime");
-var STORAGE_KEY = "skyterm.params.settings.v1";
-var DEFAULT_KEYS = [
-  { func: "DUPLICATE_LINE", desc: "\u590D\u5236\u5F53\u524D\u884C", key: "Ctrl+L" },
-  { func: "ERASE_ALL_EXCEPT_ATTRIBUTES", desc: "\u6E05\u5C4F\uFF08\u4E0D\u5305\u62EC\u5C5E\u6027\uFF09", key: "Ctrl+PageUp" },
-  { func: "ERASE_ALL_INCLUDE_ATTRIBUTES", desc: "\u6E05\u5C4F\uFF08\u5305\u62EC\u5C5E\u6027\uFF09", key: "Ctrl+A" },
-  { func: "ERASE_TO_LINEEND", desc: "\u6E05\u9664\u5230\u884C\u672B", key: "Ctrl+E" },
-  { func: "ERASE_TO_SCREENEND", desc: "\u6E05\u9664\u5230\u5C4F\u5E55\u672B", key: "Ctrl+PageDown" },
-  { func: "ERASE_WHOLELINE", desc: "\u5220\u9664\u5F53\u524D\u884C", key: "Ctrl+D" },
-  { func: "FUNCTION1", desc: "FUNCTION1", key: "F1" },
-  { func: "FUNCTION2", desc: "FUNCTION2", key: "F2" },
-  { func: "FUNCTION3", desc: "FUNCTION3", key: "F3" },
-  { func: "FUNCTION4", desc: "FUNCTION4", key: "F4" },
-  { func: "FUNCTION5", desc: "FUNCTION5", key: "F5" }
+var DEFAULT_SERVERS = [
+  "pek3.eterm.com.cn",
+  "pek8.eterm.com.cn",
+  "pek1.eterm.com.cn",
+  "10.6.168.100",
+  "10.6.168.103",
+  "10.6.168.104",
+  "10.6.168.108",
+  "10.6.168.118",
+  "10.6.185.118"
 ];
-var DEFAULT_BATCH = [
-  { key: "Ctrl+F1", name: "HELP:\u8981\u67E5\u8BE2\u7684\u6307\u4EE4" },
-  { key: "Ctrl+F2", name: "SI:\u5DE5\u4F5C\u53F7/\u5BC6\u7801\uFF08\u8BF7\u8865\u5145\uFF09" },
-  { key: "Ctrl+F3", name: "\u5FEB\u901F\u8BA2\u4F4D\uFF08\u8BF7\u8865\u5145office\u53F7\uFF09" },
-  { key: "Ctrl+F4", name: "\u56FD\u5185\u8BC1\u4EF6\u4FE1\u606F" },
-  { key: "Ctrl+F5", name: "\u56FD\u9645\u8BC1\u4EF6\u4FE1\u606F" },
-  { key: "Ctrl+F6", name: "EI\u7B7E\u6CE81" },
-  { key: "Ctrl+F7", name: "EI\u7B7E\u6CE82" },
-  { key: "Ctrl+F8", name: "\u4F2A\u51FA\u7968\u65F6\u9650\uFF08\u8BF7\u8865\u5145office\u53F7\uFF09" }
+var KEY_ACTIONS = [
+  { func: "DUPLICATE_LINE", desc: "\u91CD\u590D\u4E0A\u4E00\u6761\u6307\u4EE4\u5230\u8F93\u5165\u884C", key: "F3" },
+  { func: "ERASE_ALL", desc: "\u6E05\u5C4F\uFF08\u4FDD\u7559\u5F53\u524D\u8F93\u5165\u884C\uFF09", key: "Ctrl+L" },
+  { func: "ERASE_WHOLELINE", desc: "\u6E05\u7A7A\u5F53\u524D\u8F93\u5165\u884C", key: "Ctrl+U" },
+  { func: "ERASE_TO_LINEEND", desc: "\u5220\u9664\u5149\u6807\u5230\u884C\u672B", key: "Ctrl+K" }
 ];
-var DEFAULT_CITIES = [
-  { name: "\u963F\u52D2\u6CF0", pinyin: "ALTAY", code: "AAT" },
-  { name: "\u5174\u4E49", pinyin: "XINGYI", code: "ACX" },
-  { name: "\u5B89\u5EB7", pinyin: "ANKANG", code: "AKA" },
-  { name: "\u5965\u514B\u5170", pinyin: "AUCKLAND", code: "AKL" },
-  { name: "\u963F\u514B\u82CF", pinyin: "AKSU", code: "AKU" },
-  { name: "\u963F\u62C9\u6728\u56FE", pinyin: "ALMATY", code: "ALA" },
-  { name: "\u963F\u59C6\u65AF\u7279\u4E39", pinyin: "AMSTERDAM", code: "AMS" },
-  { name: "\u5B89\u514B\u96F7\u5947", pinyin: "ANCHORAGE", code: "ANC" },
-  { name: "\u978D\u5C71", pinyin: "ANSHAN", code: "AOG" },
-  { name: "\u5B89\u5E86", pinyin: "ANQING", code: "AQG" },
-  { name: "\u5B89\u9633", pinyin: "ANYANG", code: "AYN" },
-  { name: "\u5B89\u987A", pinyin: "ANSHUN", code: "AVA" },
-  { name: "\u5305\u5934", pinyin: "BAOTOU", code: "BAV" },
-  { name: "\u868C\u57E0", pinyin: "BENGBU", code: "BFU" },
-  { name: "\u5317\u6D77", pinyin: "BEIHAI", code: "BHY" },
-  { name: "\u66FC\u8C37", pinyin: "BANGKOK", code: "BKK" },
-  { name: "\u90A6\u8FBE", pinyin: "CHANGDU", code: "BPX" },
-  { name: "\u5E03\u62C9\u683C\u7EF4\u7533\u65AF\u514B", pinyin: "BLAGOVESCHENSK", code: "BQS" },
-  { name: "\u5E03\u9C81\u585E\u5C14", pinyin: "BRUSSELS", code: "BRU" }
-];
-var DEFAULT_AIRLINES = [
-  { cn: "\u963F\u83B1\u6069\u65AF\u822A\u7A7A\u516C\u53F8", en: "ALLIANCE", code: "3J" },
-  { cn: "\u897F\u5948\u822A\u7A7A\u516C\u53F8", en: "AIR SINAI", code: "4D" },
-  { cn: "\u5317\u90E8\u822A\u7A7A\u516C\u53F8", en: "AIR NORTH", code: "4N" },
-  { cn: "\u822A\u592B\u822A\u7A7A\u516C\u53F8", en: "VOYAGEUR AIRWAYS", code: "4V" },
-  { cn: "\u5317\u6781\u5708\u822A\u7A7A\u670D\u52A1\u516C\u53F8", en: "ARCTIC CIRCLE AIR", code: "5F" },
-  { cn: "\u73BB\u5229\u7EF4\u4E9A\u822A\u7A7A\u516C\u53F8", en: "AEROSUR", code: "5L" },
-  { cn: "\u8054\u5408\u5305\u88F9\u516C\u53F8", en: "UNITED PARCEL SERVICE", code: "5X" },
-  { cn: "\u963F\u7EF4\u4E9A\u514B\u8428\u822A\u7A7A\u516C\u53F8", en: "AVIACSA", code: "6A" },
-  { cn: "\u9A6C\u5C14\u83AB\u822A\u7A7A\u516C\u53F8", en: "MALMO AVIATION", code: "6E" },
-  { cn: "\u4E4C\u514B\u5170\u822A\u7A7A\u516C\u53F8", en: "AIR UKRAINE", code: "6U" },
-  { cn: "\u7EF4\u52A0\u65AF\u822A\u7A7A\u516C\u53F8", en: "AIR VEGAS", code: "6V" },
-  { cn: "\u5C3C\u52A0\u62C9\u74DC\u822A\u7A7A\u516C\u53F8", en: "NICARAGUENSES DE AVIAC", code: "6Y" },
-  { cn: "\u51A0\u519B\u822A\u7A7A\u516C\u53F8", en: "FIRST AIR", code: "7F" },
-  { cn: "\u7EAA\u5143\u822A\u7A7A\u516C\u53F8", en: "ERA AVIATION", code: "7H" },
-  { cn: "\u4E07\u80FD\u6377\u8FD0\u516C\u53F8", en: "GP EXPRESS AIRLINES", code: "8G" },
-  { cn: "\u5854\u5C14\u55B7\u6C14\u822A\u7A7A\u516C\u53F8", en: "JET ALL", code: "8J" },
-  { cn: "\u585E\u5C14\u822A\u7A7A\u516C\u53F8", en: "SAL AIR", code: "8S" },
-  { cn: "\u5927\u897F\u6D0B\u822A\u7A7A\u516C\u53F8", en: "AIR ATLANTIC", code: "9A" },
-  { cn: "\u5409\u5C14\u822A\u7A7A\u516C\u53F8", en: "GILL AIRWAYS", code: "9C" }
-];
-var DEFAULT_SETTINGS = {
-  general: {
-    sealCallback: true,
-    viewNews: true,
-    ringOnMessage: true,
-    startMinimized: false,
-    showSplash: true,
-    testMode: false,
-    startAi: false,
-    autoUpdate: true,
-    monitorPrinter: true,
-    maxHistoryScreens: 20
-  },
-  user: { username: "", authMode: "\u5BC6\u7801\u8BA4\u8BC1", secureTransport: true, remember: true, server: "pek3.eterm.com.cn", port: 443, servers: ["pek3.eterm.com.cn", "pek8.eterm.com.cn", "pek1.eterm.com.cn", "10.6.168.100", "10.6.168.103", "10.6.168.104", "10.6.168.108", "10.6.168.118", "10.6.185.118"] },
-  proxy: { enabled: false, noAuth: true, username: "", remember: false, type: "Socks5", host: "", port: 1080 },
-  mail: { useOutlook: true, noAuth: true, username: "", remember: false, smtpHost: "", smtpPort: 25 },
-  db: { noAuth: true, username: "", remember: false, dsn: "", table: "", useBackend: false, host: "", database: "", user: "" },
-  printer: { mode: "\u672C\u5730\u76F4\u63A5\u6253\u5370", fontSize: 50, port: "LPT1", model: "\u7C7B\u578B8(BSP)", fullScreen: false, toFile: false, filePath: "", overwrite: false, printServer: false, netHost: "172.20.2.87", netPort: 5e4 },
-  keys: DEFAULT_KEYS,
-  batch: { bindings: DEFAULT_BATCH, draftContent: "" },
-  worklog: { perSession: false, disabled: true, recordTime: true, target: "\u6587\u4EF6", defaultName: true, fileName: "2026_12_29.log", defaultPath: true, path: "D:\\Program Files (x86)\\Travelsky\\eTerm3", overwrite: true },
-  cities: DEFAULT_CITIES,
-  airlines: DEFAULT_AIRLINES,
-  appearance: { fontFamily: "", fontSize: 15, foreground: "#33ff33", background: "#000000" }
+var LEGACY_FUNC = {
+  ERASE_ALL: ["ERASE_ALL_INCLUDE_ATTRIBUTES", "ERASE_ALL_EXCEPT_ATTRIBUTES"]
 };
+var DEFAULT_BATCH_NAMES = [
+  "\u5E2E\u52A9",
+  "\u67E5\u8BE2\u5EA7\u4F4D",
+  "\u63D0\u53D6 PNR",
+  "\u5FEB\u901F\u8BA2\u4F4D",
+  "\u56FD\u5185\u8BC1\u4EF6",
+  "\u56FD\u9645\u8BC1\u4EF6",
+  "\u7B7E\u6CE8 1",
+  "\u51FA\u7968\u65F6\u9650"
+];
+var DEFAULT_BATCH = DEFAULT_BATCH_NAMES.map((name, i) => ({
+  key: `Ctrl+F${i + 1}`,
+  name,
+  content: ""
+}));
+var DEFAULT_APPEARANCE = { fontFamily: "", fontSize: 15, foreground: "#33ff33", background: "#000000" };
+var DEFAULT_SETTINGS = {
+  general: { sealCallback: true, monitorPrinter: true, maxHistoryScreens: 20 },
+  user: { username: "", secureTransport: true, server: DEFAULT_SERVERS[0], port: 443, servers: [...DEFAULT_SERVERS] },
+  proxy: { enabled: false, noAuth: true, username: "", type: "Socks5", host: "", port: 1080 },
+  keys: KEY_ACTIONS,
+  batch: { bindings: DEFAULT_BATCH },
+  appearance: DEFAULT_APPEARANCE
+};
+var STORAGE_KEY = "skyterm.params.settings.v1";
+var PROXY_PASSWORD_KEY = "skyterm.proxyPassword.v1";
+var PARAMS_CHANGED_EVENT = "skyterm:params-changed";
+var BATCH_RUN_EVENT = "skyterm:run-batch";
+var HOTKEY_RE = /^(?:(?:Ctrl|Alt|Shift)\+)*(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|PageUp|PageDown|Insert|Delete|Home|End|Space|Tab)$/;
+var SPECIAL_KEYS = {
+  pageup: "PageUp",
+  pagedown: "PageDown",
+  insert: "Insert",
+  delete: "Delete",
+  home: "Home",
+  end: "End",
+  space: "Space",
+  tab: "Tab"
+};
+function normalizeHotkey(input) {
+  const parts = input.trim().split("+").map((p) => p.trim()).filter((p) => p.length > 0);
+  if (parts.length === 0) return "";
+  const rawKey = parts.pop();
+  const lower = rawKey.toLowerCase();
+  const key = SPECIAL_KEYS[lower] ?? (/^f\d{1,2}$/i.test(rawKey) ? rawKey.toUpperCase() : rawKey.length === 1 ? rawKey.toUpperCase() : rawKey[0].toUpperCase() + rawKey.slice(1).toLowerCase());
+  const mods = [];
+  for (const p of parts) {
+    const low = p.toLowerCase();
+    if (low === "ctrl" || low === "control") {
+      if (!mods.includes("Ctrl")) mods.push("Ctrl");
+    } else if (low === "alt" || low === "option") {
+      if (!mods.includes("Alt")) mods.push("Alt");
+    } else if (low === "shift") {
+      if (!mods.includes("Shift")) mods.push("Shift");
+    }
+  }
+  return [...mods, key].join("+");
+}
+function isValidHotkey(value) {
+  const key = normalizeHotkey(value);
+  if (!HOTKEY_RE.test(key)) return false;
+  return !/^[A-Z0-9]$/.test(key);
+}
+function normalizeKeys(stored) {
+  const list = Array.isArray(stored) ? stored : [];
+  return KEY_ACTIONS.map((action) => {
+    const names = [action.func, ...LEGACY_FUNC[action.func] ?? []];
+    const found = list.find((k) => typeof k?.func === "string" && names.includes(k.func) && typeof k.key === "string" && isValidHotkey(k.key));
+    return { func: action.func, desc: action.desc, key: found ? normalizeHotkey(String(found.key)) : action.key };
+  });
+}
+function normalizeBatch(stored) {
+  if (!Array.isArray(stored) || stored.length === 0) return DEFAULT_BATCH;
+  const out = [];
+  for (const item of stored) {
+    if (typeof item?.key !== "string") continue;
+    const key = normalizeHotkey(item.key);
+    if (!isValidHotkey(key)) continue;
+    out.push({
+      key,
+      name: typeof item.name === "string" ? item.name : "",
+      content: typeof item.content === "string" ? item.content : ""
+    });
+  }
+  return out.length > 0 ? out : DEFAULT_BATCH;
+}
 function loadProxyPassword() {
   try {
-    return localStorage.getItem("skyterm.proxyPassword.v1") ?? "";
+    return localStorage.getItem(PROXY_PASSWORD_KEY) ?? "";
   } catch {
     return "";
   }
 }
+function saveProxyPassword(password) {
+  try {
+    localStorage.setItem(PROXY_PASSWORD_KEY, password);
+  } catch {
+  }
+}
 function loadParamSettings() {
+  const fallback = () => ({ ...DEFAULT_SETTINGS, user: { ...DEFAULT_SETTINGS.user, servers: [...DEFAULT_SERVERS] }, batch: { bindings: [...DEFAULT_BATCH] } });
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
+    if (!raw) return fallback();
     const parsed = JSON.parse(raw);
+    const userMerged = { ...DEFAULT_SETTINGS.user, ...parsed.user ?? {} };
+    const servers = Array.isArray(userMerged.servers) && userMerged.servers.filter((s) => typeof s === "string" && s.trim()).length > 0 ? userMerged.servers.filter((s) => typeof s === "string" && s.trim()) : [...DEFAULT_SERVERS];
     return {
       general: { ...DEFAULT_SETTINGS.general, ...parsed.general ?? {} },
-      user: (() => {
-        const merged = { ...DEFAULT_SETTINGS.user, ...parsed.user ?? {} };
-        if (merged.server === "119.254.234.92" || Array.isArray(merged.servers) && merged.servers.length === 1 && merged.servers[0] === "119.254.234.92") return DEFAULT_SETTINGS.user;
-        return merged;
-      })(),
+      user: {
+        username: typeof userMerged.username === "string" ? userMerged.username : "",
+        secureTransport: userMerged.secureTransport !== false,
+        server: typeof userMerged.server === "string" && userMerged.server ? userMerged.server : servers[0],
+        port: Number.isFinite(userMerged.port) ? userMerged.port : 443,
+        servers
+      },
       proxy: { ...DEFAULT_SETTINGS.proxy, ...parsed.proxy ?? {} },
-      mail: { ...DEFAULT_SETTINGS.mail, ...parsed.mail ?? {} },
-      db: { ...DEFAULT_SETTINGS.db, ...parsed.db ?? {} },
-      printer: { ...DEFAULT_SETTINGS.printer, ...parsed.printer ?? {} },
-      keys: Array.isArray(parsed.keys) && parsed.keys.length > 0 ? parsed.keys : DEFAULT_KEYS,
-      batch: { ...DEFAULT_SETTINGS.batch, ...parsed.batch ?? {} },
-      worklog: { ...DEFAULT_SETTINGS.worklog, ...parsed.worklog ?? {} },
-      cities: Array.isArray(parsed.cities) && parsed.cities.length > 0 ? parsed.cities : DEFAULT_CITIES,
-      airlines: Array.isArray(parsed.airlines) && parsed.airlines.length > 0 ? parsed.airlines : DEFAULT_AIRLINES,
-      appearance: { ...DEFAULT_SETTINGS.appearance, ...parsed.appearance ?? {} }
+      keys: normalizeKeys(parsed.keys),
+      batch: { bindings: normalizeBatch(parsed.batch?.bindings) },
+      appearance: { ...DEFAULT_APPEARANCE, ...parsed.appearance ?? {} }
     };
   } catch {
-    return DEFAULT_SETTINGS;
+    return fallback();
   }
 }
-function saveSettings(settings) {
+function saveParamSettings(settings) {
+  const cleaned = {
+    general: { ...settings.general },
+    user: { ...settings.user, servers: settings.user.servers.map((s) => s.trim()).filter(Boolean) },
+    proxy: { ...settings.proxy, host: settings.proxy.host.trim(), username: settings.proxy.username.trim() },
+    keys: settings.keys.map((k) => ({ func: k.func, desc: k.desc, key: normalizeHotkey(k.key) })),
+    batch: { bindings: settings.batch.bindings.map((b) => ({ key: normalizeHotkey(b.key), name: b.name.trim(), content: b.content })) },
+    appearance: { ...settings.appearance, fontFamily: settings.appearance.fontFamily.trim() }
+  };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+  } catch {
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(PARAMS_CHANGED_EVENT));
   } catch {
   }
 }
-var TREE = [
-  { id: "general", label: "\u5168\u5C40\u53C2\u6570\u914D\u7F6E", depth: 0, hasChildren: true },
-  { id: "users-info", label: "\u7528\u6237\u3001\u4EE3\u7406\u670D\u52A1\u5668\u8BBE\u5B9A", depth: 1, hasChildren: true },
-  { id: "user", label: "\u7528\u6237\u8BBE\u5B9A", depth: 2 },
-  { id: "proxy", label: "\u4EE3\u7406\u670D\u52A1\u5668\u8BBE\u5B9A", depth: 2 },
-  { id: "mail-info", label: "\u90AE\u4EF6\u3001\u6570\u636E\u5E93\u8BBE\u5B9A", depth: 1, hasChildren: true },
-  { id: "mail", label: "\u90AE\u4EF6\u8BBE\u5B9A", depth: 2 },
-  { id: "db", label: "\u6570\u636E\u5E93\u8BBE\u5B9A", depth: 2 },
-  { id: "printer", label: "\u672C\u5730\u6253\u5370\u8BBE\u5B9A", depth: 1 },
-  { id: "keyboard-info", label: "\u952E\u76D8\u8BBE\u5B9A", depth: 1, hasChildren: true },
-  { id: "keyboard", label: "\u952E\u76D8\u8BBE\u5B9A", depth: 2 },
-  { id: "batch", label: "\u6279\u5904\u7406\u8BBE\u5B9A", depth: 2 },
-  { id: "worklog", label: "\u5DE5\u4F5C\u65E5\u5FD7\u8BBE\u5B9A", depth: 1 },
-  { id: "cities", label: "\u57CE\u5E02\u4EE3\u7801\u8BBE\u5B9A", depth: 1 },
-  { id: "airlines", label: "\u822A\u7A7A\u516C\u53F8\u4EE3\u7801\u8BBE\u5B9A", depth: 1 },
-  { id: "session-info", label: "Session\u53C2\u6570\u8BBE\u5B9A", depth: 1, hasChildren: true },
-  { id: "session1-info", label: "Session1 \u53C2\u6570\u8BBE\u5B9A", depth: 2, hasChildren: true },
-  { id: "session-print", label: "\u6253\u5370\u8BBE\u5B9A", depth: 3 },
-  { id: "session-font", label: "\u5B57\u4F53/\u989C\u8272\u8BBE\u5B9A", depth: 3 }
-];
-function Check({ label, checked, onChange, disabled = false }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-check", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked, disabled, onChange: (e) => onChange(e.target.checked) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: label })
-  ] });
+var PAGE_IDS = ["connection", "appearance", "policy", "keys", "printing"];
+var PAGE_LABELS = {
+  connection: "\u8FDE\u63A5\u4E0E\u767B\u5F55",
+  appearance: "\u7EC8\u7AEF\u5916\u89C2",
+  policy: "\u8FDE\u63A5\u7B56\u7565",
+  keys: "\u952E\u76D8\u4E0E\u6279\u5904\u7406",
+  printing: "\u6253\u5370\u4E0E\u901A\u77E5"
+};
+function normalizeSettingsPage(page) {
+  if (page && PAGE_IDS.includes(page)) return page;
+  const legacy = {
+    general: "connection",
+    "users-info": "connection",
+    user: "connection",
+    proxy: "connection",
+    "mail-info": "printing",
+    mail: "printing",
+    printer: "printing",
+    "session-print": "printing",
+    "session-info": "appearance",
+    "session1-info": "appearance",
+    "session-font": "appearance",
+    "keyboard-info": "keys",
+    keyboard: "keys",
+    batch: "keys",
+    worklog: "printing",
+    cities: "keys",
+    airlines: "keys",
+    db: "printing"
+  };
+  return page && legacy[page] || "connection";
 }
-function Field({ label, children, wide = false }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: `skyterm-ps-field${wide ? " skyterm-ps-field-wide" : ""}`, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: label }),
+var pendingPage;
+var pageListeners = /* @__PURE__ */ new Set();
+function requestSettingsPage(page) {
+  const next = normalizeSettingsPage(page);
+  if (pageListeners.size > 0) {
+    pendingPage = void 0;
+    for (const listener of pageListeners) listener(next);
+    return;
+  }
+  pendingPage = next;
+}
+function consumePendingSettingsPage() {
+  const next = pendingPage;
+  pendingPage = void 0;
+  return next;
+}
+function subscribeSettingsPage(listener) {
+  pageListeners.add(listener);
+  return () => {
+    pageListeners.delete(listener);
+  };
+}
+function runBatchBinding(binding) {
+  const content = binding.content.trim();
+  if (!content) return false;
+  try {
+    const handled = !window.dispatchEvent(new CustomEvent(BATCH_RUN_EVENT, { detail: { content }, cancelable: true }));
+    if (handled) return true;
+  } catch {
+  }
+  return false;
+}
+var SKINS = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
+var SKIN_LABELS = {
+  "eterm-light": "eTerm \u767D\uFF08\u767D\u6846\u9ED1\u5C4F \xB7 \u9ED8\u8BA4\uFF09",
+  "claude-dark": "Claude \u9ED1\uFF08\u5168\u9ED1\uFF09",
+  "follow-dsh": "\u8DDF\u968F DSH",
+  "follow-system": "\u8DDF\u968F\u7CFB\u7EDF",
+  "classic-green": "\u7ECF\u5178\u7EFF \u2014 ETERM \u9ED1\u5C4F",
+  amber: "\u7425\u73C0 \u2014 ETERM \u9ED1\u5C4F",
+  paper: "\u767D\u5E95",
+  "high-contrast": "\u9AD8\u5BF9\u6BD4",
+  midnight: "\u6DF1\u84DD"
+};
+var HOST_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$|^\[[0-9A-Fa-f:]+\]$/;
+var COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+var FONT_RE = /^[A-Za-z0-9 ,._"'-]*$/;
+function isIntInRange(value, min, max) {
+  return Number.isInteger(value) && value >= min && value <= max;
+}
+function validateParamSettings(draft, password, cfg) {
+  const issues = [];
+  const add = (page, message) => {
+    issues.push({ page, message });
+  };
+  const { user, proxy } = draft;
+  if (user.servers.length === 0) add("connection", "\u670D\u52A1\u5668\u5730\u5740\u5217\u8868\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u9ED8\u8BA4\u670D\u52A1\u5668");
+  const seenServers = /* @__PURE__ */ new Set();
+  for (const raw of user.servers) {
+    const server = raw.trim();
+    if (!server) {
+      add("connection", "\u670D\u52A1\u5668\u5730\u5740\u5217\u8868\u4E2D\u5B58\u5728\u7A7A\u5730\u5740");
+      continue;
+    }
+    if (!HOST_RE.test(server)) add("connection", `\u670D\u52A1\u5668\u5730\u5740\u300C${server}\u300D\u683C\u5F0F\u65E0\u6548\uFF1A\u53EA\u586B\u5199\u4E3B\u673A\u540D\u6216 IP\uFF0C\u4E0D\u8981\u5E26\u534F\u8BAE\u3001\u7AEF\u53E3\u6216\u8DEF\u5F84`);
+    if (seenServers.has(server)) add("connection", `\u670D\u52A1\u5668\u5730\u5740\u300C${server}\u300D\u91CD\u590D`);
+    seenServers.add(server);
+  }
+  if (!user.server.trim()) add("connection", "\u8BF7\u9009\u62E9\u9ED8\u8BA4\u670D\u52A1\u5668\u5730\u5740");
+  else if (!user.servers.includes(user.server.trim())) add("connection", "\u9ED8\u8BA4\u670D\u52A1\u5668\u5FC5\u987B\u4F4D\u4E8E\u670D\u52A1\u5668\u5730\u5740\u5217\u8868\u4E2D");
+  if (!isIntInRange(user.port, 1, 65535)) add("connection", "\u7528\u6237\u8BBE\u5B9A\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
+  if (/[\r\n\t]/.test(user.username)) add("connection", "\u7528\u6237\u540D\u4E0D\u80FD\u5305\u542B\u63A7\u5236\u5B57\u7B26");
+  if (proxy.enabled) {
+    if (!proxy.host.trim()) add("connection", "\u5DF2\u542F\u7528\u4EE3\u7406\u670D\u52A1\u5668\uFF1A\u8BF7\u586B\u5199\u4EE3\u7406\u670D\u52A1\u5668\u5730\u5740");
+    else if (!HOST_RE.test(proxy.host.trim()) && !/^[A-Za-z0-9.-]+$/.test(proxy.host.trim())) add("connection", "\u4EE3\u7406\u670D\u52A1\u5668\u5730\u5740\u683C\u5F0F\u65E0\u6548");
+    if (!isIntInRange(proxy.port, 1, 65535)) add("connection", "\u4EE3\u7406\u670D\u52A1\u5668\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
+    if (proxy.type !== "Socks5" && proxy.type !== "HTTP") add("connection", "\u4EE3\u7406\u7C7B\u578B\u53EA\u652F\u6301 Socks5 \u6216 HTTP");
+    if (!proxy.noAuth && !proxy.username.trim()) add("connection", "\u4EE3\u7406\u670D\u52A1\u5668\u9700\u8981\u8BA4\u8BC1\uFF1A\u8BF7\u586B\u5199\u7528\u6237\u540D\uFF0C\u6216\u52FE\u9009\u300C\u4E0D\u9700\u8981\u8BA4\u8BC1\u300D");
+    if (!proxy.noAuth && password.length > 0 && /[\r\n]/.test(password)) add("connection", "\u4EE3\u7406\u5BC6\u7801\u4E0D\u80FD\u5305\u542B\u6362\u884C\u7B26");
+  }
+  if (!SKINS.includes(cfg.skin)) add("appearance", "\u7EC8\u7AEF\u76AE\u80A4\u4E0D\u5728\u53EF\u9009\u8303\u56F4\u5185");
+  if (!isIntInRange(cfg.cols, 24, 200)) add("appearance", "\u7EC8\u7AEF\u5217\u6570\u9700\u4E3A 24\u2013200 \u7684\u6574\u6570");
+  if (!isIntInRange(cfg.rows, 5, 100)) add("appearance", "\u7EC8\u7AEF\u884C\u6570\u9700\u4E3A 5\u2013100 \u7684\u6574\u6570");
+  if (!isIntInRange(cfg.fontSize, 8, 40)) add("appearance", "\u7EC8\u7AEF\u5B57\u53F7\u9700\u4E3A 8\u201340 \u7684\u6574\u6570");
+  if (!isIntInRange(draft.general.maxHistoryScreens, 1, 999)) add("appearance", "\u4FDD\u7559\u5386\u53F2\u5C4F\u5E55\u6570\u9700\u4E3A 1\u2013999 \u7684\u6574\u6570");
+  if (!isIntInRange(draft.appearance.fontSize, 8, 40)) add("appearance", "\u4F1A\u8BDD\u5B57\u53F7\u9700\u4E3A 8\u201340 \u7684\u6574\u6570");
+  if (!COLOR_RE.test(draft.appearance.foreground)) add("appearance", "\u4F1A\u8BDD\u524D\u666F\u8272\u9700\u4E3A #RRGGBB \u516D\u4F4D\u5341\u516D\u8FDB\u5236\u989C\u8272");
+  if (!COLOR_RE.test(draft.appearance.background)) add("appearance", "\u4F1A\u8BDD\u80CC\u666F\u8272\u9700\u4E3A #RRGGBB \u516D\u4F4D\u5341\u516D\u8FDB\u5236\u989C\u8272");
+  if (!FONT_RE.test(draft.appearance.fontFamily)) add("appearance", "\u4F1A\u8BDD\u5B57\u4F53\u53EA\u80FD\u5305\u542B\u5B57\u4F53\u540D\u79F0\u3001\u7A7A\u683C\u3001\u9017\u53F7\u4E0E\u5F15\u53F7");
+  if (draft.appearance.fontFamily.length > 80) add("appearance", "\u4F1A\u8BDD\u5B57\u4F53\u540D\u79F0\u8FC7\u957F\uFF08\u6700\u591A 80 \u5B57\u7B26\uFF09");
+  const p = cfg.policy;
+  if (!Number.isFinite(p.heartbeatIntervalMs) || p.heartbeatIntervalMs < 0) add("policy", "\u5FC3\u8DF3\u95F4\u9694\u4E0D\u80FD\u4E3A\u8D1F\u6570");
+  if (!Number.isFinite(p.heartbeatTimeoutMs) || p.heartbeatTimeoutMs < 0) add("policy", "\u5FC3\u8DF3\u8D85\u65F6\u4E0D\u80FD\u4E3A\u8D1F\u6570");
+  if (p.heartbeatIntervalMs > 0 && p.heartbeatTimeoutMs > 0 && p.heartbeatTimeoutMs < p.heartbeatIntervalMs) add("policy", "\u5FC3\u8DF3\u8D85\u65F6\u5FC5\u987B\u4E0D\u5C0F\u4E8E\u5FC3\u8DF3\u95F4\u9694");
+  if (!Number.isFinite(p.backoffBaseMs) || p.backoffBaseMs < 100) add("policy", "\u91CD\u8FDE\u9000\u907F\u57FA\u6570\u81F3\u5C11 100 ms");
+  if (!Number.isFinite(p.backoffMaxMs) || p.backoffMaxMs < p.backoffBaseMs) add("policy", "\u9000\u907F\u4E0A\u9650\u9700\u4E0D\u5C0F\u4E8E\u9000\u907F\u57FA\u6570");
+  if (p.heartbeatIntervalMs > 0 && p.heartbeatTimeoutMs > 0 && p.heartbeatTimeoutMs > 8e3 && p.heartbeatIntervalMs < 1e3) add("policy", "\u5FC3\u8DF3\u95F4\u9694\u8FC7\u77ED\uFF08\u5C11\u4E8E 1 \u79D2\uFF09\u4F1A\u6301\u7EED\u5360\u7528\u8FDE\u63A5\uFF0C\u8BF7\u8C03\u5927\u95F4\u9694\u6216\u5173\u95ED\u5FC3\u8DF3");
+  if (p.heartbeatIntervalMs > 0 && p.heartbeatString.length === 0) add("policy", "\u5FC3\u8DF3\u95F4\u9694\u5927\u4E8E 0 \u65F6\uFF0C\u5FC3\u8DF3\u5185\u5BB9\u4E0D\u80FD\u4E3A\u7A7A");
+  if (p.heartbeatString.length > 64) add("policy", "\u5FC3\u8DF3\u5185\u5BB9\u6700\u591A 64 \u4E2A\u5B57\u7B26");
+  if (!p.reconnect && p.maxReconnect !== 0) add("policy", "\u5173\u95ED\u81EA\u52A8\u91CD\u8FDE\u65F6\u91CD\u8FDE\u6B21\u6570\u5E94\u4E3A 0");
+  const usedKeys = /* @__PURE__ */ new Map();
+  for (const action of KEY_ACTIONS) {
+    const binding = draft.keys.find((k) => k.func === action.func);
+    if (!binding) {
+      add("keys", `\u952E\u76D8\u8BBE\u5B9A\u7F3A\u5C11\u52A8\u4F5C\u300C${action.desc}\u300D`);
+      continue;
+    }
+    if (!isValidHotkey(binding.key)) {
+      add("keys", `\u952E\u76D8\u8BBE\u5B9A\u300C${action.desc}\u300D\u7684\u6309\u952E\u300C${binding.key}\u300D\u65E0\u6548\uFF08\u793A\u4F8B\uFF1AF3\u3001Ctrl+L\u3001Ctrl+Alt+K\uFF1B\u5355\u5B57\u6BCD\u5FC5\u987B\u5E26\u4FEE\u9970\u952E\uFF09`);
+      continue;
+    }
+    const key = normalizeHotkey(binding.key);
+    const prev = usedKeys.get(key);
+    if (prev) add("keys", `\u5FEB\u6377\u952E ${key} \u88AB\u300C${prev}\u300D\u548C\u300C${action.desc}\u300D\u540C\u65F6\u5360\u7528`);
+    else usedKeys.set(key, action.desc);
+  }
+  if (draft.batch.bindings.length === 0) add("keys", "\u6279\u5904\u7406\u8BBE\u5B9A\u81F3\u5C11\u4FDD\u7559\u4E00\u6761");
+  const batchKeys = /* @__PURE__ */ new Set();
+  draft.batch.bindings.forEach((binding, index) => {
+    const label = binding.name.trim() || `\u7B2C ${index + 1} \u6761`;
+    if (!binding.name.trim()) add("keys", `\u6279\u5904\u7406\u7B2C ${index + 1} \u6761\u7F3A\u5C11\u540D\u79F0`);
+    if (binding.name.length > 40) add("keys", `\u6279\u5904\u7406\u300C${label}\u300D\u540D\u79F0\u8FC7\u957F\uFF08\u6700\u591A 40 \u5B57\u7B26\uFF09`);
+    if (!isValidHotkey(binding.key)) {
+      add("keys", `\u6279\u5904\u7406\u300C${label}\u300D\u7684\u5FEB\u6377\u952E\u300C${binding.key}\u300D\u65E0\u6548\uFF08\u793A\u4F8B\uFF1ACtrl+F1\u3001Ctrl+Alt+1\uFF09`);
+      return;
+    }
+    const key = normalizeHotkey(binding.key);
+    if (batchKeys.has(key)) add("keys", `\u6279\u5904\u7406\u5FEB\u6377\u952E ${key} \u91CD\u590D`);
+    batchKeys.add(key);
+    const keyboardOwner = usedKeys.get(key);
+    if (keyboardOwner) add("keys", `\u6279\u5904\u7406\u300C${label}\u300D\u7684\u5FEB\u6377\u952E ${key} \u4E0E\u952E\u76D8\u8BBE\u5B9A\u300C${keyboardOwner}\u300D\u51B2\u7A81`);
+    if (binding.content.length > 4e3) add("keys", `\u6279\u5904\u7406\u300C${label}\u300D\u7684\u5185\u5BB9\u8FC7\u957F\uFF08\u6700\u591A 4000 \u5B57\u7B26\uFF09`);
+    if (binding.content.includes("\n")) add("keys", `\u6279\u5904\u7406\u300C${label}\u300D\u5185\u5BB9\u5305\u542B\u6362\u884C\uFF1A\u4E00\u6761\u6279\u5904\u7406\u9879\u53EA\u53D1\u9001\u4E00\u6761\u6307\u4EE4`);
+  });
+  return issues;
+}
+function Card({ title, desc, children, extra }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "skyterm-set-card", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-cardhead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { className: "skyterm-set-cardtitle", children: title }),
+        desc ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "skyterm-set-carddesc", children: desc }) : null
+      ] }),
+      extra
+    ] }),
     children
   ] });
 }
-function NumInput({ value, onChange, min = 0, max = 999999, width }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-    "input",
-    {
-      className: "skyterm-input",
-      style: width ? { maxWidth: width } : void 0,
-      type: "number",
-      min,
-      max,
-      value,
-      onChange: (e) => onChange(Number(e.target.value) || 0)
-    }
-  );
+function Check({ checked, onChange, label, hint }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-check skyterm-set-check", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked, onChange: (e) => onChange(e.target.checked) }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: label }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-hint skyterm-set-checkhint", children: hint }) : null
+  ] });
 }
-function validateParamSettings(s) {
-  const errors = [];
-  const portOk = (p) => Number.isInteger(p) && p >= 1 && p <= 65535;
-  if (!Number.isInteger(s.general.maxHistoryScreens) || s.general.maxHistoryScreens < 1 || s.general.maxHistoryScreens > 999) errors.push("\u4FDD\u7559\u5386\u53F2\u8BB0\u5F55\u7684\u6700\u5927\u5C4F\u5E55\u6570\u9700\u4E3A 1\u2013999 \u7684\u6574\u6570");
-  if (!portOk(s.user.port)) errors.push("\u7528\u6237\u8BBE\u5B9A\u7684\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
-  if (s.user.servers.length === 0 || !s.user.server.trim()) errors.push("\u7528\u6237\u8BBE\u5B9A\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u670D\u52A1\u5668\u5730\u5740\u5E76\u8BBE\u7F6E\u9ED8\u8BA4\u670D\u52A1\u5668");
-  if (!s.user.servers.includes(s.user.server.trim())) errors.push("\u5F53\u524D\u670D\u52A1\u5668\u5730\u5740\u4E0D\u5728\u5DF2\u4FDD\u5B58\u5217\u8868\u4E2D\uFF0C\u8BF7\u5148\u52A0\u5165\u5217\u8868");
-  if (s.proxy.enabled) {
-    if (!s.proxy.host.trim()) errors.push("\u5DF2\u542F\u7528\u4EE3\u7406\u670D\u52A1\u5668\uFF1A\u8BF7\u586B\u5199\u4EE3\u7406\u670D\u52A1\u5668\u5730\u5740");
-    if (!portOk(s.proxy.port)) errors.push("\u4EE3\u7406\u670D\u52A1\u5668\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
-  }
-  if (!s.mail.useOutlook) {
-    if (!s.mail.noAuth && !s.mail.username.trim()) errors.push("\u90AE\u4EF6\u8BBE\u5B9A\uFF1A\u8BF7\u586B\u5199\u7528\u6237\u540D\u6216\u52FE\u9009\u300C\u4E0D\u9700\u8981\u8BA4\u8BC1\u300D");
-    if (!s.mail.smtpHost.trim()) errors.push("\u90AE\u4EF6\u8BBE\u5B9A\uFF1A\u8BF7\u586B\u5199 SMTP \u670D\u52A1\u5668\u5730\u5740");
-    if (!portOk(s.mail.smtpPort)) errors.push("\u90AE\u4EF6\u8BBE\u5B9A\uFF1ASMTP \u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
-  }
-  if (!s.printer.fontSize || s.printer.fontSize < 6 || s.printer.fontSize > 200) errors.push("\u6253\u5370\u673A\u5B57\u4F53\u5927\u5C0F\u9700\u5728 6\u2013200 \u4E4B\u95F4");
-  if (!portOk(s.printer.netPort)) errors.push("\u7F51\u7EDC\u6253\u5370\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
-  if (s.keys.some((k) => !k.func.trim() || !k.key.trim())) errors.push("\u952E\u76D8\u8BBE\u5B9A\u5B58\u5728\u7A7A\u7684\u529F\u80FD\u6216\u952E\u503C");
-  if (s.batch.bindings.some((b) => !b.key.trim() || !b.name.trim())) errors.push("\u6279\u5904\u7406\u8BBE\u5B9A\u5B58\u5728\u7A7A\u7684\u5FEB\u6377\u952E\u6216\u6279\u5904\u7406\u540D\u79F0");
-  if (s.cities.some((c) => !c.name.trim() || !c.code.trim())) errors.push("\u57CE\u5E02\u4EE3\u7801\u8BBE\u5B9A\u5B58\u5728\u7A7A\u7684\u57CE\u5E02\u540D\u79F0\u6216\u4E09\u5B57\u7801");
-  if (s.airlines.some((a) => !a.cn.trim() || !a.code.trim())) errors.push("\u822A\u7A7A\u516C\u53F8\u4EE3\u7801\u8BBE\u5B9A\u5B58\u5728\u7A7A\u7684\u540D\u79F0\u6216\u4E8C\u5B57\u7801");
-  if (!/^#[0-9a-fA-F]{6}$/.test(s.appearance.foreground) || !/^#[0-9a-fA-F]{6}$/.test(s.appearance.background)) errors.push("\u5B57\u4F53/\u989C\u8272\u8BBE\u5B9A\u7684\u989C\u8272\u503C\u5FC5\u987B\u4E3A 6 \u4F4D\u5341\u516D\u8FDB\u5236\u989C\u8272");
-  if (s.appearance.fontSize < 8 || s.appearance.fontSize > 40) errors.push("\u5B57\u4F53/\u989C\u8272\u8BBE\u5B9A\u7684\u5B57\u53F7\u9700\u5728 8\u201340 \u4E4B\u95F4");
-  return errors;
+var ICON_REFRESH = "\u21BB";
+function ParamSettingsDialog({ client, onClose, onLog, initialPage, embedded = false }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(SettingsBody, { client, onClose, onLog, initialPage, embedded });
 }
-function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance, embedded = false }) {
-  const [settings, setSettings] = (0, import_react4.useState)(loadParamSettings);
-  const [page, setPage] = (0, import_react4.useState)(initialPage ?? "general");
-  const [dirty, setDirty] = (0, import_react4.useState)(false);
-  const [passwords, setPasswords] = (0, import_react4.useState)({ proxy: loadProxyPassword() });
-  const setSlice = (key, value) => {
-    setSettings((prev) => ({ ...prev, [key]: value }));
-    setDirty(true);
-  };
-  const password = (name) => passwords[name] ?? "";
-  const setPassword = (name, value) => {
-    setPasswords((prev) => ({ ...prev, [name]: value }));
-    setDirty(true);
-  };
-  const persistCredentials = () => {
-    try {
-      localStorage.setItem("skyterm.proxyPassword.v1", passwords.proxy ?? "");
-    } catch {
-    }
-  };
-  const errors = (0, import_react4.useMemo)(() => validateParamSettings(settings), [settings]);
-  const apply2 = () => {
-    if (errors.length > 0) {
-      onLog?.(`\u53C2\u6570\u6821\u9A8C\u672A\u901A\u8FC7\uFF1A${errors[0]}`);
+function SettingsBody({ client, onClose, onLog, initialPage, embedded }) {
+  const [draft, setDraft] = (0, import_react4.useState)(() => loadParamSettings());
+  const [proxyPassword, setProxyPassword] = (0, import_react4.useState)(() => loadProxyPassword());
+  const [serverInput, setServerInput] = (0, import_react4.useState)("");
+  const [appearanceTouched, setAppearanceTouched] = (0, import_react4.useState)(false);
+  const [page, setPage] = (0, import_react4.useState)(() => pendingPage ?? normalizeSettingsPage(initialPage));
+  const [cfg, setCfg] = (0, import_react4.useState)(() => {
+    const c = client.getConfig();
+    return { defaultMode: c.defaultMode, skin: c.skin, cols: c.cols, rows: c.rows, fontSize: c.fontSize, policy: c.policy };
+  });
+  const [issues, setIssues] = (0, import_react4.useState)([]);
+  const [saved, setSaved] = (0, import_react4.useState)(false);
+  const [saving, setSaving] = (0, import_react4.useState)(false);
+  const [overrideOn, setOverrideOn] = (0, import_react4.useState)(false);
+  const [clientState, setClientState] = (0, import_react4.useState)(() => client.getState());
+  const [printer, setPrinter] = (0, import_react4.useState)(void 0);
+  const [printerLoading, setPrinterLoading] = (0, import_react4.useState)(false);
+  const [focusIssue, setFocusIssue] = (0, import_react4.useState)(0);
+  const log = (0, import_react4.useCallback)((text, level = "info") => {
+    if (onLog) onLog(text, level);
+    else client.log(text, level);
+  }, [client, onLog]);
+  (0, import_react4.useEffect)(() => client.subscribe(setClientState), [client]);
+  (0, import_react4.useEffect)(() => {
+    consumePendingSettingsPage();
+    return subscribeSettingsPage(setPage);
+  }, []);
+  (0, import_react4.useEffect)(() => {
+    let cancelled = false;
+    void client.refreshConfig().then((c) => {
+      if (cancelled) return;
+      setCfg({ defaultMode: c.defaultMode, skin: c.skin, cols: c.cols, rows: c.rows, fontSize: c.fontSize, policy: c.policy });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+  const activeId = clientState.activeId;
+  const activeSession = clientState.sessions.find((s) => s.id === activeId);
+  const activeKey = activeId ?? "";
+  const lastActiveRef = (0, import_react4.useRef)("__init__");
+  (0, import_react4.useEffect)(() => {
+    if (lastActiveRef.current === activeKey) return;
+    lastActiveRef.current = activeKey;
+    setOverrideOn(Boolean(activeKey && client.getState().appearances[activeKey]));
+  }, [activeKey, client]);
+  const refreshPrinters = (0, import_react4.useCallback)(() => {
+    setPrinterLoading(true);
+    void client.detectPrinters().then((info) => {
+      setPrinterLoading(false);
+      setPrinter(info ?? { detected: false, systemPrinter: null, localStatus: "\u672A\u77E5", port: "\u672A\u77E5", type: "\u672A\u77E5", detail: "\u5BBF\u4E3B\u672A\u8FD4\u56DE\u6253\u5370\u673A\u68C0\u6D4B\u7ED3\u679C" });
+    });
+  }, [client]);
+  (0, import_react4.useEffect)(() => {
+    if (page === "printing" && printer === void 0 && !printerLoading) refreshPrinters();
+  }, [page, printer, printerLoading, refreshPrinters]);
+  const patch = (0, import_react4.useCallback)((key, value) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+    setSaved(false);
+  }, []);
+  const updateCfg = (0, import_react4.useCallback)((next) => {
+    setCfg((prev) => ({ ...prev, ...next }));
+    setSaved(false);
+  }, []);
+  const save = (0, import_react4.useCallback)(async () => {
+    const found = validateParamSettings(draft, proxyPassword, cfg);
+    if (found.length > 0) {
+      setIssues(found);
+      setSaved(false);
+      setFocusIssue((n) => n + 1);
+      setPage(found[0].page);
       return;
     }
-    persistCredentials();
-    saveSettings(settings);
-    setDirty(false);
-    onLog?.("\u53C2\u6570\u8BBE\u7F6E\u5DF2\u5E94\u7528\u5230\u672C\u673A");
-  };
-  const confirm2 = () => {
-    if (errors.length > 0) {
-      onLog?.(`\u53C2\u6570\u6821\u9A8C\u672A\u901A\u8FC7\uFF1A${errors[0]}`);
+    setSaving(true);
+    setIssues([]);
+    saveParamSettings(draft);
+    saveProxyPassword(proxyPassword);
+    const savedCfg = await client.saveConfig({
+      defaultMode: cfg.defaultMode,
+      skin: cfg.skin,
+      cols: cfg.cols,
+      rows: cfg.rows,
+      fontSize: cfg.fontSize,
+      policy: cfg.policy
+    });
+    setCfg({ defaultMode: savedCfg.defaultMode, skin: savedCfg.skin, cols: savedCfg.cols, rows: savedCfg.rows, fontSize: savedCfg.fontSize, policy: savedCfg.policy });
+    if (activeId && (overrideOn || appearanceTouched)) {
+      client.setAppearance(activeId, draft.appearance);
+      setOverrideOn(true);
+    }
+    setAppearanceTouched(false);
+    setSaving(false);
+    setSaved(true);
+    log(`\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u5E76\u751F\u6548\uFF1A${PAGE_LABELS[page]}`);
+  }, [draft, proxyPassword, cfg, overrideOn, appearanceTouched, activeId, client, log, page]);
+  const saveRef = (0, import_react4.useRef)(save);
+  saveRef.current = save;
+  (0, import_react4.useEffect)(() => {
+    const onKey = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void saveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const issuesByPage = (0, import_react4.useMemo)(() => {
+    const map = {};
+    for (const issue of issues) map[issue.page] = (map[issue.page] ?? 0) + 1;
+    return map;
+  }, [issues]);
+  const applyAppearanceNow = () => {
+    if (!activeId) {
+      log("\u5F53\u524D\u6CA1\u6709 SkyTerm \u4F1A\u8BDD\uFF1A\u5148\u6253\u5F00\u4F1A\u8BDD\uFF0C\u518D\u5E94\u7528\u5B57\u4F53/\u989C\u8272", "warn");
       return;
     }
-    persistCredentials();
-    saveSettings(settings);
-    setDirty(false);
-    onClose();
+    client.setAppearance(activeId, draft.appearance);
+    setOverrideOn(true);
+    setAppearanceTouched(false);
+    setSaved(false);
+    log("\u5B57\u4F53/\u989C\u8272\u5DF2\u5E94\u7528\u5230\u5F53\u524D\u4F1A\u8BDD");
   };
-  const content = (() => {
-    switch (page) {
-      case "general":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GeneralPage, { value: settings.general, onChange: (v) => setSlice("general", v) });
-      case "users-info":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(UsersInfoPage, {});
-      case "user":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(UserPage, { value: settings.user, onChange: (v) => setSlice("user", v), password: password("user"), onPassword: (v) => setPassword("user", v) });
-      case "proxy":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ProxyPage, { value: settings.proxy, onChange: (v) => setSlice("proxy", v), password: password("proxy"), onPassword: (v) => setPassword("proxy", v) });
-      case "mail-info":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(MailInfoPage, {});
-      case "mail":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(MailPage, { value: settings.mail, onChange: (v) => setSlice("mail", v), password: password("mail"), onPassword: (v) => setPassword("mail", v) });
-      case "db":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DbPage, { value: settings.db, onChange: (v) => setSlice("db", v), password: password("db"), onPassword: (v) => setPassword("db", v) });
-      case "printer":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PrinterPage, { value: settings.printer, onChange: (v) => setSlice("printer", v) });
-      case "keyboard-info":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(KeyboardInfoPage, {});
-      case "keyboard":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(KeyboardPage, { value: settings.keys, onChange: (v) => setSlice("keys", v) });
-      case "batch":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BatchPage, { value: settings.batch, onChange: (v) => setSlice("batch", v) });
-      case "worklog":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(WorklogPage, { value: settings.worklog, onChange: (v) => setSlice("worklog", v) });
-      case "cities":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-          ColumnListPage,
-          {
-            title: "\u57CE\u5E02\u4EE3\u7801",
-            columns: ["\u57CE\u5E02\u540D\u5B57", "\u57CE\u5E02\u62FC\u97F3", "\u4E09\u5B57\u7801"],
-            rows: settings.cities.map((c) => [c.name, c.pinyin, c.code]),
-            onChange: (rows) => setSlice("cities", rows.map((r) => ({ name: r[0] ?? "", pinyin: r[1] ?? "", code: r[2] ?? "" }))),
-            onSave: apply2
-          }
-        );
-      case "airlines":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-          ColumnListPage,
-          {
-            title: "\u822A\u7A7A\u516C\u53F8\u4EE3\u7801",
-            columns: ["\u822A\u7A7A\u516C\u53F8\u4E2D\u6587\u540D\u79F0", "\u822A\u7A7A\u516C\u53F8\u82F1\u6587\u540D\u79F0", "\u4E8C\u5B57\u4EE3\u7801"],
-            rows: settings.airlines.map((a) => [a.cn, a.en, a.code]),
-            onChange: (rows) => setSlice("airlines", rows.map((r) => ({ cn: r[0] ?? "", en: r[1] ?? "", code: r[2] ?? "" }))),
-            onSave: apply2
-          }
-        );
-      case "session-info":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(DescCard, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-desc-title", children: "Session \u53C2\u6570\u8BBE\u5B9A" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "notepad", size: 30 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "Session \u53C2\u6570\u8BBE\u5B9A" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u53EF\u5BF9\u4E0D\u540C Session \u5206\u522B\u8BBE\u7F6E\u6253\u5370\u4E0E\u5B57\u4F53\u989C\u8272\u3002\u5F53\u524D\u7248\u672C\u63D0\u4F9B Session1 \u7684\u300C\u6253\u5370\u8BBE\u5B9A\u300D\u4E0E\u300C\u5B57\u4F53/\u989C\u8272\u8BBE\u5B9A\u300D\u3002" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u8BF7\u5728\u5DE6\u4FA7\u5C55\u5F00 Session1 \u53C2\u6570\u8BBE\u5B9A\u540E\u9009\u62E9\u5BF9\u5E94\u9879\u76EE\u3002" })
-            ] })
+  const followSkin = () => {
+    if (!activeId) {
+      log("\u5F53\u524D\u6CA1\u6709 SkyTerm \u4F1A\u8BDD", "warn");
+      return;
+    }
+    client.setAppearance(activeId, void 0);
+    setOverrideOn(false);
+    setAppearanceTouched(false);
+    setSaved(false);
+    log("\u5F53\u524D\u4F1A\u8BDD\u5DF2\u6062\u590D\u8DDF\u968F\u76AE\u80A4");
+  };
+  const runBatch = (binding, index) => {
+    if (!binding.content.trim()) {
+      log(`\u6279\u5904\u7406\u7B2C ${index + 1} \u6761\u672A\u586B\u5199\u6307\u4EE4\u5185\u5BB9`, "warn");
+      return;
+    }
+    if (binding.content.includes("\n")) {
+      log("\u6279\u5904\u7406\u5185\u5BB9\u53EA\u80FD\u5305\u542B\u4E00\u6761\u6307\u4EE4", "warn");
+      return;
+    }
+    if (runBatchBinding(binding)) {
+      log(`\u5DF2\u53D1\u9001\u6279\u5904\u7406\u300C${binding.name || binding.key}\u300D\uFF1A${binding.content}`);
+      return;
+    }
+    const active = client.getActive();
+    if (!active || active.status !== "connected") {
+      log("\u6CA1\u6709\u5DF2\u8FDE\u63A5\u7684\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u53D1\u9001\u6279\u5904\u7406\u6307\u4EE4", "warn");
+      return;
+    }
+    void client.send(active.id, binding.content.trim());
+    log(`\u5DF2\u53D1\u9001\u6279\u5904\u7406\u300C${binding.name || binding.key}\u300D\uFF1A${binding.content}`);
+  };
+  const setUser = (next) => patch("user", { ...draft.user, ...next });
+  const setProxy = (next) => patch("proxy", { ...draft.proxy, ...next });
+  const setGeneral = (next) => patch("general", { ...draft.general, ...next });
+  const setAppearance = (next) => {
+    patch("appearance", { ...draft.appearance, ...next });
+    setAppearanceTouched(true);
+  };
+  const addServer = () => {
+    const raw = serverInput.trim();
+    if (!raw) return;
+    const server = raw.replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "").trim();
+    if (!server) return;
+    if (draft.user.servers.includes(server)) {
+      log(`\u670D\u52A1\u5668\u5730\u5740\u300C${server}\u300D\u5DF2\u5728\u5217\u8868\u4E2D`, "warn");
+      return;
+    }
+    setUser({ servers: [...draft.user.servers, server], server: draft.user.server || server });
+    setServerInput("");
+  };
+  const removeServer = (server) => {
+    const servers = draft.user.servers.filter((s) => s !== server);
+    setUser({ servers, server: draft.user.server === server ? servers[0] ?? "" : draft.user.server });
+  };
+  const resetServerList = () => {
+    setUser({ servers: [...DEFAULT_SERVERS], server: DEFAULT_SERVERS[0] });
+    setSaved(false);
+  };
+  const restoreKeys = () => {
+    setDraft((prev) => ({
+      ...prev,
+      keys: KEY_ACTIONS.map((a) => ({ func: a.func, desc: a.desc, key: a.key })),
+      batch: { bindings: DEFAULT_BATCH.map((b) => ({ ...b })) }
+    }));
+    setSaved(false);
+  };
+  const updateKey = (func, value) => {
+    patch("keys", draft.keys.map((k) => k.func === func ? { ...k, key: value } : k));
+  };
+  const updateBatch = (index, next) => {
+    patch("batch", { bindings: draft.batch.bindings.map((b, i) => i === index ? { ...b, ...next } : b) });
+  };
+  const addBatch = () => {
+    const used = new Set(draft.batch.bindings.map((b) => normalizeHotkey(b.key)));
+    let n = 9;
+    while (used.has(`Ctrl+F${n}`) || used.has(`Ctrl+F${n % 12 || 12}`)) n += 1;
+    const key = n <= 12 ? `Ctrl+F${n}` : `Ctrl+Alt+${n % 9 + 1}`;
+    patch("batch", { bindings: [...draft.batch.bindings, { key, name: `\u6279\u5904\u7406 ${draft.batch.bindings.length + 1}`, content: "" }] });
+  };
+  const removeBatch = (index) => {
+    patch("batch", { bindings: draft.batch.bindings.filter((_, i) => i !== index) });
+  };
+  const connectionPage = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { title: "\u7528\u6237\u8BBE\u5B9A", desc: "\u8FD9\u91CC\u4FDD\u5B58\u7684\u7528\u6237\u540D\u4E0E\u9ED8\u8BA4\u670D\u52A1\u5668\u4F1A\u76F4\u63A5\u5E26\u5165\u5728\u7EBF\u767B\u5F55\u6846\uFF1B\u767B\u5F55\u6846\u91CC\u7684\u670D\u52A1\u5668\u5730\u5740\u53EA\u8BFB\u4E0B\u62C9\uFF0C\u4E0D\u5141\u8BB8\u4E34\u65F6\u81EA\u5B9A\u4E49\u3002", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u7528\u6237\u540D" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              value: draft.user.username,
+              spellCheck: false,
+              autoComplete: "off",
+              onChange: (e) => setUser({ username: e.target.value })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u9ED8\u8BA4\u670D\u52A1\u5668\u5730\u5740" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", value: draft.user.server, onChange: (e) => setUser({ server: e.target.value }), children: [
+            draft.user.servers.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "", children: "\uFF08\u5217\u8868\u4E3A\u7A7A\uFF0C\u8BF7\u5148\u6DFB\u52A0\u670D\u52A1\u5668\uFF09" }) : null,
+            draft.user.servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: s, children: s }, s))
           ] })
-        ] });
-      case "session1-info":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(DescCard, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-desc-title", children: "Session1 \u53C2\u6570\u8BBE\u5B9A" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "settings", size: 30 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "Session1 \u53C2\u6570\u8BBE\u5B9A" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u8BF7\u9009\u62E9\u5DE6\u4FA7\u7684\u300C\u6253\u5370\u8BBE\u5B9A\u300D\u6216\u300C\u5B57\u4F53/\u989C\u8272\u8BBE\u5B9A\u300D\u3002" })
-            ] })
-          ] })
-        ] });
-      case "session-print":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(DescCard, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-desc-title", children: "Session1 \u6253\u5370\u8BBE\u5B9A" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "print", size: 30 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "Session1 \u6253\u5370\u8BBE\u5B9A" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { children: [
-                "\u5F53\u524D Session1 \u7684\u6253\u5370\u8F93\u51FA\u6CBF\u7528\u300C\u672C\u5730\u6253\u5370\u8BBE\u5B9A\u300D\uFF1A",
-                settings.printer.mode,
-                " \xB7 ",
-                settings.printer.port,
-                " \xB7 ",
-                settings.printer.model,
-                "\u3002"
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u5982\u9700\u66F4\u6539\uFF0C\u8BF7\u5230\u5DE6\u4FA7\u300C\u672C\u5730\u6253\u5370\u8BBE\u5B9A\u300D\u3002" })
-            ] })
-          ] })
-        ] });
-      case "session-font":
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-          FontColorPage,
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u7AEF\u53E3" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 1,
+              max: 65535,
+              value: draft.user.port,
+              onChange: (e) => setUser({ port: Number(e.target.value) })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4F20\u8F93\u65B9\u5F0F" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: draft.user.secureTransport, onChange: (v) => setUser({ secureTransport: v }), label: "\u5B89\u5168\u4F20\u8F93\uFF08TLS\uFF09", hint: "\u5173\u95ED\u540E\u6309\u666E\u901A TCP \u8FDE\u63A5" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-set-subhead", children: "\u53EF\u9009\u670D\u52A1\u5668\u5730\u5740\u5217\u8868" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-set-chips", children: draft.user.servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "skyterm-set-chip", "data-current": s === draft.user.server, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: s }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", "aria-label": `\u79FB\u9664 ${s}`, onClick: () => removeServer(s), children: "\xD7" })
+      ] }, s)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-inline", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "input",
           {
-            worklog: settings.worklog,
-            onWorklogChange: (v) => setSlice("worklog", v),
-            appearance: settings.appearance,
-            onAppearanceChange: (next, applied) => {
-              setSlice("appearance", next);
-              if (applied) onAppearance?.(next);
+            className: "skyterm-input",
+            value: serverInput,
+            placeholder: "\u6DFB\u52A0\u670D\u52A1\u5668\u5730\u5740\uFF0C\u5982 pek9.eterm.com.cn",
+            spellCheck: false,
+            onChange: (e) => setServerInput(e.target.value),
+            onKeyDown: (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addServer();
+              }
             }
           }
-        );
-    }
-  })();
-  const layout = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-layout", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("nav", { className: "skyterm-ps-tree", "aria-label": "\u53C2\u6570\u8BBE\u7F6E\u5BFC\u822A", children: TREE.map((node) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
-      "button",
-      {
-        type: "button",
-        className: "skyterm-ps-treeitem",
-        "data-depth": node.depth,
-        "data-active": page === node.id,
-        "data-group": node.hasChildren === true,
-        onClick: () => setPage(node.id),
-        children: [
-          node.hasChildren === true ? "\u25BE " : node.depth > 0 ? "\xB7 " : "",
-          node.label
-        ]
-      },
-      node.id
-    )) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-content", children: content })
-  ] });
-  const errorBox = errors.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-errors", role: "alert", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { children: [
-      "\u53C2\u6570\u6821\u9A8C\u672A\u901A\u8FC7\uFF08",
-      errors.length,
-      " \u9879\uFF09\uFF1A"
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { children: errors.map((message) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("li", { children: message }, message)) })
-  ] }) : null;
-  const footer = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-dialog-meta", children: errors.length > 0 ? "\u8BF7\u5148\u4FEE\u6B63\u6821\u9A8C\u9519\u8BEF\u540E\u518D\u4FDD\u5B58" : "\u5DF2\u6821\u9A8C\u5168\u90E8\u8BBE\u7F6E \xB7 \u4FDD\u5B58\u5728\u672C\u673A\u6D4F\u89C8\u5668 \xB7 \u4EE3\u7406/\u767B\u5F55\u51ED\u636E\u4EC5\u672C\u673A\u4F7F\u7528" }),
-    !embedded ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: onClose, children: "\u53D6\u6D88" }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", disabled: !dirty || errors.length > 0, onClick: apply2, children: "\u5E94\u7528" }),
-    !embedded ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary", disabled: errors.length > 0, onClick: confirm2, children: "\u786E\u5B9A" }) : null
-  ] });
-  if (embedded) {
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-embedded", children: [
-      errorBox,
-      layout,
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-embedded-foot", children: footer })
-    ] });
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-    Dialog,
-    {
-      title: "\u53C2\u6570\u8BBE\u7F6E",
-      onClose,
-      width: 900,
-      className: "skyterm-paramsettings",
-      footer: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-        errorBox,
-        footer
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: addServer, disabled: !serverInput.trim(), children: "\u6DFB\u52A0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: resetServerList, children: "\u6062\u590D\u9ED8\u8BA4\u5217\u8868" })
       ] }),
-      children: layout
-    }
-  );
-}
-function GeneralPage({ value, onChange }) {
-  const set = (patch) => onChange({ ...value, ...patch });
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-page skyterm-ps-general", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-checks", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u5C01\u53E3\u56DE\u8C03", checked: value.sealCallback, onChange: (v) => set({ sealCallback: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u67E5\u770B\u65B0\u95FB", checked: value.viewNews, onChange: (v) => set({ viewNews: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8BAF\u606F\u5230\u8FBE\u65F6\u54CD\u94C3\u63D0\u793A", checked: value.ringOnMessage, onChange: (v) => set({ ringOnMessage: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u7CFB\u7EDF\u542F\u52A8\u540E\u7A97\u4F53\u6700\u5C0F\u5316", checked: value.startMinimized, disabled: true, onChange: (v) => set({ startMinimized: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u663E\u793A\u542F\u52A8\u753B\u9762", checked: value.showSplash, onChange: (v) => set({ showSplash: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u6D4B\u8BD5\u6A21\u5F0F", checked: value.testMode, disabled: true, onChange: (v) => set({ testMode: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u542F\u52A8AI\u529F\u80FD", checked: value.startAi, onChange: (v) => set({ startAi: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u542F\u52A8\u81EA\u52A8\u66F4\u65B0", checked: value.autoUpdate, onChange: (v) => set({ autoUpdate: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4E0D\u76D1\u63A7\u6253\u5370\u673A\u72B6\u6001", checked: value.monitorPrinter, onChange: (v) => set({ monitorPrinter: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-numrow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: value.maxHistoryScreens, min: 1, max: 999, onChange: (n) => set({ maxHistoryScreens: n }), width: 72 }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "\u4FDD\u7559\u5386\u53F2\u8BB0\u5F55\u7684\u6700\u5927\u5C4F\u5E55\u6570" })
-    ] })
-  ] }) });
-}
-function DescCard({ children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-descpage", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-desc-card", children }) });
-}
-function UsersInfoPage() {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(DescCard, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-desc-title", children: "\u5728\u8BE5\u5904\u60A8\u53EF\u4EE5\u8FDB\u884C\u5982\u4E0B\u8BBE\u7F6E\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "sysparams", size: 30 }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "1\u3001\u7528\u6237\u8BBE\u5B9A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "eTerm \u8F6F\u4EF6\u7684\u8BA4\u8BC1\u65B9\u5F0F\u6709\u53E3\u4EE4\u65B9\u5F0F\u548C\u5730\u5740\u65B9\u5F0F\u4E24\u79CD\uFF1A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u53E3\u4EE4\u8BA4\u8BC1\u65B9\u5F0F\uFF1AeTerm \u542F\u52A8\u540E\u5219\u4F1A\u5F39\u51FA\u201C\u8F93\u5165\u7528\u6237\u540D\u548C\u5BC6\u7801\u201D\u5BF9\u8BDD\u6846\u8BE2\u95EE\u7528\u6237\u7684\u7528\u6237\u540D\u548C\u5BC6\u7801\uFF0C\u8F93\u5165\u6B63\u786E\u7684\u7528\u6237\u540D\u548C\u5BC6\u7801\u540E\uFF0CeTerm \u5C06\u4E0E\u8BA4\u8BC1\u670D\u52A1\u5668\u8FDB\u884C\u8FDE\u63A5\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u5730\u5740\u8BA4\u8BC1\u65B9\u5F0F\uFF1AeTerm \u5728\u542F\u52A8\u540E\u81EA\u52A8\u4E0E\u901A\u4FE1\u670D\u52A1\u5668\u8FDB\u884C\u8FDE\u63A5\u3002" })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "skyterm-set-hint", children: [
+        "\u9ED8\u8BA4\u670D\u52A1\u5668\uFF1A",
+        draft.user.server || "\u672A\u9009\u62E9",
+        " \xB7 \u7AEF\u53E3 ",
+        draft.user.port,
+        " \xB7 ",
+        draft.user.secureTransport ? "TLS \u5B89\u5168\u4F20\u8F93" : "\u666E\u901A TCP"
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "connect", size: 30 }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "2\u3001\u4EE3\u7406\u670D\u52A1\u5668\u8BBE\u5B9A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u7528\u6237\u53EF\u4EE5\u9009\u62E9\u662F\u5426\u4F7F\u7528\u4EE3\u7406\u670D\u52A1\u5668\u8FDB\u884C\u8FDE\u63A5\uFF0C\u5E76\u5BF9\u4EE3\u7406\u670D\u52A1\u5668\u8FDB\u884C\u76F8\u5E94\u8BBE\u7F6E\u3002" })
-      ] })
-    ] })
-  ] });
-}
-function MailInfoPage() {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(DescCard, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-desc-title", children: "\u5728\u8BE5\u5904\u60A8\u53EF\u4EE5\u8FDB\u884C\u5982\u4E0B\u8BBE\u7F6E\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "mail", size: 30 }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "1\u3001\u7535\u5B50\u90AE\u4EF6\u8BBE\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u60A8\u53EF\u4EE5\u9009\u62E9\u4F7F\u7528 Outlook \u4F5C\u4E3A\u9ED8\u8BA4\u90AE\u4EF6\u7CFB\u7EDF\uFF0C\u5176\u4ED6\u90AE\u4EF6\u7CFB\u7EDF\u6682\u4E0D\u652F\u6301\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u5982\u679C\u60A8\u9700\u8981\u4F7F\u7528 eTerm \u5BA2\u6237\u7AEF\u53D1\u9001\u90AE\u4EF6\uFF0C\u8BF7\u60A8\u5728 eTerm \u7684\u90AE\u4EF6\u5BA2\u6237\u7AEF\u4E2D\u8FDB\u884C\u8BBE\u7F6E\u3002" })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "sysparams", size: 30 }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "2\u3001\u6570\u636E\u5E93\u8BBE\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u5982\u679C\u60A8\u5728\u5DE5\u4F5C\u65E5\u5FD7\u4E2D\u9009\u62E9\u4E86\u8BB0\u5F55\u5230\u6570\u636E\u5E93\uFF0C\u8BF7\u60A8\u5728\u8BE5\u5904\u8BBE\u7F6E\u6570\u636E\u5E93\u7684\u76F8\u5173\u4FE1\u606F\u3002" })
-      ] })
-    ] })
-  ] });
-}
-function KeyboardInfoPage() {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(DescCard, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-desc-title", children: "\u5728\u8BE5\u5904\u60A8\u53EF\u4EE5\u8FDB\u884C\u5982\u4E0B\u8BBE\u7F6E\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "notepad", size: 30 }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "1\u3001\u529F\u80FD - \u952E\u503C\u8BBE\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u7528\u6237\u53EF\u4EE5\u5BF9\u5DF2\u6709\u529F\u80FD\u5B9A\u4E49\u65B0\u7684\u952E\u503C\u6216\u5BF9\u5DF2\u6709\u529F\u80FD\u7684\u952E\u503C\u8FDB\u884C\u4FEE\u6539\u6216\u5220\u9664\u3002" })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-desc-item", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-ps-desc-icon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "notepad", size: 30 }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "2\u3001\u547D\u4EE4\u7EC4 - \u952E\u503C\u8BBE\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u7528\u6237\u53EF\u4EE5\u8BBE\u7F6E\u957F\u5EA6\u5C0F\u4E8E 1920\uFF08\u6BCF\u4E2A\u6C49\u5B57\u7684\u957F\u5EA6\u4E3A 2\uFF09\u7684\u5B57\u7B26\u4E32\u4F5C\u4E3A\u4E00\u4E2A\u81EA\u5B9A\u4E49\u952E\uFF0C\u4E5F\u53EF\u4EE5\u5B9A\u4E49\u7279\u6B8A\u529F\u80FD\u952E\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "\u4F8B\u5982\uFF0C\u5373\u53EF\u4EE5\u5B9A\u4E49\u4E00\u4E9B\u5982 DA\u3001SI\u3001SO \u7B49\u5E38\u7528\u7684\u547D\u4EE4\uFF0C\u4E5F\u53EF\u4EE5\u5B9A\u4E49 XMIT \u952E\u3002" })
-      ] })
-    ] })
-  ] });
-}
-function UserPage({ value, onChange, password, onPassword }) {
-  const [message, setMessage] = (0, import_react4.useState)("");
-  const set = (patch) => onChange({ ...value, ...patch });
-  const servers = value.servers.length > 0 ? value.servers : [value.server];
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "skyterm-ps-note", children: "eTerm \u517C\u5BB9\u7684\u767B\u5F55\u53C2\u6570\uFF08\u4EC5\u4FDD\u5B58\u5728\u672C\u673A\u6D4F\u89C8\u5668\uFF1B\u5BC6\u7801\u53EA\u5728\u672C\u6B21\u4F1A\u8BDD\u5185\u5B58\u4E2D\uFF0C\u4E0D\u843D\u76D8\uFF09\u3002SkyTerm \u5B9E\u9645\u8FDE\u63A5\u4E3B\u673A\u8BF7\u5728\u300C\u8BBE\u7F6E \u2192 SkyTerm \u2192 \u8FDC\u7A0B\u670D\u52A1\u5668\u300D\u4E2D\u767B\u8BB0\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "skyterm-ps-fieldset", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("legend", { children: "\u8BA4\u8BC1" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7528\u6237\u540D", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: value.username, onChange: (e) => set({ username: e.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5BC6\u7801", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", type: "password", value: password, autoComplete: "off", onChange: (e) => onPassword(e.target.value) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8BB0\u4F4F\u5BC6\u7801\uFF0C\u4E0B\u6B21\u767B\u9646\u4E0D\u518D\u8F93\u5165", checked: value.remember, onChange: (v) => set({ remember: v }) })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u8BA4\u8BC1\u6A21\u5F0F", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", value: value.authMode, onChange: (e) => set({ authMode: e.target.value }), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "\u5BC6\u7801\u8BA4\u8BC1", children: "\u5BC6\u7801\u8BA4\u8BC1" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "\u5730\u5740\u8BA4\u8BC1", children: "\u5730\u5740\u8BA4\u8BC1" })
-      ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { className: "skyterm-ps-inlinecheck", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u5B89\u5168\u4F20\u8F93", checked: value.secureTransport, onChange: (v) => set({ secureTransport: v }) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Field, { label: "\u670D\u52A1\u5668\u5730\u5740", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", list: "skyterm-ps-servers", value: value.server, onChange: (e) => set({ server: e.target.value }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("datalist", { id: "skyterm-ps-servers", children: servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: s }, s)) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7AEF\u53E3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: value.port, min: 1, max: 65535, onChange: (n) => set({ port: n }), width: 96 }) })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => {
-        const server = value.server.trim();
-        if (!server) return;
-        const next = [.../* @__PURE__ */ new Set([server, ...servers])];
-        set({ servers: next });
-        setMessage(`\u5DF2\u6DFB\u52A0\u670D\u52A1\u5668 ${server}`);
-      }, children: "\u6DFB\u52A0\u670D\u52A1\u5668(A)" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => {
-        const server = value.server.trim();
-        if (!servers.includes(server)) {
-          setMessage("\u5F53\u524D\u670D\u52A1\u5668\u5730\u5740\u4E0D\u5728\u5217\u8868\u4E2D\uFF0C\u65E0\u6CD5\u8BBE\u4E3A\u9ED8\u8BA4\u503C");
-          return;
-        }
-        set({ servers: [server, ...servers.filter((s) => s !== server)] });
-        setMessage(`\u5DF2\u5C06 ${server} \u8BBE\u4E3A\u9ED8\u8BA4\u503C`);
-      }, children: "\u8BBE\u4E3A\u9ED8\u8BA4\u503C(P)" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => {
-        const server = value.server.trim();
-        const next = servers.filter((s) => s !== server);
-        set({ servers: next, server: next[0] ?? "" });
-        setMessage(`\u5DF2\u5220\u9664\u670D\u52A1\u5668 ${server}`);
-      }, children: "\u5220\u9664\u5F53\u524D\u670D\u52A1\u5668(D)" })
-    ] }),
-    message ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-hint", children: message }) : null
-  ] });
-}
-function ProxyPage({ value, onChange, password, onPassword }) {
-  const set = (patch) => onChange({ ...value, ...patch });
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u4EE3\u7406\u670D\u52A1\u5668\u8BBE\u5B9A\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4F7F\u7528\u4EE3\u7406\u670D\u52A1\u5668", checked: value.enabled, onChange: (v) => set({ enabled: v }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "skyterm-ps-fieldset", disabled: !value.enabled, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("legend", { children: "\u8BA4\u8BC1" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4E0D\u9700\u8981\u8BA4\u8BC1", checked: value.noAuth, onChange: (v) => set({ noAuth: v }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7528\u6237\u540D", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: !value.enabled || value.noAuth, value: value.username, onChange: (e) => set({ username: e.target.value }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5BC6\u7801", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", type: "password", disabled: !value.enabled || value.noAuth, value: password, onChange: (e) => onPassword(e.target.value) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8BB0\u4F4F\u5BC6\u7801\uFF0C\u4E0B\u6B21\u767B\u9646\u4E0D\u518D\u8F93\u5165", checked: value.remember, disabled: !value.enabled || value.noAuth, onChange: (v) => set({ remember: v }) })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { title: "\u4EE3\u7406\u670D\u52A1\u5668\u8BBE\u5B9A", desc: "\u542F\u7528\u540E\uFF0C\u5728\u7EBF\u8FDE\u63A5\u4F1A\u771F\u5B9E\u7ECF\u7531\u4EE3\u7406\u8F6C\u53D1\uFF1ASOCKS5\uFF08\u542B\u7528\u6237\u540D/\u5BC6\u7801\u8BA4\u8BC1\uFF09\u6216 HTTP CONNECT \u96A7\u9053\uFF1BTLS \u5728\u96A7\u9053\u5185\u5B8C\u6210\u63E1\u624B\uFF0C\u65AD\u7EBF\u91CD\u8FDE\u540C\u6837\u8D70\u4EE3\u7406\u3002", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: draft.proxy.enabled, onChange: (v) => setProxy({ enabled: v }), label: "\u4F7F\u7528\u4EE3\u7406\u670D\u52A1\u5668" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid", "data-disabled": !draft.proxy.enabled, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4EE3\u7406\u7C7B\u578B" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+            "select",
+            {
+              className: "skyterm-select",
+              value: draft.proxy.type,
+              disabled: !draft.proxy.enabled,
+              onChange: (e) => setProxy({ type: e.target.value }),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "Socks5", children: "SOCKS5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "HTTP", children: "HTTP CONNECT" })
+              ]
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4EE3\u7406\u670D\u52A1\u5668\u5730\u5740" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              value: draft.proxy.host,
+              placeholder: "\u5982 127.0.0.1",
+              spellCheck: false,
+              disabled: !draft.proxy.enabled,
+              onChange: (e) => setProxy({ host: e.target.value })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4EE3\u7406\u7AEF\u53E3" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 1,
+              max: 65535,
+              value: draft.proxy.port,
+              disabled: !draft.proxy.enabled,
+              onChange: (e) => setProxy({ port: Number(e.target.value) })
+            }
+          )
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u4EE3\u7406\u7C7B\u578B", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", disabled: !value.enabled, value: value.type, onChange: (e) => set({ type: e.target.value }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "Socks5" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "HTTP" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u670D\u52A1\u5668\u5730\u5740", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: !value.enabled, value: value.host, onChange: (e) => set({ host: e.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7AEF\u53E3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: value.port, min: 1, max: 65535, onChange: (n) => set({ port: n }), width: 96 }) })
-      ] })
-    ] })
-  ] });
-}
-function MailPage({ value, onChange, password, onPassword }) {
-  const set = (patch) => onChange({ ...value, ...patch });
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u7535\u5B50\u90AE\u4EF6\u8BBE\u5B9A\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4F7F\u7528 Outlook", checked: value.useOutlook, onChange: (v) => set({ useOutlook: v }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "skyterm-ps-fieldset", disabled: value.useOutlook, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("legend", { children: "\u8BA4\u8BC1" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4E0D\u9700\u8981\u8BA4\u8BC1", checked: value.noAuth, onChange: (v) => set({ noAuth: v }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7528\u6237\u540D", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: value.useOutlook || value.noAuth, value: value.username, onChange: (e) => set({ username: e.target.value }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5BC6\u7801", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", type: "password", disabled: value.useOutlook || value.noAuth, value: password, onChange: (e) => onPassword(e.target.value) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8BB0\u4F4F\u5BC6\u7801\uFF0C\u4E0B\u6B21\u767B\u9646\u4E0D\u518D\u8F93\u5165", checked: value.remember, disabled: value.useOutlook || value.noAuth, onChange: (v) => set({ remember: v }) })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "SMTP\u670D\u52A1\u5668\u5730\u5740", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: value.useOutlook, value: value.smtpHost, onChange: (e) => set({ smtpHost: e.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7AEF\u53E3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: value.smtpPort, min: 1, max: 65535, onChange: (n) => set({ smtpPort: n }), width: 96 }) })
-      ] })
-    ] })
-  ] });
-}
-function DbPage({ value, onChange, password, onPassword }) {
-  const set = (patch) => onChange({ ...value, ...patch });
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u6570\u636E\u5E93\u8BBE\u5B9A\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "skyterm-ps-fieldset", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("legend", { children: "\u8BA4\u8BC1" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4E0D\u9700\u8981\u8BA4\u8BC1", checked: value.noAuth, onChange: (v) => set({ noAuth: v }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7528\u6237\u540D", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: value.noAuth, value: value.username, onChange: (e) => set({ username: e.target.value }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5BC6\u7801", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", type: "password", disabled: value.noAuth, value: password, onChange: (e) => onPassword(e.target.value) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8BB0\u4F4F\u5BC6\u7801\uFF0C\u4E0B\u6B21\u767B\u9646\u4E0D\u518D\u8F93\u5165", checked: value.remember, disabled: value.noAuth, onChange: (v) => set({ remember: v }) })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6570\u636E\u6E90(DSN)", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: value.dsn, onChange: (e) => set({ dsn: e.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u8868\u540D", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: value.table, onChange: (e) => set({ table: e.target.value }) }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "skyterm-ps-fieldset", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("legend", { children: "\u540E\u53F0\u6570\u636E\u5E93\u8BBE\u5B9A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4F7F\u7528\u540E\u53F0\u6570\u636E\u5E93", checked: value.useBackend, onChange: (v) => set({ useBackend: v }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u670D\u52A1\u5668", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: !value.useBackend, value: value.host, onChange: (e) => set({ host: e.target.value }) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6570\u636E\u5E93", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: !value.useBackend, value: value.database, onChange: (e) => set({ database: e.target.value }) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7528\u6237\u540D", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: !value.useBackend, value: value.user, onChange: (e) => set({ user: e.target.value }) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5BC6\u7801", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", type: "password", disabled: !value.useBackend, value: password, onChange: (e) => onPassword(e.target.value) }) })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { "data-disabled": !draft.proxy.enabled, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: draft.proxy.noAuth, onChange: (v) => setProxy({ noAuth: v }), label: "\u4EE3\u7406\u4E0D\u9700\u8981\u8BA4\u8BC1" }),
+        !draft.proxy.noAuth ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4EE3\u7406\u7528\u6237\u540D" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "input",
+              {
+                className: "skyterm-input",
+                value: draft.proxy.username,
+                autoComplete: "off",
+                spellCheck: false,
+                disabled: !draft.proxy.enabled,
+                onChange: (e) => setProxy({ username: e.target.value })
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4EE3\u7406\u5BC6\u7801\uFF08\u4FDD\u5B58\u5728\u672C\u673A\u6D4F\u89C8\u5668\uFF09" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "input",
+              {
+                className: "skyterm-input",
+                type: "password",
+                value: proxyPassword,
+                autoComplete: "new-password",
+                disabled: !draft.proxy.enabled,
+                onChange: (e) => {
+                  setProxyPassword(e.target.value);
+                  setSaved(false);
+                }
+              }
+            )
           ] })
-        ] })
-      ] })
-    ] })
-  ] });
-}
-function PrinterPage({ value, onChange }) {
-  const set = (patch) => onChange({ ...value, ...patch });
-  const fileRef = (0, import_react4.useRef)(null);
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u6253\u5370\u673A\u53CA\u76F8\u5173\u8BBE\u5B9A\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6253\u5370\u6A21\u5F0F", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", value: value.mode, onChange: (e) => set({ mode: e.target.value }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u672C\u5730\u76F4\u63A5\u6253\u5370" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u7F51\u7EDC\u6253\u5370" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u6253\u5370\u5230\u6587\u4EF6" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", style: { alignSelf: "center" }, children: "\u5B57\u4F53\u5927\u5C0F\uFF1A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: value.fontSize, min: 6, max: 200, onChange: (n) => set({ fontSize: n }), width: 96 })
+        ] }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6253\u5370\u7AEF\u53E3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", value: value.port, onChange: (e) => set({ port: e.target.value }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "LPT1" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "LPT2" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "COM1" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "USB001" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => set({ port: value.port === "LPT1" ? "USB001" : "LPT1" }), children: "Com \u7AEF\u53E3\u8BBE\u5B9A" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6253\u5370\u673A\u578B\u53F7", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", value: value.model, onChange: (e) => set({ model: e.target.value }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u7C7B\u578B8(BSP)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u7C7B\u578B4(BSP)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u901A\u7528\u6253\u5370\u673A" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => set({ mode: "\u672C\u5730\u76F4\u63A5\u6253\u5370" }), children: "IER \u8BBE\u5B9A" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-inlinechecks", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u5168\u5C4F\u5E55", checked: value.fullScreen, onChange: (v) => set({ fullScreen: v }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8F93\u51FA\u5230\u6587\u4EF6", checked: value.toFile, onChange: (v) => set({ toFile: v }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => fileRef.current?.click(), children: "\u6D4F\u89C8\u2026" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ref: fileRef, type: "file", style: { display: "none" }, onChange: (e) => {
-          const f = e.target.files?.[0];
-          if (f) set({ filePath: f.name, toFile: true });
-          e.target.value = "";
-        } })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: value.filePath, placeholder: "\u8F93\u51FA\u6587\u4EF6\u8DEF\u5F84\uFF08\u6D4F\u89C8\u9009\u62E9\u540E\u663E\u793A\u6587\u4EF6\u540D\uFF09", onChange: (e) => set({ filePath: e.target.value }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-inlinechecks", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8986\u76D6\u5DF2\u5B58\u5728\u7684\u6587\u4EF6", checked: value.overwrite, onChange: (v) => set({ overwrite: v }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u6253\u5370\u673A\u670D\u52A1\u5668", checked: value.printServer, onChange: (v) => set({ printServer: v }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "skyterm-ps-fieldset", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("legend", { children: "\u672C\u5730\u7F51\u7EDC\u6253\u5370\u8BBE\u5B9A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u670D\u52A1\u5668\u5730\u5740", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: value.netHost, onChange: (e) => set({ netHost: e.target.value }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u7AEF\u53E3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: value.netPort, min: 1, max: 65535, onChange: (n) => set({ netPort: n }), width: 110 }) })
-        ] })
-      ] })
-    ] })
-  ] });
-}
-function KeyboardPage({ value, onChange }) {
-  const [selected, setSelected] = (0, import_react4.useState)(-1);
-  const [func, setFunc] = (0, import_react4.useState)("");
-  const [desc, setDesc] = (0, import_react4.useState)("");
-  const [key, setKey] = (0, import_react4.useState)("");
-  const [message, setMessage] = (0, import_react4.useState)("");
-  const fileRef = (0, import_react4.useRef)(null);
-  const selectRow = (idx) => {
-    setSelected(idx);
-    const row = value[idx];
-    if (row) {
-      setFunc(row.func);
-      setDesc(row.desc);
-      setKey(row.key);
-    }
-  };
-  const add = () => {
-    if (!func.trim() || !key.trim()) {
-      setMessage("\u8BF7\u586B\u5199\u529F\u80FD\u4E0E\u952E\u503C");
-      return;
-    }
-    onChange([...value, { func: func.trim(), desc: desc.trim() || func.trim(), key: key.trim() }]);
-    setMessage("\u5DF2\u589E\u52A0\u5B9A\u4E49");
-  };
-  const modify = () => {
-    if (selected < 0 || selected >= value.length) {
-      setMessage("\u8BF7\u5148\u5728\u8868\u683C\u4E2D\u9009\u62E9\u8981\u4FEE\u6539\u7684\u884C");
-      return;
-    }
-    if (!func.trim() || !key.trim()) {
-      setMessage("\u8BF7\u586B\u5199\u529F\u80FD\u4E0E\u952E\u503C");
-      return;
-    }
-    onChange(value.map((row, idx) => idx === selected ? { func: func.trim(), desc: desc.trim() || func.trim(), key: key.trim() } : row));
-    setMessage("\u5DF2\u4FEE\u6539\u5B9A\u4E49");
-  };
-  const remove = () => {
-    if (selected < 0 || selected >= value.length) {
-      setMessage("\u8BF7\u5148\u5728\u8868\u683C\u4E2D\u9009\u62E9\u8981\u53D6\u6D88\u7684\u884C");
-      return;
-    }
-    onChange(value.filter((_, idx) => idx !== selected));
-    setSelected(-1);
-    setMessage("\u5DF2\u53D6\u6D88\u5B9A\u4E49");
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u5B9A\u4E49\uFF1A\u529F\u80FD---\u952E" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-tablewrap", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "skyterm-ps-table", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u529F\u80FD" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u529F\u80FD\u63CF\u8FF0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u952E\u503C" })
-      ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: value.map((row, idx) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { "data-selected": selected === idx, onClick: () => selectRow(idx), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: row.func }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: row.desc }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: row.key })
-      ] }, `${row.func}-${idx}`)) })
-    ] }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-keyform", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-keyinputs", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u529F\u80FD", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: func, onChange: (e) => setFunc(e.target.value) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u529F\u80FD\u63CF\u8FF0", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: desc, onChange: (e) => setDesc(e.target.value) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u952E\u503C", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: key, onChange: (e) => setKey(e.target.value), placeholder: "\u5982 Ctrl+L / F6" }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-btncol", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: add, children: "\u589E\u52A0\u5B9A\u4E49" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: modify, children: "\u4FEE\u6539\u5B9A\u4E49" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: remove, children: "\u53D6\u6D88\u5B9A\u4E49" })
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "skyterm-set-hint", children: "\u4EE3\u7406\u53EA\u5728\u300C\u5728\u7EBF\u767B\u5F55\u300D\u65F6\u751F\u6548\uFF1B\u79BB\u7EBF\u7EC3\u4E60\u4E0D\u7ECF\u8FC7\u7F51\u7EDC\u3002" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => downloadJson("skyterm-keybindings.json", value), children: "\u53E6\u5B58\u4E3A" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => fileRef.current?.click(), children: "\u5BFC\u5165" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => {
-        onChange(DEFAULT_KEYS);
-        setSelected(-1);
-        setMessage("\u5DF2\u6062\u590D\u9ED8\u8BA4\u952E\u503C");
-      }, children: "\u9ED8\u8BA4\u503C" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ref: fileRef, type: "file", accept: "application/json,.json", style: { display: "none" }, onChange: (e) => {
-        const f = e.target.files?.[0];
-        if (!f) return;
-        void f.text().then((text) => {
-          const parsed = JSON.parse(text);
-          if (Array.isArray(parsed)) {
-            onChange(parsed);
-            setMessage("\u5DF2\u5BFC\u5165\u952E\u503C");
-          } else setMessage("\u5BFC\u5165\u5931\u8D25\uFF1A\u4E0D\u662F\u6709\u6548\u7684\u952E\u503C\u6570\u7EC4");
-        }).catch(() => setMessage("\u5BFC\u5165\u5931\u8D25\uFF1AJSON \u89E3\u6790\u9519\u8BEF"));
-        e.target.value = "";
-      } })
-    ] }),
-    message ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-hint", children: message }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "skyterm-ps-note", children: "\u8BF4\u660E\uFF1A\u672C\u8868\u4E3A eTerm \u517C\u5BB9\u7684\u952E\u503C\u914D\u7F6E\uFF08\u968F\u53C2\u6570\u4FDD\u5B58/\u5BFC\u51FA\uFF09\uFF1B\u7EC8\u7AEF\u5185\u8054\u7F16\u8F91\u539F\u751F\u652F\u6301 Ctrl+C / Ctrl+L / Ctrl+U / \u2191\u2193 / Tab\u3002" })
-  ] });
-}
-var WEEKDAYS_CN = ["\u5468\u4E00", "\u5468\u4E8C", "\u5468\u4E09", "\u5468\u56DB", "\u5468\u4E94", "\u5468\u516D", "\u5468\u65E5"];
-function BatchPage({ value, onChange }) {
-  const [selected, setSelected] = (0, import_react4.useState)(0);
-  const first = value.bindings[0];
-  const [name, setName] = (0, import_react4.useState)(first?.name ?? "");
-  const [hotkey, setHotkey] = (0, import_react4.useState)(first?.key ?? "");
-  const [content, setContent] = (0, import_react4.useState)(first?.content ?? "");
-  const [days, setDays] = (0, import_react4.useState)(() => Array.from({ length: 7 }, (_, i) => first?.days?.[i] ?? false));
-  const [time, setTime] = (0, import_react4.useState)(first?.time ?? "");
-  const [session, setSession] = (0, import_react4.useState)(first?.session ?? "1");
-  const [message, setMessage] = (0, import_react4.useState)("");
-  const fileRef = (0, import_react4.useRef)(null);
-  const loadRow = (idx) => {
-    setSelected(idx);
-    const row = value.bindings[idx];
-    if (!row) return;
-    setName(row.name);
-    setHotkey(row.key);
-    setContent(row.content ?? "");
-    setDays(Array.from({ length: 7 }, (_, i) => row.days?.[i] ?? false));
-    setTime(row.time ?? "");
-    setSession(row.session ?? "1");
-  };
-  const applyForm = () => {
-    if (!name.trim() && !hotkey.trim()) {
-      setMessage("\u8BF7\u586B\u5199\u6279\u5904\u7406\u540D\u79F0\u4E0E\u5FEB\u6377\u952E");
-      return;
-    }
-    const updated = { key: hotkey.trim() || "Ctrl+F9", name: name.trim(), content, days, time, session };
-    const next = value.bindings.map((row, idx) => idx === selected ? updated : row);
-    onChange({ ...value, bindings: next });
-    setMessage(`\u5DF2\u4FDD\u5B58\u6279\u5904\u7406\u300C${updated.name}\u300D`);
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u5B9A\u4E49\uFF1A\u6279\u5904\u7406---\u952E" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-batchgrid", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-tablewrap skyterm-ps-batchtable", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "skyterm-ps-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u952E\u503C" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u6279\u5904\u7406\u540D\u79F0" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: value.bindings.map((row, idx) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { "data-selected": selected === idx, onClick: () => loadRow(idx), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: row.key }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: row.name })
-        ] }, `${row.key}-${idx}`)) })
-      ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-btncol", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => loadRow(selected), children: "\u4FEE\u6539" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => loadRow(selected), children: "\u53D6\u6D88" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => fileRef.current?.click(), children: "\u5BFC\u5165" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => downloadJson("skyterm-batch.json", value.bindings), children: "\u5BFC\u51FA" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ref: fileRef, type: "file", accept: "application/json,.json", style: { display: "none" }, onChange: (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          void f.text().then((text) => {
-            const parsed = JSON.parse(text);
-            if (Array.isArray(parsed)) {
-              onChange({ ...value, bindings: parsed });
-              setMessage("\u5DF2\u5BFC\u5165\u6279\u5904\u7406");
-            } else setMessage("\u5BFC\u5165\u5931\u8D25\uFF1A\u683C\u5F0F\u65E0\u6548");
-          }).catch(() => setMessage("\u5BFC\u5165\u5931\u8D25\uFF1AJSON \u89E3\u6790\u9519\u8BEF"));
-          e.target.value = "";
-        } })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-batchform", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6279\u5904\u7406\u540D\u79F0", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: name, onChange: (e) => setName(e.target.value) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5FEB\u6377\u952E", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: hotkey, onChange: (e) => setHotkey(e.target.value), placeholder: "\u5982 Ctrl+F1" }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6279\u5904\u7406\u5185\u5BB9", wide: true, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("textarea", { className: "skyterm-textarea", rows: 4, value: content, onChange: (e) => setContent(e.target.value), placeholder: "\u6BCF\u884C\u4E00\u6761 ETERM \u6307\u4EE4\uFF1B\u53EF\u7528\u53F3\u4FA7\u6309\u94AE\u63D2\u5165 SOE / Tab Stop \u6807\u8BB0" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-inlinechecks", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u6709\u6548\u65E5\u671F" }),
-        WEEKDAYS_CN.map((label, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-ps-daycheck", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: days[i] ?? false, onChange: (e) => {
-            const next = [...days];
-            next[i] = e.target.checked;
-            setDays(next);
-          } }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: label })
-        ] }, label))
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-row2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6267\u884C\u65F6\u95F4(HH:MM:SS)", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", value: time, onChange: (e) => setTime(e.target.value), placeholder: "\u5982 09:30:00" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6267\u884CSession", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { className: "skyterm-select", value: session, onChange: (e) => setSession(e.target.value), children: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: String(n), children: n }, n)) }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => setContent((c) => `${c}[SOE]`), children: "SOE" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => setContent((c) => `${c}[Tab Stop]`), children: "Tab Stop" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => {
-          window.dispatchEvent(new CustomEvent("skyterm-send-line", { detail: content }));
-          setMessage("\u5DF2\u628A\u6279\u5904\u7406\u5185\u5BB9\u4F20\u9001\u5230\u5F53\u524D\u4F1A\u8BDD");
-        }, children: "\u4F20\u9001" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-spacer" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary skyterm-btn-sm", onClick: applyForm, children: "\u4FDD\u5B58" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-btnrow-mobile", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => loadRow(selected), children: "\u4FEE\u6539" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => loadRow(selected), children: "\u53D6\u6D88" })
-      ] })
-    ] }),
-    message ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-hint", children: message }) : null
-  ] });
-}
-function WorklogGroup({ value, onChange, compact = false }) {
-  const set = (patch) => onChange({ ...value, ...patch });
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-form", children: [
-    !compact ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u6839\u636E\u4E0D\u540C\u7684Session\u5206\u522B\u7EAA\u5F55(\u8BF7\u5230session worklog\u91CC\u53BB\u8BBE\u7F6E)", checked: value.perSession, onChange: (v) => set({ perSession: v }) }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-inlinechecks", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4E0D\u5199\u5165\u65E5\u5FD7", checked: value.disabled, onChange: (v) => set({ disabled: v }) }),
-      !compact ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8BB0\u5F55\u5DE5\u4F5C\u65F6\u95F4", checked: value.recordTime, disabled: value.disabled, onChange: (v) => set({ recordTime: v }) }) : null
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-row2", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u65E5\u5FD7\u8BB0\u5165\uFF1A", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", disabled: value.disabled, value: value.target, onChange: (e) => set({ target: e.target.value }), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u6587\u4EF6" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: "\u6570\u636E\u5E93" })
-    ] }) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4F7F\u7528\u9ED8\u8BA4\u7684\u6587\u4EF6\u540D\u79F0(\u683C\u5F0F: yyyy_mm_dd.log)", checked: value.defaultName, disabled: value.disabled, onChange: (v) => set({ defaultName: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-row2", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u6587\u4EF6\u540D\u79F0\uFF1A", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: value.disabled || value.defaultName, value: value.fileName, onChange: (e) => set({ fileName: e.target.value }) }) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u4F7F\u7528\u9ED8\u8BA4\u7684\u6587\u4EF6\u8DEF\u5F84", checked: value.defaultPath, disabled: value.disabled, onChange: (v) => set({ defaultPath: v }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u65E5\u5FD7\u4FDD\u5B58\u8DEF\u5F84\uFF1A", wide: true, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "skyterm-gp-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-input", disabled: value.disabled || value.defaultPath, value: value.path, onChange: (e) => set({ path: e.target.value }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", disabled: value.disabled || value.defaultPath, onClick: () => set({ path: `${value.path}${value.path.endsWith("\\") ? "" : "\\"}logs` }), children: "\u6D4F\u89C8\u2026" })
-    ] }) }),
-    compact ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-inlinechecks", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8986\u76D6\u539F\u6587\u4EF6", checked: value.overwrite, disabled: value.disabled, onChange: (v) => set({ overwrite: v }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8BB0\u5F55\u5DE5\u4F5C\u65F6\u95F4", checked: value.recordTime, disabled: value.disabled, onChange: (v) => set({ recordTime: v }) })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { label: "\u8986\u76D6\u539F\u6587\u4EF6", checked: value.overwrite, disabled: value.disabled, onChange: (v) => set({ overwrite: v }) })
-  ] });
-}
-function WorklogPage({ value, onChange }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u5DE5\u4F5C\u65E5\u5FD7\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(WorklogGroup, { value, onChange })
-  ] });
-}
-var FONT_FAMILIES = [
-  ["", "\u7B49\u5BBD\u9ED8\u8BA4\uFF08\u8DDF\u968F\u7CFB\u7EDF\uFF09"],
-  ['"JetBrains Mono", monospace', "JetBrains Mono"],
-  ['"SF Mono", Menlo, monospace', "SF Mono"],
-  ["Menlo, Consolas, monospace", "Menlo / Consolas"],
-  ["Consolas, monospace", "Consolas"],
-  ['"PingFang SC", "Microsoft YaHei", monospace', "\u82F9\u65B9 / \u5FAE\u8F6F\u96C5\u9ED1"]
-];
-function FontColorPage({ worklog, onWorklogChange, appearance, onAppearanceChange }) {
-  const [fontEditorOpen, setFontEditorOpen] = (0, import_react4.useState)(false);
-  const [draftFamily, setDraftFamily] = (0, import_react4.useState)(appearance.fontFamily);
-  const [draftSize, setDraftSize] = (0, import_react4.useState)(appearance.fontSize);
-  const fgRef = (0, import_react4.useRef)(null);
-  const bgRef = (0, import_react4.useRef)(null);
-  const update = (patch) => onAppearanceChange({ ...appearance, ...patch }, true);
-  const familyLabel = FONT_FAMILIES.find(([v]) => v === appearance.fontFamily)?.[1] ?? "\u81EA\u5B9A\u4E49\u7B49\u5BBD";
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page skyterm-ps-fontpage", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u5DE5\u4F5C\u65E5\u5FD7\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("fieldset", { className: "skyterm-ps-fieldset", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(WorklogGroup, { value: worklog, onChange: onWorklogChange, compact: true }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: "\u5B57\u4F53\u3001\u989C\u8272\u8BBE\u5B9A\uFF1A" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "skyterm-ps-fieldset", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-fontlabel", children: "\u989C\u8272\u3001\u5B57\u4F53\u9884\u89C8\uFF1A" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
-        "div",
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Card, { title: "\u542F\u52A8\u9ED8\u8BA4\u6A21\u5F0F", desc: "\u6253\u5F00 SkyTerm \u4E3B\u9762\u677F\u65F6\u81EA\u52A8\u8FDB\u5165\u7684\u8FD0\u884C\u6A21\u5F0F\u3002\u79BB\u7EBF\u7EC3\u4E60\u76F4\u63A5\u8FDE\u63A5\u672C\u5730\u6A21\u62DF\u5668\uFF1B\u5728\u7EBF\u4E1A\u52A1\u9700\u8981\u5148\u5728\u767B\u5F55\u6846\u5B8C\u6210\u767B\u5F55\u3002", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-seg skyterm-settings-seg", role: "tablist", "aria-label": "\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        "button",
         {
-          className: "skyterm-ps-fontpreview",
-          style: {
-            background: appearance.background,
-            color: appearance.foreground,
-            fontFamily: appearance.fontFamily || void 0,
-            fontSize: Math.min(Math.max(appearance.fontSize, 10), 20)
-          },
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: "Aa" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: "A  8888 24Mar 1536 9 PEK099" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: "B  9999 24Mar 5188 43 BJS191" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: "C   AVAIL" })
-          ]
+          type: "button",
+          role: "tab",
+          "aria-selected": cfg.defaultMode === "offline",
+          "data-active": cfg.defaultMode === "offline",
+          className: "skyterm-seg-btn",
+          onClick: () => updateCfg({ defaultMode: "offline" }),
+          children: "\u79BB\u7EBF\u7EC3\u4E60"
         }
       ),
-      fontEditorOpen ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-fonteditor", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5B57\u4F53", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { className: "skyterm-select", value: draftFamily, onChange: (e) => setDraftFamily(e.target.value), children: FONT_FAMILIES.map(([v, label]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: v, children: label }, label)) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "\u5B57\u53F7\uFF08px\uFF09", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NumInput, { value: draftSize, min: 10, max: 32, onChange: setDraftSize, width: 96 }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary skyterm-btn-sm", onClick: () => {
-          update({ fontFamily: draftFamily, fontSize: draftSize });
-          setFontEditorOpen(false);
-        }, children: "\u5E94\u7528\u5B57\u4F53" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => setFontEditorOpen(false), children: "\u53D6\u6D88" })
-      ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-actions skyterm-ps-fontbuttons", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => {
-          setDraftFamily(appearance.fontFamily);
-          setDraftSize(appearance.fontSize);
-          setFontEditorOpen(true);
-        }, children: "\u8BBE\u7F6E\u5B57\u4F53" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => {
-          update({ fontFamily: "", fontSize: 15 });
-          setDraftFamily("");
-          setDraftSize(15);
-        }, children: "\u6062\u590D\u9ED8\u8BA4\u5B57\u4F53" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => fgRef.current?.click(), children: "\u8BBE\u7F6E\u524D\u666F\u8272" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: () => bgRef.current?.click(), children: "\u8BBE\u7F6E\u80CC\u666F\u8272" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ref: fgRef, className: "skyterm-hidden-colorinput", type: "color", value: appearance.foreground, onChange: (e) => update({ foreground: e.target.value }), "aria-label": "\u9009\u62E9\u524D\u666F\u8272" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ref: bgRef, className: "skyterm-hidden-colorinput", type: "color", value: appearance.background, onChange: (e) => update({ background: e.target.value }), "aria-label": "\u9009\u62E9\u80CC\u666F\u8272" })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": cfg.defaultMode === "online",
+          "data-active": cfg.defaultMode === "online",
+          className: "skyterm-seg-btn",
+          onClick: () => updateCfg({ defaultMode: "online" }),
+          children: "\u5728\u7EBF\u4E1A\u52A1"
+        }
+      )
+    ] }) })
+  ] });
+  const appearancePage = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { title: "\u7EC8\u7AEF\u57FA\u7840\u5916\u89C2", desc: "\u4F5C\u7528\u4E8E\u6574\u4E2A SkyTerm \u9762\u677F\uFF1A\u76AE\u80A4\u3001\u5B57\u7B26\u7F51\u683C\u3001\u5168\u5C40\u5B57\u53F7\u4E0E\u53EF\u56DE\u770B\u7684\u5C4F\u5E55\u5386\u53F2\u3002", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-wide", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u7EC8\u7AEF\u76AE\u80A4" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { className: "skyterm-select", value: cfg.skin, onChange: (e) => updateCfg({ skin: e.target.value }), children: SKINS.map((s) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: s, children: SKIN_LABELS[s] }, s)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u5217\u6570\uFF08cols\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 24,
+              max: 200,
+              value: cfg.cols,
+              onChange: (e) => updateCfg({ cols: Number(e.target.value) })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u884C\u6570\uFF08rows\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 5,
+              max: 100,
+              value: cfg.rows,
+              onChange: (e) => updateCfg({ rows: Number(e.target.value) })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u5168\u5C40\u5B57\u53F7\uFF08px\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 8,
+              max: 40,
+              value: cfg.fontSize,
+              onChange: (e) => updateCfg({ fontSize: Number(e.target.value) })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4FDD\u7559\u5386\u53F2\u5C4F\u5E55\u6570" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "skyterm-input",
+              type: "number",
+              min: 1,
+              max: 999,
+              value: draft.general.maxHistoryScreens,
+              onChange: (e) => setGeneral({ maxHistoryScreens: Number(e.target.value) })
+            }
+          )
+        ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-fontmeta", children: [
-        "\u5F53\u524D\uFF1A",
-        familyLabel,
-        " \xB7 \u5B57\u53F7 ",
-        appearance.fontSize,
-        "px \xB7 \u524D\u666F ",
-        appearance.foreground,
-        " \xB7 \u80CC\u666F ",
-        appearance.background,
-        "\uFF08\u7ACB\u5373\u5E94\u7528\u5230\u5F53\u524D\u4F1A\u8BDD\uFF09"
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "skyterm-set-hint", children: [
+        "\u6BCF\u5C4F ",
+        cfg.rows,
+        " \u884C\uFF0C\u5F53\u524D\u6700\u591A\u56DE\u770B ",
+        Math.max(1, draft.general.maxHistoryScreens) * Math.max(5, cfg.rows),
+        " \u884C\u5386\u53F2\u8F93\u51FA\u3002"
       ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      Card,
+      {
+        title: "\u5F53\u524D\u4F1A\u8BDD\u5B57\u4F53\u4E0E\u989C\u8272",
+        desc: "\u4EC5\u8986\u76D6\u5F53\u524D\u6D3B\u8DC3\u4F1A\u8BDD\u7684\u7EC8\u7AEF\u524D\u666F\u8272\u3001\u80CC\u666F\u8272\u3001\u5B57\u4F53\u4E0E\u5B57\u53F7\uFF1B\u5207\u6362\u4F1A\u8BDD\u540E\u5404\u81EA\u4FDD\u6301\u81EA\u5DF1\u7684\u8986\u76D6\uFF0C\u4E0D\u5F71\u54CD\u5168\u5C40\u76AE\u80A4\u3002",
+        extra: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-pill", "data-on": Boolean(activeId && clientState.appearances[activeId]), children: !activeId ? "\u6682\u65E0\u4F1A\u8BDD" : clientState.appearances[activeId] ? "\u5F53\u524D\u4F1A\u8BDD\uFF1A\u81EA\u5B9A\u4E49\u8986\u76D6" : "\u5F53\u524D\u4F1A\u8BDD\uFF1A\u8DDF\u968F\u76AE\u80A4" }),
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-wide", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4F1A\u8BDD\u5B57\u4F53" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "skyterm-select", value: draft.appearance.fontFamily, onChange: (e) => setAppearance({ fontFamily: e.target.value }), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "", children: "\u8DDF\u968F\u76AE\u80A4\u9ED8\u8BA4\uFF08\u7B49\u5BBD\uFF09" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "Menlo, Monaco, monospace", children: "Menlo / Monaco" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "'SF Mono', Menlo, monospace", children: "SF Mono" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "Consolas, 'Courier New', monospace", children: "Consolas" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "'Courier New', Courier, monospace", children: "Courier New" })
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u4F1A\u8BDD\u5B57\u53F7\uFF08px\uFF09" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                "input",
+                {
+                  className: "skyterm-input",
+                  type: "number",
+                  min: 8,
+                  max: 40,
+                  value: draft.appearance.fontSize,
+                  onChange: (e) => setAppearance({ fontSize: Number(e.target.value) })
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u524D\u666F\u8272" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "skyterm-set-color", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                  "input",
+                  {
+                    type: "color",
+                    value: COLOR_RE.test(draft.appearance.foreground) ? draft.appearance.foreground : "#33ff33",
+                    "aria-label": "\u524D\u666F\u8272\u53D6\u8272\u5668",
+                    onChange: (e) => setAppearance({ foreground: e.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                  "input",
+                  {
+                    className: "skyterm-input",
+                    value: draft.appearance.foreground,
+                    spellCheck: false,
+                    maxLength: 7,
+                    onChange: (e) => setAppearance({ foreground: e.target.value })
+                  }
+                )
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field skyterm-set-field-sm", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u80CC\u666F\u8272" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "skyterm-set-color", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                  "input",
+                  {
+                    type: "color",
+                    value: COLOR_RE.test(draft.appearance.background) ? draft.appearance.background : "#000000",
+                    "aria-label": "\u80CC\u666F\u8272\u53D6\u8272\u5668",
+                    onChange: (e) => setAppearance({ background: e.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                  "input",
+                  {
+                    className: "skyterm-input",
+                    value: draft.appearance.background,
+                    spellCheck: false,
+                    maxLength: 7,
+                    onChange: (e) => setAppearance({ background: e.target.value })
+                  }
+                )
+              ] })
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-preview", style: { background: COLOR_RE.test(draft.appearance.background) ? draft.appearance.background : "#000", color: COLOR_RE.test(draft.appearance.foreground) ? draft.appearance.foreground : "#e2e2e2", fontFamily: FONT_RE.test(draft.appearance.fontFamily) && draft.appearance.fontFamily ? draft.appearance.fontFamily : void 0, fontSize: `${Math.min(32, Math.max(8, Number(draft.appearance.fontSize) || 15))}px` }, children: [
+            "\u276F RT:H3K2LM",
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
+            "\u30001.WANG/LI 2.ZHANG/SAN \xB7 PEKSHA \xB7 HK1"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-inline", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm skyterm-btn-primary", disabled: !activeId, onClick: applyAppearanceNow, children: "\u5E94\u7528\u5230\u5F53\u524D\u4F1A\u8BDD" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", disabled: !activeId || !clientState.appearances[activeId], onClick: followSkin, children: "\u8DDF\u968F\u76AE\u80A4\uFF08\u6E05\u9664\u8986\u76D6\uFF09" }),
+            activeId ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "skyterm-set-hint skyterm-set-inlinehint", children: [
+              "\u5F53\u524D\u4F1A\u8BDD\uFF1A",
+              activeSession?.title ?? activeId.slice(0, 8)
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-hint skyterm-set-inlinehint", children: "\u5148\u5728 SkyTerm \u9762\u677F\u5EFA\u7ACB\u4F1A\u8BDD\u540E\uFF0C\u624D\u80FD\u9884\u89C8\u8986\u76D6\u6548\u679C" }),
+            overrideOn && activeId ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-hint skyterm-set-inlinehint", children: "\u4FDD\u5B58\u65F6\u4E00\u5E76\u5E94\u7528" }) : null
+          ] })
+        ]
+      }
+    )
+  ] });
+  const policyPage = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { title: "\u8FDE\u63A5\u7B56\u7565", desc: "\u4EC5\u4F5C\u7528\u4E8E\u300C\u5728\u7EBF\u300DTCP / TLS \u4F1A\u8BDD\uFF1A\u5FC3\u8DF3\u4FDD\u6D3B\u3001\u9759\u9ED8\u8D85\u65F6\u5224\u5B9A\u3001\u65AD\u7EBF\u91CD\u8FDE\u9000\u907F\u4E0E TCP keepalive\u3002\u79BB\u7EBF\u6A21\u62DF\u5668\u4E0D\u7ECF\u8FC7\u7F51\u7EDC\u3002", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u95F4\u9694\uFF08ms\uFF09" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "input",
+          {
+            className: "skyterm-input",
+            type: "number",
+            min: 0,
+            step: 1e3,
+            value: cfg.policy.heartbeatIntervalMs,
+            onChange: (e) => updateCfg({ policy: { ...cfg.policy, heartbeatIntervalMs: Number(e.target.value) } })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u8D85\u65F6\uFF08ms\uFF09" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "input",
+          {
+            className: "skyterm-input",
+            type: "number",
+            min: 0,
+            step: 1e3,
+            value: cfg.policy.heartbeatTimeoutMs,
+            onChange: (e) => updateCfg({ policy: { ...cfg.policy, heartbeatTimeoutMs: Number(e.target.value) } })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u9000\u907F\u4E0A\u9650\uFF08ms\uFF09" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "input",
+          {
+            className: "skyterm-input",
+            type: "number",
+            min: 1e3,
+            step: 1e3,
+            value: cfg.policy.backoffMaxMs,
+            onChange: (e) => updateCfg({ policy: { ...cfg.policy, backoffMaxMs: Number(e.target.value) } })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "skyterm-set-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u5185\u5BB9\uFF08\\r \u8868\u793A\u56DE\u8F66\uFF09" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "input",
+          {
+            className: "skyterm-input",
+            value: cfg.policy.heartbeatString,
+            spellCheck: false,
+            onChange: (e) => updateCfg({ policy: { ...cfg.policy, heartbeatString: e.target.value } })
+          }
+        )
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-checks", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: cfg.policy.reconnect, onChange: (v) => updateCfg({ policy: { ...cfg.policy, reconnect: v, maxReconnect: v ? 0 : 0 } }), label: "\u65AD\u7EBF\u81EA\u52A8\u91CD\u8FDE" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: cfg.policy.keepAlive, onChange: (v) => updateCfg({ policy: { ...cfg.policy, keepAlive: v } }), label: "TCP keepalive" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "skyterm-set-hint", children: [
+      "\u5F53\u524D\u9000\u907F\u57FA\u6570 ",
+      cfg.policy.backoffBaseMs,
+      " ms\uFF0C\u6700\u5927\u7F13\u51B2 ",
+      Math.round(cfg.policy.maxBufferedBytes / 1024),
+      " KB\uFF08\u7531\u5BBF\u4E3B\u914D\u7F6E\u6587\u4EF6\u7EF4\u62A4\uFF09\u3002"
     ] })
   ] });
-}
-function ColumnListPage({ title, columns, rows, onChange, onSave }) {
-  const [selected, setSelected] = (0, import_react4.useState)(-1);
-  const [query, setQuery] = (0, import_react4.useState)("");
-  const [message, setMessage] = (0, import_react4.useState)("");
-  const searchRef = (0, import_react4.useRef)(null);
-  const visible = (0, import_react4.useMemo)(() => {
-    const q = query.trim().toUpperCase();
-    if (!q) return rows.map((row, idx) => ({ row, idx }));
-    return rows.map((row, idx) => ({ row, idx })).filter(({ row }) => row.some((cell) => cell.toUpperCase().includes(q)));
-  }, [rows, query]);
-  const updateCell = (rowIdx, colIdx, value) => {
-    onChange(rows.map((row, idx) => idx === rowIdx ? row.map((cell, ci) => ci === colIdx ? value : cell) : row));
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-page", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h4", { className: "skyterm-ps-heading", children: title }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-searchrow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ref: searchRef, className: "skyterm-input", value: query, placeholder: `\u67E5\u627E${title}\uFF08\u8F93\u5165\u5173\u952E\u5B57\u8FC7\u6EE4\uFF09`, onChange: (e) => setQuery(e.target.value) }),
-      query ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => setQuery(""), children: "\u6E05\u9664" }) : null
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-tablewrap skyterm-ps-coltable", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "skyterm-ps-table", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tr", { children: columns.map((c) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: c }, c)) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: visible.map(({ row, idx }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tr", { "data-selected": selected === idx, onClick: () => setSelected(idx), children: row.map((cell, ci) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "skyterm-ps-cellinput", value: cell, onChange: (e) => updateCell(idx, ci, e.target.value) }) }, ci)) }, idx)) })
-    ] }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-ps-actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => {
-        onChange([...rows, ["", "", ""]]);
-        setMessage("\u5DF2\u589E\u52A0\u4E00\u884C\uFF0C\u8BF7\u586B\u5199\u5185\u5BB9\u540E\u4FDD\u5B58");
-      }, children: "\u589E\u52A0" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => {
-        if (selected < 0 || selected >= rows.length) {
-          setMessage("\u8BF7\u5148\u9009\u62E9\u8981\u5220\u9664\u7684\u884C");
-          return;
-        }
-        onChange(rows.filter((_, idx) => idx !== selected));
-        setSelected(-1);
-        setMessage("\u5DF2\u5220\u9664\u6240\u9009\u884C");
-      }, children: "\u5220\u9664" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => {
-        if (selected < 0) {
-          setMessage("\u8BF7\u5148\u70B9\u51FB\u9009\u62E9\u8981\u4FEE\u6539\u7684\u884C");
-          return;
-        }
-        const el = document.querySelector(`.skyterm-ps-coltable tbody tr[data-selected='true'] input`);
-        el?.focus();
-        setMessage("\u53EF\u76F4\u63A5\u5728\u8868\u683C\u4E2D\u4FEE\u6539\u5355\u5143\u683C");
-      }, children: "\u4FEE\u6539" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => searchRef.current?.focus(), children: "\u67E5\u627E" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary skyterm-btn-sm", onClick: () => {
-        onSave();
-        setMessage("\u5DF2\u4FDD\u5B58");
-      }, children: "\u4FDD\u5B58" })
-    ] }),
-    message ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-ps-hint", children: message }) : null
+  const keysPage = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      Card,
+      {
+        title: "\u952E\u76D8\u8BBE\u5B9A",
+        desc: "\u5728 SkyTerm \u9ED1\u5C4F\u7EC8\u7AEF\u91CC\u6309\u5BF9\u5E94\u5FEB\u6377\u952E\u7ACB\u5373\u6267\u884C\uFF1B\u5355\u5B57\u6BCD/\u6570\u5B57\u5FC5\u987B\u642D\u914D Ctrl\u3001Alt \u6216 Shift\u3002\u4FEE\u6539\u540E\u70B9\u5E95\u90E8\u300C\u4FDD\u5B58\u5E76\u5E94\u7528\u300D\u751F\u6548\u3002",
+        extra: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: restoreKeys, children: "\u6062\u590D\u9ED8\u8BA4\u952E\u4F4D" }),
+        children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-table", role: "table", "aria-label": "\u952E\u76D8\u8BBE\u5B9A", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-tr skyterm-set-th", role: "row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "columnheader", children: "\u52A8\u4F5C" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "columnheader", children: "\u8BF4\u660E" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "columnheader", children: "\u5FEB\u6377\u952E" })
+          ] }),
+          draft.keys.map((k) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-tr", role: "row", "data-invalid": !isValidHotkey(k.key), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("code", { className: "skyterm-set-code", role: "cell", children: k.func }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "cell", className: "skyterm-set-td-desc", children: k.desc }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "input",
+              {
+                className: "skyterm-input skyterm-set-keyinput",
+                role: "cell",
+                "aria-label": `${k.desc} \u5FEB\u6377\u952E`,
+                value: k.key,
+                spellCheck: false,
+                onChange: (e) => updateKey(k.func, e.target.value),
+                onBlur: (e) => {
+                  const next = normalizeHotkey(e.target.value);
+                  if (next !== e.target.value) updateKey(k.func, next);
+                }
+              }
+            )
+          ] }, k.func))
+        ] })
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      Card,
+      {
+        title: "\u6279\u5904\u7406\u8BBE\u5B9A",
+        desc: "\u6BCF\u6761\u6279\u5904\u7406\u662F\u300C\u4E00\u6761\u5FEB\u6377\u952E \u2192 \u4E00\u6761\u6307\u4EE4\u300D\uFF1A\u5728\u7EC8\u7AEF\u6309\u5FEB\u6377\u952E\uFF0C\u6216\u70B9\u53F3\u4FA7\u300C\u53D1\u9001\u300D\uFF0C\u7ACB\u5373\u628A\u6307\u4EE4\u53D1\u5230\u5F53\u524D\u4F1A\u8BDD\uFF1B\u4E0D\u518D\u4F9D\u8D56\u5047\u7684\u5360\u4F4D\u6587\u672C\u3002",
+        extra: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: addBatch, children: "\uFF0B \u6DFB\u52A0\u4E00\u6761" }),
+        children: [
+          draft.batch.bindings.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-empty", children: "\u5C1A\u672A\u914D\u7F6E\u6279\u5904\u7406\u3002\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u6DFB\u52A0\u4E00\u6761\u300D\u521B\u5EFA\u3002" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-set-batchlist", children: draft.batch.bindings.map((b, index) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-batchrow", "data-invalid": !isValidHotkey(b.key) || !b.name.trim(), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "input",
+              {
+                className: "skyterm-input skyterm-set-batchkey",
+                "aria-label": `\u6279\u5904\u7406 ${index + 1} \u5FEB\u6377\u952E`,
+                value: b.key,
+                placeholder: "Ctrl+F1",
+                spellCheck: false,
+                onChange: (e) => updateBatch(index, { key: e.target.value }),
+                onBlur: (e) => {
+                  const next = normalizeHotkey(e.target.value);
+                  if (next !== e.target.value) updateBatch(index, { key: next });
+                }
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "input",
+              {
+                className: "skyterm-input skyterm-set-batchname",
+                "aria-label": `\u6279\u5904\u7406 ${index + 1} \u540D\u79F0`,
+                value: b.name,
+                placeholder: "\u540D\u79F0\uFF0C\u5982 \u67E5\u8BE2\u5EA7\u4F4D",
+                maxLength: 40,
+                onChange: (e) => updateBatch(index, { name: e.target.value })
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "input",
+              {
+                className: "skyterm-input skyterm-set-batchcontent",
+                "aria-label": `\u6279\u5904\u7406 ${index + 1} \u6307\u4EE4\u5185\u5BB9`,
+                value: b.content,
+                placeholder: "\u6307\u4EE4\u5185\u5BB9\uFF0C\u5982 AV:PEKSHA/27DEC",
+                spellCheck: false,
+                onChange: (e) => updateBatch(index, { content: e.target.value })
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "skyterm-set-batchactions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => runBatch(b, index), disabled: !b.content.trim(), children: "\u53D1\u9001" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm skyterm-btn-danger", "aria-label": `\u5220\u9664\u6279\u5904\u7406 ${b.name || index + 1}`, onClick: () => removeBatch(index), children: "\u5220\u9664" })
+            ] })
+          ] }, `${index}-${b.key}`)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "skyterm-set-hint", children: [
+            "\u5F53\u524D\u4F1A\u8BDD\uFF1A",
+            activeSession ? `${activeSession.title} \xB7 ${activeSession.status === "connected" ? "\u5DF2\u8FDE\u63A5" : activeSession.status === "offline" ? "\u79BB\u7EBF" : activeSession.status}` : "\u65E0",
+            "\u3002\u5FEB\u6377\u952E\u4F5C\u7528\u57DF\u662F\u7EC8\u7AEF\u83B7\u5F97\u7126\u70B9\u65F6\uFF1B\u672A\u914D\u7F6E\u5185\u5BB9\u7684\u6761\u76EE\u4E0D\u4F1A\u89E6\u53D1\u3002"
+          ] })
+        ]
+      }
+    )
   ] });
+  const printingPage = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Card, { title: "\u901A\u77E5\u4E0E\u56DE\u8C03", desc: "\u63A7\u5236\u4E3B\u9762\u677F\u4E2D\u771F\u5B9E\u6267\u884C\u7684\u884C\u4E3A\u3002", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-checks", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: draft.general.sealCallback, onChange: (v) => setGeneral({ sealCallback: v }), label: "\u542F\u7528\u5C01\u53E3\u56DE\u8C03", hint: "\u70B9\u51FB\u5DE5\u5177\u680F\u300C\u5C01\u53E3\u56DE\u8C03\u300D\u65F6\u5411\u5F53\u524D\u4F1A\u8BDD\u53D1\u9001\u5C01\u53E3\u6307\u4EE4 @" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Check, { checked: draft.general.monitorPrinter, onChange: (v) => setGeneral({ monitorPrinter: v }), label: "\u6253\u5370\u673A\u72B6\u6001\u81EA\u52A8\u76D1\u63A7", hint: "\u5F00\u542F\u540E\u8FDB\u5165\u9762\u677F\u65F6\u68C0\u6D4B\u4E00\u6B21\uFF0C\u5E76\u6BCF 60 \u79D2\u5237\u65B0\u72B6\u6001\u680F\u7684\u672C\u673A\u6253\u5370\u673A\u4FE1\u606F\uFF1B\u5173\u95ED\u540E\u53EA\u5728\u6253\u5F00\u65F6\u68C0\u6D4B\u4E00\u6B21" })
+    ] }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      Card,
+      {
+        title: "\u672C\u673A\u6253\u5370\u673A",
+        desc: "\u7CFB\u7EDF\u6253\u5370\u673A\u4FE1\u606F\u6765\u81EA\u5BBF\u4E3B\u771F\u5B9E\u67E5\u8BE2\uFF08macOS/Linux \u4F7F\u7528 lpstat\uFF0CWindows \u4F7F\u7528 Win32_Printer\uFF09\u3002SkyTerm \u7684\u300C\u6253\u5370\u300D\u901A\u8FC7\u6D4F\u89C8\u5668/\u7CFB\u7EDF\u7684\u6253\u5370\u5BF9\u8BDD\u6846\u8F93\u51FA\u5F53\u524D\u4F1A\u8BDD\u6587\u672C\u3002",
+        extra: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", disabled: printerLoading, onClick: refreshPrinters, children: printerLoading ? "\u68C0\u6D4B\u4E2D\u2026" : `${ICON_REFRESH} \u91CD\u65B0\u68C0\u6D4B` }),
+        children: [
+          printer ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-grid", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-field", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u7CFB\u7EDF\u6253\u5370\u673A" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-readonly", children: printer.systemPrinter ?? "\u672A\u68C0\u6D4B\u5230" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-field", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u72B6\u6001" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-readonly", children: printer.localStatus })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-field", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u7AEF\u53E3" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-readonly", children: printer.port })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-field", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-field-label", children: "\u7C7B\u578B" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-readonly", children: printer.type })
+            ] }),
+            printer.detail ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "skyterm-set-hint skyterm-set-field-wide", children: printer.detail }) : null
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-empty", children: printerLoading ? "\u6B63\u5728\u67E5\u8BE2\u672C\u673A\u6253\u5370\u673A\u2026" : "\u5207\u6362\u5230\u6B64\u9875\u65F6\u81EA\u52A8\u68C0\u6D4B\u672C\u673A\u6253\u5370\u673A\u3002" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "skyterm-set-hint", children: "\u6253\u5370\u8F93\u51FA\u4F7F\u7528\u5F53\u524D\u4F1A\u8BDD\u753B\u9762\u6587\u672C\uFF08\u6700\u8FD1 6000 \u5B57\u7B26\u968F\u300C\u53D1\u9001\u7535\u5B50\u90AE\u4EF6\u300D\u8C03\u7528\u672C\u673A\u90AE\u4EF6\u5BA2\u6237\u7AEF\uFF09\u3002" })
+        ]
+      }
+    )
+  ] });
+  let body;
+  if (page === "connection") body = connectionPage;
+  else if (page === "appearance") body = appearancePage;
+  else if (page === "policy") body = policyPage;
+  else if (page === "keys") body = keysPage;
+  else body = printingPage;
+  const layout = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: embedded ? "skyterm-set-page" : "skyterm-set-page skyterm-set-page-dialog", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("header", { className: "skyterm-set-head", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "skyterm-page-title", children: "SkyTerm \u8BBE\u7F6E" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "skyterm-page-desc", children: "\u8FDE\u63A5\u3001\u5916\u89C2\u3001\u7B56\u7565\u3001\u952E\u76D8\u4E0E\u6279\u5904\u7406\u3001\u6253\u5370\u4E0E\u901A\u77E5\u3002\u6240\u6709\u5B57\u6BB5\u5747\u6709\u5B9E\u9645\u4F5C\u7528\uFF1B\u4FDD\u5B58\u524D\u7684\u5168\u91CF\u6821\u9A8C\u4E0D\u901A\u8FC7\u4E0D\u4F1A\u5199\u5165\u4EFB\u4F55\u914D\u7F6E\u3002" })
+    ] }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("nav", { className: "skyterm-set-tabs", role: "tablist", "aria-label": "SkyTerm \u8BBE\u7F6E\u5206\u7EC4", children: PAGE_IDS.map((id) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", role: "tab", "aria-selected": page === id, "data-active": page === id, className: "skyterm-set-tab", onClick: () => setPage(id), children: [
+      PAGE_LABELS[id],
+      issuesByPage[id] ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-badge", "aria-label": `${issuesByPage[id]} \u9879\u9519\u8BEF`, children: issuesByPage[id] }) : null
+    ] }, id)) }),
+    issues.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "skyterm-set-errors", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { children: [
+        "\u6709 ",
+        issues.length,
+        " \u9879\u8BBE\u7F6E\u672A\u901A\u8FC7\u6821\u9A8C\uFF0C\u5C1A\u672A\u4FDD\u5B58\uFF1A"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { children: issues.map((issue, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "skyterm-set-errorlink", onClick: () => setPage(issue.page), children: [
+          "[",
+          PAGE_LABELS[issue.page],
+          "]"
+        ] }),
+        " ",
+        issue.message
+      ] }, `${issue.page}-${i}`)) })
+    ] }, focusIssue) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "skyterm-set-body", children: body }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("footer", { className: "skyterm-set-footer", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "skyterm-set-status", role: "status", children: saved ? "\u2713 \u5DF2\u4FDD\u5B58\u5E76\u751F\u6548" : "\u4FEE\u6539\u540E\u70B9\u51FB\u300C\u4FDD\u5B58\u5E76\u5E94\u7528\u300D\u751F\u6548" }),
+      onClose ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn", onClick: onClose, children: "\u5173\u95ED" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary", disabled: saving, onClick: () => {
+        void save();
+      }, children: saving ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u5E76\u5E94\u7528" })
+    ] })
+  ] });
+  if (embedded) return layout;
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Dialog, { title: "SkyTerm \u8BBE\u7F6E", onClose: () => onClose?.(), width: 900, className: "skyterm-paramsettings", children: layout });
 }
 
 // src/client/SelfHelp.tsx
@@ -13280,7 +13573,7 @@ function SelfHelpDialog({ onClose }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.9 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.10 \u7248\uFF09",
       onClose,
       width: 1060,
       className: "skyterm-selfhelp-modal",
@@ -13358,412 +13651,14 @@ function SelfHelpDialog({ onClose }) {
 }
 
 // src/client/SkyTermSettings.tsx
-var import_react6 = require("react");
 var import_jsx_runtime8 = require("react/jsx-runtime");
-var SKINS = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
-var SKIN_LABELS = {
-  "eterm-light": "eTerm \u767D\uFF08\u767D\u6846\u9ED1\u5C4F \xB7 \u9ED8\u8BA4\uFF09",
-  "claude-dark": "Claude \u9ED1\uFF08\u5168\u9ED1\uFF09",
-  "follow-dsh": "\u8DDF\u968F DSH",
-  "follow-system": "\u8DDF\u968F\u7CFB\u7EDF",
-  "classic-green": "\u7ECF\u5178\u7EFF \u2014 ETERM \u9ED1\u5C4F",
-  amber: "\u7425\u73C0 \u2014 ETERM \u9ED1\u5C4F",
-  paper: "\u767D\u5E95",
-  "high-contrast": "\u9AD8\u5BF9\u6BD4",
-  midnight: "\u6DF1\u84DD"
-};
-var DEFAULT_POLICY = {
-  heartbeatIntervalMs: 3e4,
-  heartbeatString: "\r",
-  heartbeatTimeoutMs: 9e4,
-  keepAlive: true,
-  keepAliveDelayMs: 3e4,
-  reconnect: true,
-  maxReconnect: 0,
-  backoffBaseMs: 1e3,
-  backoffMaxMs: 3e4,
-  maxBufferedBytes: 2 * 1024 * 1024
-};
 function SkyTermSettings({ client }) {
-  const [servers, setServers] = (0, import_react6.useState)([]);
-  const [defaultMode, setDefaultMode] = (0, import_react6.useState)("offline");
-  const [skin, setSkin] = (0, import_react6.useState)("eterm-light");
-  const [cols, setCols] = (0, import_react6.useState)(80);
-  const [rows, setRows] = (0, import_react6.useState)(24);
-  const [fontSize, setFontSize] = (0, import_react6.useState)(15);
-  const [policy, setPolicy] = (0, import_react6.useState)(DEFAULT_POLICY);
-  const [saved, setSaved] = (0, import_react6.useState)(false);
-  const [error, setError] = (0, import_react6.useState)(void 0);
-  const [initialFocus] = (0, import_react6.useState)(() => {
-    try {
-      const focus = localStorage.getItem("skyterm.settingsFocus");
-      if (focus) {
-        localStorage.removeItem("skyterm.settingsFocus");
-        return focus;
-      }
-    } catch {
-    }
-    return null;
-  });
-  const [tab, setTab] = (0, import_react6.useState)(initialFocus ? "params" : "basic");
-  const focusPage = initialFocus ?? "general";
-  (0, import_react6.useEffect)(() => {
-    let cancelled = false;
-    void client.refreshConfig().then((c) => {
-      if (cancelled) return;
-      setServers(c.servers);
-      setDefaultMode(c.defaultMode);
-      setSkin(c.skin);
-      setCols(c.cols);
-      setRows(c.rows);
-      setFontSize(c.fontSize);
-      setPolicy(c.policy);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [client]);
-  const updateServer = (id, patch) => {
-    setServers((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
-    setSaved(false);
-  };
-  const addServer = () => {
-    setServers((prev) => [...prev, {
-      id: crypto.randomUUID(),
-      name: "\u65B0\u670D\u52A1\u5668",
-      host: "127.0.0.1",
-      port: 23,
-      protocol: "tcp"
-    }]);
-    setSaved(false);
-  };
-  const removeServer = (id) => {
-    setServers((prev) => prev.filter((s) => s.id !== id));
-    setSaved(false);
-  };
-  const save = () => {
-    const errors = [];
-    for (const s of servers) {
-      if (!s.name.trim() || !s.host.trim()) errors.push("\u670D\u52A1\u5668\u540D\u79F0\u4E0E\u4E3B\u673A\u5730\u5740\u4E0D\u80FD\u4E3A\u7A7A");
-      if (!Number.isInteger(s.port) || s.port < 1 || s.port > 65535) errors.push("\u670D\u52A1\u5668\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570");
-    }
-    if (cols < 24 || cols > 200) errors.push("\u5217\u6570\u9700\u5728 24\u2013200 \u4E4B\u95F4");
-    if (rows < 5 || rows > 100) errors.push("\u884C\u6570\u9700\u5728 5\u2013100 \u4E4B\u95F4");
-    if (fontSize < 8 || fontSize > 40) errors.push("\u5B57\u53F7\u9700\u5728 8\u201340 \u4E4B\u95F4");
-    if (policy.heartbeatIntervalMs < 0 || policy.heartbeatTimeoutMs < 0) errors.push("\u5FC3\u8DF3\u95F4\u9694\u4E0E\u5FC3\u8DF3\u8D85\u65F6\u4E0D\u80FD\u4E3A\u8D1F\u6570");
-    if (policy.backoffBaseMs < 100 || policy.backoffMaxMs < policy.backoffBaseMs) errors.push("\u9000\u907F\u53C2\u6570\u65E0\u6548\uFF1A\u9000\u907F\u4E0A\u9650\u9700\u4E0D\u5C0F\u4E8E\u9000\u907F\u57FA\u6570");
-    if (policy.maxBufferedBytes < 4096) errors.push("\u8F93\u51FA\u7F13\u51B2\u4E0A\u9650\u81F3\u5C11 4096 \u5B57\u8282");
-    if (errors.length > 0) {
-      setError(errors.join("\uFF1B"));
-      setSaved(false);
-      return;
-    }
-    setError(void 0);
-    void client.saveConfig({ servers, defaultMode, skin, cols, rows, fontSize, auditEnabled: true, policy }).then(() => {
-      setSaved(true);
-      window.setTimeout(() => setSaved(false), 2400);
-    });
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-settings", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { className: "skyterm-page-title", children: "SkyTerm \u7EC8\u7AEF\u8BBE\u7F6E" }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "skyterm-page-desc", children: "\u914D\u7F6E\u8FDC\u7A0B ETERM \u4E3B\u673A\u3001\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F\u3001\u7EC8\u7AEF\u76AE\u80A4\u3001\u8FDE\u63A5\u4FDD\u6D3B\u7B56\u7565\u4E0E eTerm \u53C2\u6570\u8BBE\u7F6E\u3002\u4FDD\u5B58\u540E\u5373\u65F6\u751F\u6548\uFF0C\u914D\u7F6E\u5199\u5165\u672C\u673A ~/.dsh/skyterm/config.json\u3002" })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-settings-tabs", role: "tablist", "aria-label": "SkyTerm \u8BBE\u7F6E\u5206\u533A", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", role: "tab", className: "skyterm-seg-btn", "data-active": tab === "basic", onClick: () => setTab("basic"), children: "\u57FA\u7840\u8BBE\u7F6E" }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", role: "tab", className: "skyterm-seg-btn", "data-active": tab === "params", onClick: () => setTab("params"), children: "eTerm \u53C2\u6570\u8BBE\u7F6E" })
-    ] }),
-    tab === "basic" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("section", { className: "skyterm-card", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-card-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { className: "skyterm-card-title", children: "eTerm \u53C2\u6570\u8BBE\u7F6E" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "skyterm-card-desc", children: "\u5168\u5C40\u53C2\u6570\u914D\u7F6E\u3001\u7528\u6237\u8BBE\u5B9A\u3001\u4EE3\u7406\u670D\u52A1\u5668\u3001\u90AE\u4EF6\u3001\u6570\u636E\u5E93\u3001\u672C\u5730\u6253\u5370\u3001\u952E\u76D8\u8BBE\u5B9A\uFF08\u952E\u503C\u8868\uFF09\u3001\u6279\u5904\u7406\u8BBE\u5B9A\u3001\u5DE5\u4F5C\u65E5\u5FD7\u3001\u57CE\u5E02\u4EE3\u7801\u3001\u822A\u7A7A\u516C\u53F8\u4EE3\u7801\u3001Session \u5B57\u4F53/\u989C\u8272\u8BBE\u5B9A\u3002\u4E0E\u4E3B\u9762\u677F\u5DE5\u5177\u680F\u6309\u94AE\u300C\u8BBE\u7F6E\u7CFB\u7EDF\u53C2\u6570\u300D\u300C\u6279\u5904\u7406\u8BBE\u5B9A\u300D\u300C\u5F53\u524D\u5C4F\u5E55\u5B57\u4F53\u989C\u8272\u300D\u300C\u5C01\u53E3\u56DE\u8C03\u300D\u8054\u52A8\u3002" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: () => setTab("params"), children: "\u6253\u5F00\u53C2\u6570\u8BBE\u7F6E\u2026" })
-      ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "skyterm-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-card-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { className: "skyterm-card-title", children: "\u8FDC\u7A0B\u670D\u52A1\u5668" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "skyterm-card-desc", children: "\u5728\u7EBF\u4E1A\u52A1\u529E\u7406\u65F6\u8FDE\u63A5\u7684 ETERM \u4E3B\u673A\u6216\u7F51\u5173\u3002\u652F\u6301 TCP \u76F4\u8FDE\u3001TLS \u52A0\u5BC6\u76F4\u8FDE\u4E0E WebSocket \u7F51\u5173\u4E09\u79CD\u534F\u8BAE\u3002" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm", onClick: addServer, children: "\uFF0B \u65B0\u589E\u670D\u52A1\u5668" })
-        ] }),
-        servers.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "skyterm-empty", children: "\u5C1A\u672A\u767B\u8BB0\u670D\u52A1\u5668\u3002\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u65B0\u589E\u670D\u52A1\u5668\u300D\uFF0C\u586B\u5199\u540D\u79F0\u3001\u4E3B\u673A\u5730\u5740\u4E0E\u7AEF\u53E3\u5373\u53EF\u3002" }) : servers.map((s) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-serverrow", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-name", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u540D\u79F0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                value: s.name,
-                placeholder: "\u5982 \u79BB\u6E2F\u4E3B\u673A",
-                onChange: (e) => updateServer(s.id, { name: e.target.value })
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-host", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u4E3B\u673A\u5730\u5740" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                value: s.host,
-                placeholder: "\u5982 10.0.0.8",
-                spellCheck: false,
-                onChange: (e) => updateServer(s.id, { host: e.target.value })
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-port", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u7AEF\u53E3" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                type: "number",
-                min: 1,
-                max: 65535,
-                value: s.port,
-                onChange: (e) => updateServer(s.id, { port: Number(e.target.value) || 23 })
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-serverfield skyterm-serverfield-proto", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u534F\u8BAE" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
-              "select",
-              {
-                className: "skyterm-select",
-                value: s.protocol,
-                onChange: (e) => updateServer(s.id, { protocol: e.target.value }),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "tcp", children: "TCP \u76F4\u8FDE" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "tls", children: "TLS \u52A0\u5BC6" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "gateway", children: "WS \u7F51\u5173" })
-                ]
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-sm skyterm-btn-danger skyterm-server-delete", onClick: () => removeServer(s.id), children: "\u5220\u9664" })
-        ] }, s.id))
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "skyterm-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "skyterm-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { className: "skyterm-card-title", children: "\u663E\u793A\u4E0E\u6A21\u5F0F" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "skyterm-card-desc", children: "\u6253\u5F00 SkyTerm \u65F6\u7684\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F\u3001\u7EC8\u7AEF\u76AE\u80A4\u4E0E\u5B57\u7B26\u7F51\u683C\u5C3A\u5BF8\u3002" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-grid", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-seg skyterm-settings-seg", role: "tablist", "aria-label": "\u9ED8\u8BA4\u8FD0\u884C\u6A21\u5F0F", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-                "button",
-                {
-                  type: "button",
-                  role: "tab",
-                  "aria-selected": defaultMode === "offline",
-                  "data-active": defaultMode === "offline",
-                  className: "skyterm-seg-btn",
-                  onClick: () => {
-                    setDefaultMode("offline");
-                    setSaved(false);
-                  },
-                  children: "\u79BB\u7EBF\u7EC3\u4E60"
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-                "button",
-                {
-                  type: "button",
-                  role: "tab",
-                  "aria-selected": defaultMode === "online",
-                  "data-active": defaultMode === "online",
-                  className: "skyterm-seg-btn",
-                  onClick: () => {
-                    setDefaultMode("online");
-                    setSaved(false);
-                  },
-                  children: "\u5728\u7EBF\u4E1A\u52A1"
-                }
-              )
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u7EC8\u7AEF\u76AE\u80A4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("select", { className: "skyterm-select", value: skin, onChange: (e) => {
-              setSkin(e.target.value);
-              setSaved(false);
-            }, children: SKINS.map((s) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: s, children: SKIN_LABELS[s] }, s)) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u5217\u6570\uFF08cols\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                type: "number",
-                min: 24,
-                max: 200,
-                value: cols,
-                onChange: (e) => {
-                  setCols(Number(e.target.value));
-                  setSaved(false);
-                }
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u884C\u6570\uFF08rows\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                type: "number",
-                min: 5,
-                max: 100,
-                value: rows,
-                onChange: (e) => {
-                  setRows(Number(e.target.value));
-                  setSaved(false);
-                }
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u5B57\u53F7\uFF08px\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                type: "number",
-                min: 8,
-                max: 40,
-                value: fontSize,
-                onChange: (e) => {
-                  setFontSize(Number(e.target.value));
-                  setSaved(false);
-                }
-              }
-            )
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "skyterm-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "skyterm-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { className: "skyterm-card-title", children: "\u8FDE\u63A5\u7B56\u7565" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "skyterm-card-desc", children: "\u5FC3\u8DF3\u4FDD\u6D3B\u3001\u65AD\u7EBF\u81EA\u52A8\u91CD\u8FDE\u4E0E TCP keepalive\u3002\u9ED8\u8BA4\u6BCF 30 \u79D2\u53D1\u9001\u5FC3\u8DF3\uFF0C90 \u79D2\u65E0\u4EFB\u4F55\u6570\u636E\u5224\u5B9A\u65AD\u7EBF\u5E76\u81EA\u52A8\u91CD\u8FDE\u3002" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-grid", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u95F4\u9694\uFF08ms\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                type: "number",
-                min: 0,
-                step: 1e3,
-                value: policy.heartbeatIntervalMs,
-                onChange: (e) => {
-                  setPolicy({ ...policy, heartbeatIntervalMs: Number(e.target.value) });
-                  setSaved(false);
-                }
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u8D85\u65F6\uFF08ms\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                type: "number",
-                min: 0,
-                step: 1e3,
-                value: policy.heartbeatTimeoutMs,
-                onChange: (e) => {
-                  setPolicy({ ...policy, heartbeatTimeoutMs: Number(e.target.value) });
-                  setSaved(false);
-                }
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u9000\u907F\u4E0A\u9650\uFF08ms\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                type: "number",
-                min: 1e3,
-                step: 1e3,
-                value: policy.backoffMaxMs,
-                onChange: (e) => {
-                  setPolicy({ ...policy, backoffMaxMs: Number(e.target.value) });
-                  setSaved(false);
-                }
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-field-label", children: "\u5FC3\u8DF3\u5185\u5BB9\uFF08\\r \u8868\u793A\u56DE\u8F66\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                className: "skyterm-input",
-                value: policy.heartbeatString,
-                onChange: (e) => {
-                  setPolicy({ ...policy, heartbeatString: e.target.value });
-                  setSaved(false);
-                }
-              }
-            )
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-checkrow", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-check", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                type: "checkbox",
-                checked: policy.reconnect,
-                onChange: (e) => {
-                  setPolicy({ ...policy, reconnect: e.target.checked });
-                  setSaved(false);
-                }
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "\u65AD\u7EBF\u81EA\u52A8\u91CD\u8FDE" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "skyterm-check", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-              "input",
-              {
-                type: "checkbox",
-                checked: policy.keepAlive,
-                onChange: (e) => {
-                  setPolicy({ ...policy, keepAlive: e.target.checked });
-                  setSaved(false);
-                }
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "TCP keepalive" })
-          ] })
-        ] })
-      ] }),
-      error ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "skyterm-form-error", role: "alert", children: error }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "skyterm-settings-footer", children: [
-        saved ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "skyterm-saved", children: "\u2713 \u5DF2\u4FDD\u5B58" }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "skyterm-btn skyterm-btn-primary", onClick: save, children: "\u4FDD\u5B58\u8BBE\u7F6E" })
-      ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ParamSettingsDialog, { embedded: true, initialPage: focusPage, onClose: () => setTab("basic"), onLog: (text) => client.log(text) })
-  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ParamSettingsDialog, { embedded: true, client, onLog: (text, level) => client.log(text, level ?? "info") });
 }
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.9";
+var APP_VERSION = "0.1.10";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];
@@ -13837,52 +13732,52 @@ function statusLabel(status) {
   return map[status] ?? status;
 }
 function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
-  const [cfg, setCfg] = (0, import_react7.useState)(DEFAULT_CONFIG);
-  const [state, setState] = (0, import_react7.useState)(client.getState());
-  const [skin, setSkin] = (0, import_react7.useState)("eterm-light");
-  const [layout, setLayout] = (0, import_react7.useState)("tabs");
-  const [view, setView] = (0, import_react7.useState)(loadView);
-  const [infoTab, setInfoTab] = (0, import_react7.useState)("\u822A\u7A7A\u516C\u53F8");
-  const [dialog, setDialog] = (0, import_react7.useState)(void 0);
-  const [clearKey, setClearKey] = (0, import_react7.useState)(0);
-  const [cursor, setCursor] = (0, import_react7.useState)({ row: 1, col: 1 });
-  const [overwrite, setOverwrite] = (0, import_react7.useState)(false);
-  const [sysParams, setSysParams] = (0, import_react7.useState)(loadParams);
-  const [showTech, setShowTech] = (0, import_react7.useState)(false);
-  const [placeMode, setPlaceMode] = (0, import_react7.useState)(void 0);
-  const [soe, setSoe] = (0, import_react7.useState)(void 0);
-  const [tabStops, setTabStops] = (0, import_react7.useState)([]);
-  const [batchRunning, setBatchRunning] = (0, import_react7.useState)(false);
-  const [hostAudit, setHostAudit] = (0, import_react7.useState)([]);
-  const [exitConfirm, setExitConfirm] = (0, import_react7.useState)(false);
-  const [historyOpen, setHistoryOpen] = (0, import_react7.useState)(false);
-  const [sessionAppearance, setSessionAppearance] = (0, import_react7.useState)({});
-  const [printerInfo, setPrinterInfo] = (0, import_react7.useState)(void 0);
-  const [floatingPositions, setFloatingPositions] = (0, import_react7.useState)({});
-  const autoStarted = (0, import_react7.useRef)(false);
-  const termApis = (0, import_react7.useRef)(/* @__PURE__ */ new Map());
-  const batchTimer = (0, import_react7.useRef)(void 0);
-  const fileInputRef = (0, import_react7.useRef)(null);
-  const workspaceRef = (0, import_react7.useRef)(null);
-  const actionsRef = (0, import_react7.useRef)({ newSession: () => {
+  const [cfg, setCfg] = (0, import_react6.useState)(DEFAULT_CONFIG);
+  const [params, setParams] = (0, import_react6.useState)(() => loadParamSettings());
+  const [state, setState] = (0, import_react6.useState)(client.getState());
+  const [skin, setSkin] = (0, import_react6.useState)("eterm-light");
+  const [layout, setLayout] = (0, import_react6.useState)("tabs");
+  const [view, setView] = (0, import_react6.useState)(loadView);
+  const [infoTab, setInfoTab] = (0, import_react6.useState)("\u822A\u7A7A\u516C\u53F8");
+  const [dialog, setDialog] = (0, import_react6.useState)(void 0);
+  const [clearKey, setClearKey] = (0, import_react6.useState)(0);
+  const [cursor, setCursor] = (0, import_react6.useState)({ row: 1, col: 1 });
+  const [overwrite, setOverwrite] = (0, import_react6.useState)(false);
+  const [sysParams, setSysParams] = (0, import_react6.useState)(loadParams);
+  const [showTech, setShowTech] = (0, import_react6.useState)(false);
+  const [placeMode, setPlaceMode] = (0, import_react6.useState)(void 0);
+  const [soe, setSoe] = (0, import_react6.useState)(void 0);
+  const [tabStops, setTabStops] = (0, import_react6.useState)([]);
+  const [batchRunning, setBatchRunning] = (0, import_react6.useState)(false);
+  const [hostAudit, setHostAudit] = (0, import_react6.useState)([]);
+  const [exitConfirm, setExitConfirm] = (0, import_react6.useState)(false);
+  const [historyOpen, setHistoryOpen] = (0, import_react6.useState)(false);
+  const [printerInfo, setPrinterInfo] = (0, import_react6.useState)(void 0);
+  const [floatingPositions, setFloatingPositions] = (0, import_react6.useState)({});
+  const autoStarted = (0, import_react6.useRef)(false);
+  const termApis = (0, import_react6.useRef)(/* @__PURE__ */ new Map());
+  const batchTimer = (0, import_react6.useRef)(void 0);
+  const fileInputRef = (0, import_react6.useRef)(null);
+  const workspaceRef = (0, import_react6.useRef)(null);
+  const actionsRef = (0, import_react6.useRef)({ newSession: () => {
   }, printActive: () => {
   } });
-  const dialogRef = (0, import_react7.useRef)(void 0);
+  const dialogRef = (0, import_react6.useRef)(void 0);
   dialogRef.current = dialog;
   const scheme = useTheme((s) => s.active.colorScheme);
-  const theme = (0, import_react7.useMemo)(() => resolveTheme(skin, scheme), [skin, scheme]);
-  const sessionThemes = (0, import_react7.useMemo)(() => {
+  const theme = (0, import_react6.useMemo)(() => resolveTheme(skin, scheme), [skin, scheme]);
+  const sessionThemes = (0, import_react6.useMemo)(() => {
     const map = {};
     for (const s of state.sessions) {
-      const a = sessionAppearance[s.id];
+      const a = state.appearances[s.id];
       map[s.id] = a ? { ...theme, foreground: a.foreground, background: a.background, fontFamily: a.fontFamily || theme.fontFamily } : theme;
     }
     return map;
-  }, [theme, sessionAppearance, state.sessions]);
+  }, [theme, state.appearances, state.sessions]);
   const session = state.sessions.find((s) => s.id === state.activeId);
   const connected = session?.status === "connected";
   const busy = session !== void 0 && (connected || session.status === "connecting" || session.status === "reconnecting");
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     const unsubscribe = client.subscribe(setState);
     const unsubscribeConfig = client.subscribeConfig((c) => {
       setCfg(c);
@@ -13904,10 +13799,28 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       unsubscribeConfig();
     };
   }, [client]);
-  (0, import_react7.useEffect)(() => () => {
+  (0, import_react6.useEffect)(() => {
+    const refresh = () => setParams(loadParamSettings());
+    window.addEventListener(PARAMS_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(PARAMS_CHANGED_EVENT, refresh);
+  }, []);
+  (0, import_react6.useEffect)(() => {
+    const onRun = (event) => {
+      const content = event.detail?.content?.trim() ?? "";
+      const target = client.getActive();
+      if (!content || !target || target.status !== "connected") return;
+      event.preventDefault();
+      const api = termApis.current.get(target.id);
+      if (api) api.submitText(content);
+      else void client.send(target.id, content);
+    };
+    window.addEventListener(BATCH_RUN_EVENT, onRun);
+    return () => window.removeEventListener(BATCH_RUN_EVENT, onRun);
+  }, [client]);
+  (0, import_react6.useEffect)(() => () => {
     if (batchTimer.current !== void 0) window.clearTimeout(batchTimer.current);
   }, []);
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     if (!placeMode) return;
     const onKey = (event) => {
       if (event.key === "Escape") {
@@ -13918,7 +13831,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [placeMode, client]);
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     if (!historyOpen) return;
     const onDown = (event) => {
       const target = event.target;
@@ -13927,7 +13840,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
   }, [historyOpen]);
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     let cancelled = false;
     const refresh = () => {
       void client.detectPrinters().then((info) => {
@@ -13944,13 +13857,16 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       });
     };
     refresh();
+    if (!params.general.monitorPrinter) return () => {
+      cancelled = true;
+    };
     const timer = window.setInterval(refresh, 6e4);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [client]);
-  const restoreTerminalFocus = (0, import_react7.useCallback)(() => {
+  }, [client, params.general.monitorPrinter]);
+  const restoreTerminalFocus = (0, import_react6.useCallback)(() => {
     window.setTimeout(() => {
       if (dialogRef.current !== void 0) return;
       const active = client.getActive();
@@ -13958,13 +13874,13 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       termApis.current.get(active.id)?.focus();
     }, 30);
   }, [client]);
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     if (dialog === void 0) restoreTerminalFocus();
   }, [dialog, restoreTerminalFocus]);
-  const log = (0, import_react7.useCallback)((text, level = "info") => {
+  const log = (0, import_react6.useCallback)((text, level = "info") => {
     client.log(text, level);
   }, [client]);
-  const sendLine = (0, import_react7.useCallback)((line) => {
+  const sendLine = (0, import_react6.useCallback)((line) => {
     const target = client.getActive();
     if (!target || target.status !== "connected") {
       client.log("\u672A\u8FDE\u63A5\uFF1A\u8BF7\u5148\u5728\u9ED1\u5C4F\u7EC8\u7AEF\u4E2D\u901A\u8FC7\u300C\u7F51\u7EDC \u2192 \u8FDE\u63A5\u901A\u4FE1\u670D\u52A1\u5668\u300D\u8FDE\u63A5\u3002", "warn");
@@ -13974,16 +13890,16 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     if (api) api.submitText(line);
     else void client.send(target.id, line);
   }, [client]);
-  const connectRequest = (0, import_react7.useCallback)(async (request) => {
+  const connectRequest = (0, import_react6.useCallback)(async (request) => {
     const c = client.getConfig();
-    const params = loadParamSettings();
-    const proxy = request.mode === "online" && params.proxy.enabled && params.proxy.host.trim() ? {
+    const params2 = loadParamSettings();
+    const proxy = request.mode === "online" && params2.proxy.enabled && params2.proxy.host.trim() ? {
       enabled: true,
-      type: params.proxy.type,
-      host: params.proxy.host.trim(),
-      port: params.proxy.port,
-      noAuth: params.proxy.noAuth,
-      username: params.proxy.username,
+      type: params2.proxy.type,
+      host: params2.proxy.host.trim(),
+      port: params2.proxy.port,
+      noAuth: params2.proxy.noAuth,
+      username: params2.proxy.username,
       password: loadProxyPassword()
     } : void 0;
     const id = await client.connect({
@@ -13997,7 +13913,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     });
     return id !== void 0;
   }, [client]);
-  const newSession = (0, import_react7.useCallback)(() => {
+  const newSession = (0, import_react6.useCallback)(() => {
     const c = client.getConfig();
     const current = client.getActive();
     const mode = current?.mode ?? c.defaultMode;
@@ -14007,7 +13923,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     }
     void client.connect({ mode: "offline", cols: c.cols, rows: c.rows });
   }, [client]);
-  const disconnectActive = (0, import_react7.useCallback)(() => {
+  const disconnectActive = (0, import_react6.useCallback)(() => {
     const target = client.getActive();
     if (!target) {
       client.log("\u6CA1\u6709\u53EF\u65AD\u5F00\u7684\u4F1A\u8BDD", "warn");
@@ -14015,7 +13931,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     }
     void client.disconnect(target.id);
   }, [client]);
-  const printActive = (0, import_react7.useCallback)(() => {
+  const printActive = (0, import_react6.useCallback)(() => {
     const target = client.getActive();
     if (!target) {
       client.log("\u6CA1\u6709\u53EF\u6253\u5370\u7684\u4F1A\u8BDD", "warn");
@@ -14029,11 +13945,11 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     const ok = printText(plain);
     client.log(ok ? `\u5DF2\u8C03\u7528\u7CFB\u7EDF\u6253\u5370\u5BF9\u8BDD\u6846\uFF1A${target.title}\uFF08${plain.length} \u5B57\u7B26\uFF09` : "\u65E0\u6CD5\u521B\u5EFA\u6253\u5370\u4EFB\u52A1", ok ? "info" : "error");
   }, [client]);
-  const previewPrint = (0, import_react7.useCallback)(() => {
+  const previewPrint = (0, import_react6.useCallback)(() => {
     const target = client.getActive();
     setDialog({ kind: "printPreview", text: stripAnsi(target?.output ?? "") });
   }, [client]);
-  const copySelection = (0, import_react7.useCallback)(async () => {
+  const copySelection = (0, import_react6.useCallback)(async () => {
     const api = state.activeId ? termApis.current.get(state.activeId) : void 0;
     if (!api) {
       client.log("\u6CA1\u6709\u5F53\u524D\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u590D\u5236", "warn");
@@ -14053,7 +13969,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       client.log("\u590D\u5236\u5931\u8D25\uFF1A\u526A\u8D34\u677F\u4E0D\u53EF\u7528", "error");
     }
   }, [client, state.activeId]);
-  const pasteClipboard = (0, import_react7.useCallback)(async () => {
+  const pasteClipboard = (0, import_react6.useCallback)(async () => {
     const api = state.activeId ? termApis.current.get(state.activeId) : void 0;
     if (!api) {
       client.log("\u6CA1\u6709\u5F53\u524D\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u7C98\u8D34", "warn");
@@ -14072,15 +13988,15 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       client.log("\u7C98\u8D34\u5931\u8D25\uFF1A\u526A\u8D34\u677F\u4E0D\u53EF\u8BFB\u6216\u6743\u9650\u4E0D\u8DB3", "warn");
     }
   }, [client, state.activeId]);
-  const undoEdit = (0, import_react7.useCallback)(async () => {
+  const undoEdit = (0, import_react6.useCallback)(async () => {
     const api = state.activeId ? termApis.current.get(state.activeId) : void 0;
     if (!api?.undo()) client.log("\u6CA1\u6709\u53EF\u64A4\u6D88\u7684\u8F93\u5165\u7F16\u8F91", "warn");
   }, [client, state.activeId]);
-  const redoEdit = (0, import_react7.useCallback)(async () => {
+  const redoEdit = (0, import_react6.useCallback)(async () => {
     const api = state.activeId ? termApis.current.get(state.activeId) : void 0;
     if (!api?.redo()) client.log("\u6CA1\u6709\u53EF\u6062\u590D\u7684\u8F93\u5165\u7F16\u8F91", "warn");
   }, [client, state.activeId]);
-  const sendMail = (0, import_react7.useCallback)(() => {
+  const sendMail = (0, import_react6.useCallback)(() => {
     const target = client.getActive();
     const body = stripAnsi(target?.output ?? "").slice(-6e3);
     const subject = `SkyTerm \u5C4F\u5E55 - ${target?.title ?? "\u65E0\u4F1A\u8BDD"}`;
@@ -14093,7 +14009,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     a.remove();
     client.log("\u5DF2\u8C03\u7528\u672C\u673A\u90AE\u4EF6\u5BA2\u6237\u7AEF", "info");
   }, [client]);
-  const toggleView = (0, import_react7.useCallback)((key) => {
+  const toggleView = (0, import_react6.useCallback)((key) => {
     setView((prev) => {
       const next = { ...prev, [key]: !prev[key] };
       try {
@@ -14103,7 +14019,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       return next;
     });
   }, []);
-  const insertText = (0, import_react7.useCallback)((text) => {
+  const insertText = (0, import_react6.useCallback)((text) => {
     const activeId = client.getState().activeId;
     const api = activeId ? termApis.current.get(activeId) : void 0;
     if (!api) {
@@ -14113,11 +14029,11 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     api.insertText(text);
     client.log(`\u5DF2\u586B\u5165\u9ED1\u5C4F\u8F93\u5165\u884C\uFF1A${text}\uFF08\u6309 Enter \u53D1\u9001\uFF09`);
   }, [client]);
-  const updateSkin = (0, import_react7.useCallback)((next) => {
+  const updateSkin = (0, import_react6.useCallback)((next) => {
     setSkin(next);
     void client.saveConfig({ skin: next }).then(setCfg);
   }, [client]);
-  const startPlace = (0, import_react7.useCallback)((kind) => {
+  const startPlace = (0, import_react6.useCallback)((kind) => {
     const target = client.getActive();
     if (!target || target.status !== "connected") {
       client.log("\u8BF7\u5148\u8FDE\u63A5\u540E\u518D\u653E\u7F6E\u6807\u8BB0", "warn");
@@ -14126,7 +14042,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     setPlaceMode({ kind, sessionId: target.id });
     client.log(kind === "soe" ? "\u653E\u7F6E SOE\uFF1A\u8BF7\u5728\u7EC8\u7AEF\u753B\u9762\u4E2D\u70B9\u51FB\u76EE\u6807\u4F4D\u7F6E\uFF08Esc \u53D6\u6D88\uFF09" : "\u653E\u7F6E TAB STOP\uFF1A\u8BF7\u5728\u7EC8\u7AEF\u753B\u9762\u4E2D\u70B9\u51FB\u76EE\u6807\u5217\uFF08Esc \u53D6\u6D88\uFF09");
   }, [client]);
-  const onGridClick = (0, import_react7.useCallback)((sessionId, row, col) => {
+  const onGridClick = (0, import_react6.useCallback)((sessionId, row, col) => {
     if (!placeMode || placeMode.sessionId !== sessionId) return;
     if (placeMode.kind === "soe") {
       setSoe({ sessionId, row, col });
@@ -14137,19 +14053,19 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     }
     setPlaceMode(void 0);
   }, [placeMode, client]);
-  const saveSysParams = (0, import_react7.useCallback)((params) => {
-    setSysParams(params);
+  const saveSysParams = (0, import_react6.useCallback)((params2) => {
+    setSysParams(params2);
     try {
-      localStorage.setItem(PARAMS_KEY, JSON.stringify(params));
+      localStorage.setItem(PARAMS_KEY, JSON.stringify(params2));
     } catch {
     }
     client.log("\u7CFB\u7EDF\u53C2\u6570\u5DF2\u4FDD\u5B58\u5230\u672C\u673A");
   }, [client]);
-  const exportParams = (0, import_react7.useCallback)(() => {
+  const exportParams = (0, import_react6.useCallback)(() => {
     downloadJson("skyterm-params.json", { version: 1, exportedAt: (/* @__PURE__ */ new Date()).toISOString(), params: sysParams });
     client.log("\u5DF2\u5BFC\u51FA\u7CFB\u7EDF\u53C2\u6570 skyterm-params.json");
   }, [sysParams, client]);
-  const importParamsFile = (0, import_react7.useCallback)(async (file) => {
+  const importParamsFile = (0, import_react6.useCallback)(async (file) => {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
@@ -14167,7 +14083,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       client.log("\u5BFC\u5165\u7CFB\u7EDF\u53C2\u6570\u5931\u8D25\uFF1A\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 JSON", "error");
     }
   }, [saveSysParams, client]);
-  const startBatch = (0, import_react7.useCallback)((lines, intervalMs) => {
+  const startBatch = (0, import_react6.useCallback)((lines, intervalMs) => {
     const target = client.getActive();
     if (!target || target.status !== "connected") {
       client.log("\u6279\u5904\u7406\u9700\u8981\u5F53\u524D\u4F1A\u8BDD\u5DF2\u8FDE\u63A5", "warn");
@@ -14193,7 +14109,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     };
     step();
   }, [client]);
-  const stopBatch = (0, import_react7.useCallback)(() => {
+  const stopBatch = (0, import_react6.useCallback)(() => {
     if (batchTimer.current !== void 0) {
       window.clearTimeout(batchTimer.current);
       batchTimer.current = void 0;
@@ -14203,11 +14119,27 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       client.log("\u6279\u5904\u7406\u5DF2\u505C\u6B62", "warn");
     }
   }, [client, batchRunning]);
-  const exitAll = (0, import_react7.useCallback)(async () => {
+  const runBatchBinding2 = (0, import_react6.useCallback)((binding) => {
+    const content = binding.content.trim();
+    if (!content) {
+      client.log(`\u6279\u5904\u7406\u300C${binding.name || binding.key}\u300D\u5C1A\u672A\u586B\u5199\u6307\u4EE4\u5185\u5BB9`, "warn");
+      return;
+    }
+    const target = client.getActive();
+    if (!target || target.status !== "connected") {
+      client.log("\u6279\u5904\u7406\u9700\u8981\u5F53\u524D\u4F1A\u8BDD\u5DF2\u8FDE\u63A5", "warn");
+      return;
+    }
+    const api = termApis.current.get(target.id);
+    if (api) api.submitText(content);
+    else void client.send(target.id, content);
+    client.log(`\u6279\u5904\u7406\u300C${binding.name || binding.key}\u300D\uFF1A${content}`);
+  }, [client]);
+  const exitAll = (0, import_react6.useCallback)(async () => {
     for (const s of client.getState().sessions) await client.closeSession(s.id);
     onExit?.();
   }, [client, onExit]);
-  const refreshAudit = (0, import_react7.useCallback)(async () => {
+  const refreshAudit = (0, import_react6.useCallback)(async () => {
     const entries = await client.fetchAudit();
     const mapped = entries.map((entry) => {
       const ts = typeof entry.ts === "number" ? entry.ts : Date.now();
@@ -14219,15 +14151,15 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     });
     setHostAudit(mapped);
   }, [client]);
-  const openLog = (0, import_react7.useCallback)(() => {
+  const openLog = (0, import_react6.useCallback)(() => {
     setDialog({ kind: "log" });
     void refreshAudit();
   }, [refreshAudit]);
-  const openDialog = (0, import_react7.useCallback)((kind) => {
+  const openDialog = (0, import_react6.useCallback)((kind) => {
     setDialog(kind);
   }, []);
   actionsRef.current = { newSession, printActive };
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     const onKey = (event) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
@@ -14242,7 +14174,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const cutSelection = (0, import_react7.useCallback)(async () => {
+  const cutSelection = (0, import_react6.useCallback)(async () => {
     const api = state.activeId ? termApis.current.get(state.activeId) : void 0;
     if (!api) {
       client.log("\u6CA1\u6709\u5F53\u524D\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u526A\u5207", "warn");
@@ -14263,7 +14195,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       client.log("\u526A\u5207\u5931\u8D25\uFF1A\u526A\u8D34\u677F\u4E0D\u53EF\u7528", "warn");
     }
   }, [client, state.activeId]);
-  const xmitCurrent = (0, import_react7.useCallback)(() => {
+  const xmitCurrent = (0, import_react6.useCallback)(() => {
     const target = client.getActive();
     if (!target || target.status !== "connected") {
       client.log("\u672A\u8FDE\u63A5\uFF0C\u65E0\u6CD5\u4F20\u9001\uFF08XMIT\uFF09", "warn");
@@ -14271,7 +14203,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     }
     termApis.current.get(target.id)?.xmit();
   }, [client]);
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     const onSend = (event) => {
       const raw = String(event.detail ?? "");
       const lines = raw.split(/\r?\n/).map((line) => line.replace(/\[SOE\]|\[Tab Stop\]/g, "").trim()).filter((line) => line.length > 0);
@@ -14280,7 +14212,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     window.addEventListener("skyterm-send-line", onSend);
     return () => window.removeEventListener("skyterm-send-line", onSend);
   }, [sendLine]);
-  const handleSeal = (0, import_react7.useCallback)(() => {
+  const handleSeal = (0, import_react6.useCallback)(() => {
     const prefs = loadParamSettings();
     if (!prefs.general.sealCallback) {
       client.log("\u5C01\u53E3\u56DE\u8C03\u672A\u542F\u7528\uFF1A\u8BF7\u5728\u300C\u53C2\u6570\u8BBE\u7F6E \u2192 \u5168\u5C40\u53C2\u6570\u914D\u7F6E\u300D\u52FE\u9009\u300C\u5C01\u53E3\u56DE\u8C03\u300D", "warn");
@@ -14296,7 +14228,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     else void client.send(target.id, "@");
     client.log("\u5C01\u53E3\u56DE\u8C03\uFF1A\u5DF2\u5411\u5F53\u524D\u4F1A\u8BDD\u53D1\u9001\u5C01\u53E3\u6307\u4EE4 @");
   }, [client]);
-  const onToolbar = (0, import_react7.useCallback)((action) => {
+  const onToolbar = (0, import_react6.useCallback)((action) => {
     switch (action) {
       case "build":
         setDialog({ kind: "connection" });
@@ -14305,14 +14237,14 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
         disconnectActive();
         break;
       case "sysparams":
-        if (!onOpenSettings?.("user")) setDialog({ kind: "paramsettings", page: "user" });
+        if (!onOpenSettings?.("connection")) setDialog({ kind: "paramsettings", page: "connection" });
         break;
       case "batch":
-        if (!onOpenSettings?.("batch")) setDialog({ kind: "paramsettings", page: "batch" });
+        if (!onOpenSettings?.("keys")) setDialog({ kind: "paramsettings", page: "keys" });
         break;
       case "fontcolor":
         if (!session) client.log("\u6CA1\u6709\u5F53\u524D\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u8BBE\u7F6E\u5B57\u4F53\u989C\u8272", "warn");
-        else if (!onOpenSettings?.("session-font")) setDialog({ kind: "paramsettings", page: "session-font" });
+        else if (!onOpenSettings?.("appearance")) setDialog({ kind: "paramsettings", page: "appearance" });
         break;
       case "seal":
         handleSeal();
@@ -14435,7 +14367,9 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
       id: "settings",
       label: "\u8BBE\u7F6E",
       items: [
-        { id: "paramsettings", label: "\u53C2\u6570\u8BBE\u7F6E\u2026", onSelect: () => setDialog({ kind: "paramsettings" }) },
+        { id: "paramsettings", label: "\u53C2\u6570\u8BBE\u7F6E\u2026", onSelect: () => {
+          if (!onOpenSettings?.("connection")) setDialog({ kind: "paramsettings", page: "connection" });
+        } },
         null,
         { id: "soe", label: "\u653E\u7F6ESOE(S)", onSelect: () => startPlace("soe") },
         { id: "tabstop", label: "\u653E\u7F6ETAB STOP(T)", onSelect: () => startPlace("tabstop") },
@@ -14499,7 +14433,7 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     ...state.logs.map((entry) => ({ ts: entry.ts, source: "client", level: entry.level, text: entry.text })),
     ...hostAudit
   ].sort((a, b) => a.ts - b.ts);
-  const startFloatDrag = (0, import_react7.useCallback)((event, sessionId) => {
+  const startFloatDrag = (0, import_react6.useCallback)((event, sessionId) => {
     if (event.button !== 0) return;
     if (event.target.closest("button")) return;
     const workspace = workspaceRef.current;
@@ -14587,9 +14521,13 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
             {
               output: s.output,
               theme: paneTheme,
-              fontSize: sessionAppearance[s.id]?.fontSize ?? cfg.fontSize,
+              fontSize: state.appearances[s.id]?.fontSize ?? cfg.fontSize,
               cols: cfg.cols,
               rows: cfg.rows,
+              scrollback: Math.max(100, Math.min(2e5, params.general.maxHistoryScreens * cfg.rows)),
+              keymap: params.keys,
+              batch: params.batch.bindings,
+              onBatchRun: runBatchBinding2,
               sessionId: s.id,
               clearKey: isActive ? clearKey : void 0,
               interactive: isActive && s.status === "connected",
@@ -14923,15 +14861,10 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
     dialog?.kind === "paramsettings" ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
       ParamSettingsDialog,
       {
+        client,
         initialPage: dialog.page,
         onClose: () => setDialog(void 0),
-        onLog: (text) => client.log(text),
-        onAppearance: (appearance) => {
-          const sid = state.activeId;
-          if (!sid) return;
-          setSessionAppearance((prev) => ({ ...prev, [sid]: appearance }));
-          client.log(`\u5B57\u4F53/\u989C\u8272\u5DF2\u5E94\u7528\u5230\u5F53\u524D\u4F1A\u8BDD\uFF1A${appearance.foreground} / ${appearance.background} / ${appearance.fontSize}px`);
-        }
+        onLog: (text, level) => client.log(text, level ?? "info")
       }
     ) : null,
     dialog?.kind === "lcc" ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
@@ -14964,8 +14897,8 @@ function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }) {
   ] });
 }
 function NamesImportDialog({ onClose, onSend }) {
-  const [text, setText] = (0, import_react7.useState)("WANG/LI\nZHANG/SAN");
-  const [error, setError] = (0, import_react7.useState)(void 0);
+  const [text, setText] = (0, import_react6.useState)("WANG/LI\nZHANG/SAN");
+  const [error, setError] = (0, import_react6.useState)(void 0);
   const submit = () => {
     const names2 = text.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
     if (names2.length === 0) {
@@ -15130,20 +15063,11 @@ function apply(ctx) {
         client,
         onExit: () => ctx.layout.selectPanel(null),
         onOpenSettings: (page) => {
-          try {
-            localStorage.setItem("skyterm.settingsFocus", page);
-          } catch {
-          }
-          const nav = ctx.get?.("pluginNavigation");
-          if (typeof nav?.openItem === "function") {
-            nav.openItem("skyterm");
-            return true;
-          }
-          try {
-            localStorage.removeItem("skyterm.settingsFocus");
-          } catch {
-          }
-          return false;
+          const nav = ctx.get?.("settingsNavigation");
+          if (typeof nav?.open !== "function") return false;
+          requestSettingsPage(page);
+          nav.open({ section: "skyterm" });
+          return true;
         }
       })
     }, SkyTermPanel);

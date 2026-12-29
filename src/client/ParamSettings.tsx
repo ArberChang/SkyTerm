@@ -1,17 +1,15 @@
 /**
- * eTerm 3 风格「参数设置」对话框：左侧树形导航 + 右侧各设置页。
+ * SkyTerm 设置中心：连接与登录 / 终端外观 / 连接策略 / 键盘与批处理 / 打印与通知。
  *
- * 页面覆盖截图中的全部节点：全局参数配置、用户设定（含说明页）、代理服务器设定、
- * 邮件设定（含说明页）、数据库设定、本地打印设定、键盘设定（含说明页与键值表）、
- * 批处理设定、工作日志设定、城市代码设定、航空公司代码设定。
- *
- * 参数保存在浏览器 localStorage；密码类字段只保留在本次会话内存，不落盘。
+ * 不再保留没有实现承载的静态选项（邮件、数据库、工作日志、城市与航司代码等页面已移除）。
+ * 每个字段都有真实读取方：连接参数用于在线登录与代理拨号，外观用于终端主题，
+ * 键盘映射与批处理由 TerminalCanvas 响应，打印与通知由 SkyTermPanel 执行。
  */
 
-import { useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react'
 import { Dialog } from './dialogs.tsx'
-import { Icon } from './icons.tsx'
-import { downloadJson } from './utils.ts'
+import type { ConnectionPolicy, SkinMode } from '../types.ts'
+import type { SkyTermClient } from './service.ts'
 
 // ============================================================================
 // 数据模型与默认值
@@ -19,96 +17,39 @@ import { downloadJson } from './utils.ts'
 
 export interface GeneralSettings {
   sealCallback: boolean
-  viewNews: boolean
-  ringOnMessage: boolean
-  startMinimized: boolean
-  showSplash: boolean
-  testMode: boolean
-  startAi: boolean
-  autoUpdate: boolean
   monitorPrinter: boolean
   maxHistoryScreens: number
 }
+
 export interface UserSettings {
   username: string
-  authMode: string
   secureTransport: boolean
-  remember: boolean
   server: string
   port: number
   servers: string[]
 }
+
 export interface ProxySettings {
   enabled: boolean
   noAuth: boolean
   username: string
-  remember: boolean
   type: string
   host: string
   port: number
 }
-export interface MailSettings {
-  useOutlook: boolean
-  noAuth: boolean
-  username: string
-  remember: boolean
-  smtpHost: string
-  smtpPort: number
-}
-export interface DbSettings {
-  noAuth: boolean
-  username: string
-  remember: boolean
-  dsn: string
-  table: string
-  useBackend: boolean
-  host: string
-  database: string
-  user: string
-}
-export interface PrinterSettings {
-  mode: string
-  fontSize: number
-  port: string
-  model: string
-  fullScreen: boolean
-  toFile: boolean
-  filePath: string
-  overwrite: boolean
-  printServer: boolean
-  netHost: string
-  netPort: number
-}
+
 export interface KeyBinding {
   readonly func: string
   readonly desc: string
   readonly key: string
 }
+
 export interface BatchBinding {
   readonly key: string
   readonly name: string
-  readonly content?: string
-  readonly days?: readonly boolean[]
-  readonly time?: string
-  readonly session?: string
+  readonly content: string
 }
-export interface BatchSettings {
-  bindings: readonly BatchBinding[]
-  draftContent: string
-}
-export interface WorklogSettings {
-  perSession: boolean
-  disabled: boolean
-  recordTime: boolean
-  target: string
-  defaultName: boolean
-  fileName: string
-  defaultPath: boolean
-  path: string
-  overwrite: boolean
-}
-export interface CityRow { readonly name: string; readonly pinyin: string; readonly code: string }
-export interface AirlineRow { readonly cn: string; readonly en: string; readonly code: string }
+
 export interface AppearanceSettings {
   readonly fontFamily: string
   readonly fontSize: number
@@ -120,1092 +61,931 @@ export interface ParamSettings {
   general: GeneralSettings
   user: UserSettings
   proxy: ProxySettings
-  mail: MailSettings
-  db: DbSettings
-  printer: PrinterSettings
   keys: readonly KeyBinding[]
-  batch: BatchSettings
-  worklog: WorklogSettings
-  cities: readonly CityRow[]
-  airlines: readonly AirlineRow[]
+  batch: { bindings: readonly BatchBinding[] }
   appearance: AppearanceSettings
 }
 
-const STORAGE_KEY = 'skyterm.params.settings.v1'
-
-const DEFAULT_KEYS: readonly KeyBinding[] = [
-  { func: 'DUPLICATE_LINE', desc: '复制当前行', key: 'Ctrl+L' },
-  { func: 'ERASE_ALL_EXCEPT_ATTRIBUTES', desc: '清屏（不包括属性）', key: 'Ctrl+PageUp' },
-  { func: 'ERASE_ALL_INCLUDE_ATTRIBUTES', desc: '清屏（包括属性）', key: 'Ctrl+A' },
-  { func: 'ERASE_TO_LINEEND', desc: '清除到行末', key: 'Ctrl+E' },
-  { func: 'ERASE_TO_SCREENEND', desc: '清除到屏幕末', key: 'Ctrl+PageDown' },
-  { func: 'ERASE_WHOLELINE', desc: '删除当前行', key: 'Ctrl+D' },
-  { func: 'FUNCTION1', desc: 'FUNCTION1', key: 'F1' },
-  { func: 'FUNCTION2', desc: 'FUNCTION2', key: 'F2' },
-  { func: 'FUNCTION3', desc: 'FUNCTION3', key: 'F3' },
-  { func: 'FUNCTION4', desc: 'FUNCTION4', key: 'F4' },
-  { func: 'FUNCTION5', desc: 'FUNCTION5', key: 'F5' },
+export const DEFAULT_SERVERS: readonly string[] = [
+  'pek3.eterm.com.cn', 'pek8.eterm.com.cn', 'pek1.eterm.com.cn',
+  '10.6.168.100', '10.6.168.103', '10.6.168.104', '10.6.168.108', '10.6.168.118', '10.6.185.118',
 ]
 
-const DEFAULT_BATCH: readonly BatchBinding[] = [
-  { key: 'Ctrl+F1', name: 'HELP:要查询的指令' },
-  { key: 'Ctrl+F2', name: 'SI:工作号/密码（请补充）' },
-  { key: 'Ctrl+F3', name: '快速订位（请补充office号）' },
-  { key: 'Ctrl+F4', name: '国内证件信息' },
-  { key: 'Ctrl+F5', name: '国际证件信息' },
-  { key: 'Ctrl+F6', name: 'EI签注1' },
-  { key: 'Ctrl+F7', name: 'EI签注2' },
-  { key: 'Ctrl+F8', name: '伪出票时限（请补充office号）' },
+/** 键盘设定里可绑定的动作。TerminalCanvas 按 func 执行对应操作。 */
+export const KEY_ACTIONS: readonly { readonly func: string; readonly desc: string; readonly key: string }[] = [
+  { func: 'DUPLICATE_LINE', desc: '重复上一条指令到输入行', key: 'F3' },
+  { func: 'ERASE_ALL', desc: '清屏（保留当前输入行）', key: 'Ctrl+L' },
+  { func: 'ERASE_WHOLELINE', desc: '清空当前输入行', key: 'Ctrl+U' },
+  { func: 'ERASE_TO_LINEEND', desc: '删除光标到行末', key: 'Ctrl+K' },
 ]
 
-const DEFAULT_CITIES: readonly CityRow[] = [
-  { name: '阿勒泰', pinyin: 'ALTAY', code: 'AAT' }, { name: '兴义', pinyin: 'XINGYI', code: 'ACX' },
-  { name: '安康', pinyin: 'ANKANG', code: 'AKA' }, { name: '奥克兰', pinyin: 'AUCKLAND', code: 'AKL' },
-  { name: '阿克苏', pinyin: 'AKSU', code: 'AKU' }, { name: '阿拉木图', pinyin: 'ALMATY', code: 'ALA' },
-  { name: '阿姆斯特丹', pinyin: 'AMSTERDAM', code: 'AMS' }, { name: '安克雷奇', pinyin: 'ANCHORAGE', code: 'ANC' },
-  { name: '鞍山', pinyin: 'ANSHAN', code: 'AOG' }, { name: '安庆', pinyin: 'ANQING', code: 'AQG' },
-  { name: '安阳', pinyin: 'ANYANG', code: 'AYN' }, { name: '安顺', pinyin: 'ANSHUN', code: 'AVA' },
-  { name: '包头', pinyin: 'BAOTOU', code: 'BAV' }, { name: '蚌埠', pinyin: 'BENGBU', code: 'BFU' },
-  { name: '北海', pinyin: 'BEIHAI', code: 'BHY' }, { name: '曼谷', pinyin: 'BANGKOK', code: 'BKK' },
-  { name: '邦达', pinyin: 'CHANGDU', code: 'BPX' }, { name: '布拉格维申斯克', pinyin: 'BLAGOVESCHENSK', code: 'BQS' },
-  { name: '布鲁塞尔', pinyin: 'BRUSSELS', code: 'BRU' },
+const LEGACY_FUNC: Readonly<Record<string, readonly string[]>> = {
+  ERASE_ALL: ['ERASE_ALL_INCLUDE_ATTRIBUTES', 'ERASE_ALL_EXCEPT_ATTRIBUTES'],
+}
+
+const DEFAULT_BATCH_NAMES: readonly string[] = [
+  '帮助', '查询座位', '提取 PNR', '快速订位', '国内证件', '国际证件', '签注 1', '出票时限',
 ]
 
-const DEFAULT_AIRLINES: readonly AirlineRow[] = [
-  { cn: '阿莱恩斯航空公司', en: 'ALLIANCE', code: '3J' }, { cn: '西奈航空公司', en: 'AIR SINAI', code: '4D' },
-  { cn: '北部航空公司', en: 'AIR NORTH', code: '4N' }, { cn: '航夫航空公司', en: 'VOYAGEUR AIRWAYS', code: '4V' },
-  { cn: '北极圈航空服务公司', en: 'ARCTIC CIRCLE AIR', code: '5F' }, { cn: '玻利维亚航空公司', en: 'AEROSUR', code: '5L' },
-  { cn: '联合包裹公司', en: 'UNITED PARCEL SERVICE', code: '5X' }, { cn: '阿维亚克萨航空公司', en: 'AVIACSA', code: '6A' },
-  { cn: '马尔莫航空公司', en: 'MALMO AVIATION', code: '6E' }, { cn: '乌克兰航空公司', en: 'AIR UKRAINE', code: '6U' },
-  { cn: '维加斯航空公司', en: 'AIR VEGAS', code: '6V' }, { cn: '尼加拉瓜航空公司', en: 'NICARAGUENSES DE AVIAC', code: '6Y' },
-  { cn: '冠军航空公司', en: 'FIRST AIR', code: '7F' }, { cn: '纪元航空公司', en: 'ERA AVIATION', code: '7H' },
-  { cn: '万能捷运公司', en: 'GP EXPRESS AIRLINES', code: '8G' }, { cn: '塔尔喷气航空公司', en: 'JET ALL', code: '8J' },
-  { cn: '塞尔航空公司', en: 'SAL AIR', code: '8S' }, { cn: '大西洋航空公司', en: 'AIR ATLANTIC', code: '9A' },
-  { cn: '吉尔航空公司', en: 'GILL AIRWAYS', code: '9C' },
-]
+const DEFAULT_BATCH: readonly BatchBinding[] = DEFAULT_BATCH_NAMES.map((name, i) => ({
+  key: `Ctrl+F${i + 1}`, name, content: '',
+}))
+
+const DEFAULT_APPEARANCE: AppearanceSettings = { fontFamily: '', fontSize: 15, foreground: '#33ff33', background: '#000000' }
 
 const DEFAULT_SETTINGS: ParamSettings = {
-  general: {
-    sealCallback: true, viewNews: true, ringOnMessage: true, startMinimized: false, showSplash: true,
-    testMode: false, startAi: false, autoUpdate: true, monitorPrinter: true, maxHistoryScreens: 20,
-  },
-  user: { username: '', authMode: '密码认证', secureTransport: true, remember: true, server: 'pek3.eterm.com.cn', port: 443, servers: ["pek3.eterm.com.cn","pek8.eterm.com.cn","pek1.eterm.com.cn","10.6.168.100","10.6.168.103","10.6.168.104","10.6.168.108","10.6.168.118","10.6.185.118"] },
-  proxy: { enabled: false, noAuth: true, username: '', remember: false, type: 'Socks5', host: '', port: 1080 },
-  mail: { useOutlook: true, noAuth: true, username: '', remember: false, smtpHost: '', smtpPort: 25 },
-  db: { noAuth: true, username: '', remember: false, dsn: '', table: '', useBackend: false, host: '', database: '', user: '' },
-  printer: { mode: '本地直接打印', fontSize: 50, port: 'LPT1', model: '类型8(BSP)', fullScreen: false, toFile: false, filePath: '', overwrite: false, printServer: false, netHost: '172.20.2.87', netPort: 50000 },
-  keys: DEFAULT_KEYS,
-  batch: { bindings: DEFAULT_BATCH, draftContent: '' },
-  worklog: { perSession: false, disabled: true, recordTime: true, target: '文件', defaultName: true, fileName: '2026_12_29.log', defaultPath: true, path: 'D:\\Program Files (x86)\\Travelsky\\eTerm3', overwrite: true },
-  cities: DEFAULT_CITIES,
-  airlines: DEFAULT_AIRLINES,
-  appearance: { fontFamily: '', fontSize: 15, foreground: '#33ff33', background: '#000000' },
+  general: { sealCallback: true, monitorPrinter: true, maxHistoryScreens: 20 },
+  user: { username: '', secureTransport: true, server: DEFAULT_SERVERS[0]!, port: 443, servers: [...DEFAULT_SERVERS] },
+  proxy: { enabled: false, noAuth: true, username: '', type: 'Socks5', host: '', port: 1080 },
+  keys: KEY_ACTIONS,
+  batch: { bindings: DEFAULT_BATCH },
+  appearance: DEFAULT_APPEARANCE,
+}
+
+const STORAGE_KEY = 'skyterm.params.settings.v1'
+const PROXY_PASSWORD_KEY = 'skyterm.proxyPassword.v1'
+export const PARAMS_CHANGED_EVENT = 'skyterm:params-changed'
+export const BATCH_RUN_EVENT = 'skyterm:run-batch'
+
+const HOTKEY_RE = /^(?:(?:Ctrl|Alt|Shift)\+)*(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|PageUp|PageDown|Insert|Delete|Home|End|Space|Tab)$/
+const SPECIAL_KEYS: Readonly<Record<string, string>> = {
+  pageup: 'PageUp', pagedown: 'PageDown', insert: 'Insert', delete: 'Delete',
+  home: 'Home', end: 'End', space: 'Space', tab: 'Tab',
+}
+
+/** 规范化按键文本，如 `ctrl + f1` → `Ctrl+F1`。 */
+export function normalizeHotkey(input: string): string {
+  const parts = input.trim().split('+').map((p) => p.trim()).filter((p) => p.length > 0)
+  if (parts.length === 0) return ''
+  const rawKey = parts.pop()!
+  const lower = rawKey.toLowerCase()
+  const key = SPECIAL_KEYS[lower] ?? (/^f\d{1,2}$/i.test(rawKey) ? rawKey.toUpperCase() : rawKey.length === 1 ? rawKey.toUpperCase() : rawKey[0]!.toUpperCase() + rawKey.slice(1).toLowerCase())
+  const mods: string[] = []
+  for (const p of parts) {
+    const low = p.toLowerCase()
+    if (low === 'ctrl' || low === 'control') { if (!mods.includes('Ctrl')) mods.push('Ctrl') }
+    else if (low === 'alt' || low === 'option') { if (!mods.includes('Alt')) mods.push('Alt') }
+    else if (low === 'shift') { if (!mods.includes('Shift')) mods.push('Shift') }
+  }
+  return [...mods, key].join('+')
+}
+
+/** 合法快捷键：单字母/数字必须带修饰键，功能键可单按。 */
+export function isValidHotkey(value: string): boolean {
+  const key = normalizeHotkey(value)
+  if (!HOTKEY_RE.test(key)) return false
+  return !/^[A-Z0-9]$/.test(key)
+}
+
+function normalizeKeys(stored: unknown): readonly KeyBinding[] {
+  const list = Array.isArray(stored) ? stored as { func?: unknown; key?: unknown }[] : []
+  return KEY_ACTIONS.map((action) => {
+    const names = [action.func, ...(LEGACY_FUNC[action.func] ?? [])]
+    const found = list.find((k) => typeof k?.func === 'string' && names.includes(k.func as string) && typeof k.key === 'string' && isValidHotkey(k.key))
+    return { func: action.func, desc: action.desc, key: found ? normalizeHotkey(String(found.key)) : action.key }
+  })
+}
+
+function normalizeBatch(stored: unknown): readonly BatchBinding[] {
+  if (!Array.isArray(stored) || stored.length === 0) return DEFAULT_BATCH
+  const out: BatchBinding[] = []
+  for (const item of stored as { key?: unknown; name?: unknown; content?: unknown }[]) {
+    if (typeof item?.key !== 'string') continue
+    const key = normalizeHotkey(item.key)
+    if (!isValidHotkey(key)) continue
+    out.push({
+      key,
+      name: typeof item.name === 'string' ? item.name : '',
+      content: typeof item.content === 'string' ? item.content : '',
+    })
+  }
+  return out.length > 0 ? out : DEFAULT_BATCH
 }
 
 export function loadProxyPassword(): string {
-  try { return localStorage.getItem('skyterm.proxyPassword.v1') ?? '' } catch { return '' }
+  try { return localStorage.getItem(PROXY_PASSWORD_KEY) ?? '' } catch { return '' }
+}
+
+export function saveProxyPassword(password: string): void {
+  try { localStorage.setItem(PROXY_PASSWORD_KEY, password) } catch { /* 本机存储不可用时忽略 */ }
 }
 
 export function loadParamSettings(): ParamSettings {
+  const fallback = (): ParamSettings => ({ ...DEFAULT_SETTINGS, user: { ...DEFAULT_SETTINGS.user, servers: [...DEFAULT_SERVERS] }, batch: { bindings: [...DEFAULT_BATCH] } })
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return DEFAULT_SETTINGS
-    const parsed = JSON.parse(raw) as Partial<ParamSettings>
+    if (!raw) return fallback()
+    const parsed = JSON.parse(raw) as {
+      general?: Partial<GeneralSettings>; user?: Partial<UserSettings>; proxy?: Partial<ProxySettings>
+      keys?: unknown; batch?: { bindings?: unknown }; appearance?: Partial<AppearanceSettings>
+    }
+    const userMerged = { ...DEFAULT_SETTINGS.user, ...(parsed.user ?? {}) }
+    const servers = Array.isArray(userMerged.servers) && userMerged.servers.filter((s) => typeof s === 'string' && s.trim()).length > 0
+      ? userMerged.servers.filter((s) => typeof s === 'string' && s.trim())
+      : [...DEFAULT_SERVERS]
     return {
       general: { ...DEFAULT_SETTINGS.general, ...(parsed.general ?? {}) },
-      user: (() => { const merged = { ...DEFAULT_SETTINGS.user, ...(parsed.user ?? {}) }; if (merged.server === '119.254.234.92' || (Array.isArray(merged.servers) && merged.servers.length === 1 && merged.servers[0] === '119.254.234.92')) return DEFAULT_SETTINGS.user; return merged })(),
+      user: {
+        username: typeof userMerged.username === 'string' ? userMerged.username : '',
+        secureTransport: userMerged.secureTransport !== false,
+        server: typeof userMerged.server === 'string' && userMerged.server ? userMerged.server : servers[0]!,
+        port: Number.isFinite(userMerged.port) ? userMerged.port : 443,
+        servers,
+      },
       proxy: { ...DEFAULT_SETTINGS.proxy, ...(parsed.proxy ?? {}) },
-      mail: { ...DEFAULT_SETTINGS.mail, ...(parsed.mail ?? {}) },
-      db: { ...DEFAULT_SETTINGS.db, ...(parsed.db ?? {}) },
-      printer: { ...DEFAULT_SETTINGS.printer, ...(parsed.printer ?? {}) },
-      keys: Array.isArray(parsed.keys) && parsed.keys.length > 0 ? parsed.keys : DEFAULT_KEYS,
-      batch: { ...DEFAULT_SETTINGS.batch, ...(parsed.batch ?? {}) },
-      worklog: { ...DEFAULT_SETTINGS.worklog, ...(parsed.worklog ?? {}) },
-      cities: Array.isArray(parsed.cities) && parsed.cities.length > 0 ? parsed.cities : DEFAULT_CITIES,
-      airlines: Array.isArray(parsed.airlines) && parsed.airlines.length > 0 ? parsed.airlines : DEFAULT_AIRLINES,
-      appearance: { ...DEFAULT_SETTINGS.appearance, ...(parsed.appearance ?? {}) },
+      keys: normalizeKeys(parsed.keys),
+      batch: { bindings: normalizeBatch(parsed.batch?.bindings) },
+      appearance: { ...DEFAULT_APPEARANCE, ...(parsed.appearance ?? {}) },
     }
   } catch {
-    return DEFAULT_SETTINGS
+    return fallback()
   }
 }
 
-function saveSettings(settings: ParamSettings): void {
+/** 校验并保存参数设置；保存成功后广播事件，主面板据此刷新键盘/批处理/回滚设置。 */
+export function saveParamSettings(settings: ParamSettings): void {
+  const cleaned: ParamSettings = {
+    general: { ...settings.general },
+    user: { ...settings.user, servers: settings.user.servers.map((s) => s.trim()).filter(Boolean) },
+    proxy: { ...settings.proxy, host: settings.proxy.host.trim(), username: settings.proxy.username.trim() },
+    keys: settings.keys.map((k) => ({ func: k.func, desc: k.desc, key: normalizeHotkey(k.key) })),
+    batch: { bindings: settings.batch.bindings.map((b) => ({ key: normalizeHotkey(b.key), name: b.name.trim(), content: b.content })) },
+    appearance: { ...settings.appearance, fontFamily: settings.appearance.fontFamily.trim() },
+  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned)) } catch { /* 存储不可用时忽略 */ }
+  try { window.dispatchEvent(new CustomEvent(PARAMS_CHANGED_EVENT)) } catch { /* 非浏览器环境忽略 */ }
+}
+
+// ============================================================================
+// 设置页导航（DSH 系统设置 ←→ 插件工具栏）
+// ============================================================================
+
+export type PageId = 'connection' | 'appearance' | 'policy' | 'keys' | 'printing'
+type LegacyPage = 'general' | 'users-info' | 'user' | 'proxy' | 'mail-info' | 'mail' | 'db' | 'printer'
+  | 'keyboard-info' | 'keyboard' | 'batch' | 'worklog' | 'cities' | 'airlines' | 'session-info' | 'session1-info' | 'session-print' | 'session-font'
+
+const PAGE_IDS: readonly PageId[] = ['connection', 'appearance', 'policy', 'keys', 'printing']
+export const PAGE_LABELS: Readonly<Record<PageId, string>> = {
+  connection: '连接与登录', appearance: '终端外观', policy: '连接策略', keys: '键盘与批处理', printing: '打印与通知',
+}
+
+export function normalizeSettingsPage(page?: string | null): PageId {
+  if (page && (PAGE_IDS as readonly string[]).includes(page)) return page as PageId
+  const legacy: Partial<Record<LegacyPage, PageId>> = {
+    general: 'connection', 'users-info': 'connection', user: 'connection', proxy: 'connection',
+    'mail-info': 'printing', mail: 'printing', printer: 'printing', 'session-print': 'printing',
+    'session-info': 'appearance', 'session1-info': 'appearance', 'session-font': 'appearance',
+    'keyboard-info': 'keys', keyboard: 'keys', batch: 'keys',
+    worklog: 'printing', cities: 'keys', airlines: 'keys', db: 'printing',
+  }
+  return (page && legacy[page as LegacyPage]) || 'connection'
+}
+
+let pendingPage: PageId | undefined
+const pageListeners = new Set<(page: PageId) => void>()
+
+/** 工具栏按钮调用：先把目标页登记下来，再让 DSH 打开 SkyTerm 设置。 */
+export function requestSettingsPage(page?: string | null): void {
+  const next = normalizeSettingsPage(page)
+  if (pageListeners.size > 0) {
+    // 设置页已挂载：直接切换分组，不留下待消费的焦点，避免下次手动打开还停在该页。
+    pendingPage = undefined
+    for (const listener of pageListeners) listener(next)
+    return
+  }
+  pendingPage = next
+}
+
+export function consumePendingSettingsPage(): PageId | undefined {
+  const next = pendingPage
+  pendingPage = undefined
+  return next
+}
+
+export function subscribeSettingsPage(listener: (page: PageId) => void): () => void {
+  pageListeners.add(listener)
+  return () => { pageListeners.delete(listener) }
+}
+
+/** 立即运行一条批处理项：由已挂载的主面板负责发到当前终端，否则直接走宿主。 */
+export function runBatchBinding(binding: BatchBinding): boolean {
+  const content = binding.content.trim()
+  if (!content) return false
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
-  } catch { /* 存储不可用时忽略 */ }
+    const handled = !window.dispatchEvent(new CustomEvent(BATCH_RUN_EVENT, { detail: { content }, cancelable: true }))
+    if (handled) return true
+  } catch { /* 继续走直接发送 */ }
+  return false
 }
 
 // ============================================================================
-// 页面标识与左侧树
+// 校验
 // ============================================================================
 
-export type PageId = 'general' | 'users-info' | 'user' | 'proxy' | 'mail-info' | 'mail' | 'db'
-  | 'printer' | 'keyboard-info' | 'keyboard' | 'batch' | 'worklog' | 'cities' | 'airlines'
-  | 'session-info' | 'session1-info' | 'session-print' | 'session-font'
-
-interface TreeNode {
-  readonly id: PageId
-  readonly label: string
-  readonly depth: number
-  readonly hasChildren?: boolean
+export interface SettingIssue {
+  readonly page: PageId
+  readonly message: string
 }
 
-const TREE: readonly TreeNode[] = [
-  { id: 'general', label: '全局参数配置', depth: 0, hasChildren: true },
-  { id: 'users-info', label: '用户、代理服务器设定', depth: 1, hasChildren: true },
-  { id: 'user', label: '用户设定', depth: 2 },
-  { id: 'proxy', label: '代理服务器设定', depth: 2 },
-  { id: 'mail-info', label: '邮件、数据库设定', depth: 1, hasChildren: true },
-  { id: 'mail', label: '邮件设定', depth: 2 },
-  { id: 'db', label: '数据库设定', depth: 2 },
-  { id: 'printer', label: '本地打印设定', depth: 1 },
-  { id: 'keyboard-info', label: '键盘设定', depth: 1, hasChildren: true },
-  { id: 'keyboard', label: '键盘设定', depth: 2 },
-  { id: 'batch', label: '批处理设定', depth: 2 },
-  { id: 'worklog', label: '工作日志设定', depth: 1 },
-  { id: 'cities', label: '城市代码设定', depth: 1 },
-  { id: 'airlines', label: '航空公司代码设定', depth: 1 },
-  { id: 'session-info', label: 'Session参数设定', depth: 1, hasChildren: true },
-  { id: 'session1-info', label: 'Session1 参数设定', depth: 2, hasChildren: true },
-  { id: 'session-print', label: '打印设定', depth: 3 },
-  { id: 'session-font', label: '字体/颜色设定', depth: 3 },
-]
+export interface EditableConfig {
+  readonly defaultMode: 'offline' | 'online'
+  readonly skin: SkinMode
+  readonly cols: number
+  readonly rows: number
+  readonly fontSize: number
+  readonly policy: ConnectionPolicy
+}
+
+const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
+const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
+  'eterm-light': 'eTerm 白（白框黑屏 · 默认）', 'claude-dark': 'Claude 黑（全黑）', 'follow-dsh': '跟随 DSH',
+  'follow-system': '跟随系统', 'classic-green': '经典绿 — ETERM 黑屏', amber: '琥珀 — ETERM 黑屏',
+  paper: '白底', 'high-contrast': '高对比', midnight: '深蓝',
+}
+
+const HOST_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$|^\[[0-9A-Fa-f:]+\]$/
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/
+const FONT_RE = /^[A-Za-z0-9 ,._"'-]*$/
+
+function isIntInRange(value: number, min: number, max: number): boolean {
+  return Number.isInteger(value) && value >= min && value <= max
+}
+
+/** 全量校验：任何一项不合法都不能保存。返回问题清单与实际所属分组。 */
+export function validateParamSettings(draft: ParamSettings, password: string, cfg: EditableConfig): SettingIssue[] {
+  const issues: SettingIssue[] = []
+  const add = (page: PageId, message: string): void => { issues.push({ page, message }) }
+
+  // —— 连接与登录 ——
+  const { user, proxy } = draft
+  if (user.servers.length === 0) add('connection', '服务器地址列表至少保留一个默认服务器')
+  const seenServers = new Set<string>()
+  for (const raw of user.servers) {
+    const server = raw.trim()
+    if (!server) { add('connection', '服务器地址列表中存在空地址'); continue }
+    if (!HOST_RE.test(server)) add('connection', `服务器地址「${server}」格式无效：只填写主机名或 IP，不要带协议、端口或路径`)
+    if (seenServers.has(server)) add('connection', `服务器地址「${server}」重复`)
+    seenServers.add(server)
+  }
+  if (!user.server.trim()) add('connection', '请选择默认服务器地址')
+  else if (!user.servers.includes(user.server.trim())) add('connection', '默认服务器必须位于服务器地址列表中')
+  if (!isIntInRange(user.port, 1, 65535)) add('connection', '用户设定端口需为 1–65535 的整数')
+  if (/[\r\n\t]/.test(user.username)) add('connection', '用户名不能包含控制字符')
+  if (proxy.enabled) {
+    if (!proxy.host.trim()) add('connection', '已启用代理服务器：请填写代理服务器地址')
+    else if (!HOST_RE.test(proxy.host.trim()) && !/^[A-Za-z0-9.-]+$/.test(proxy.host.trim())) add('connection', '代理服务器地址格式无效')
+    if (!isIntInRange(proxy.port, 1, 65535)) add('connection', '代理服务器端口需为 1–65535 的整数')
+    if (proxy.type !== 'Socks5' && proxy.type !== 'HTTP') add('connection', '代理类型只支持 Socks5 或 HTTP')
+    if (!proxy.noAuth && !proxy.username.trim()) add('connection', '代理服务器需要认证：请填写用户名，或勾选「不需要认证」')
+    if (!proxy.noAuth && password.length > 0 && /[\r\n]/.test(password)) add('connection', '代理密码不能包含换行符')
+  }
+
+  // —— 终端外观（全局 + 当前会话覆盖）——
+  if (!SKINS.includes(cfg.skin)) add('appearance', '终端皮肤不在可选范围内')
+  if (!isIntInRange(cfg.cols, 24, 200)) add('appearance', '终端列数需为 24–200 的整数')
+  if (!isIntInRange(cfg.rows, 5, 100)) add('appearance', '终端行数需为 5–100 的整数')
+  if (!isIntInRange(cfg.fontSize, 8, 40)) add('appearance', '终端字号需为 8–40 的整数')
+  if (!isIntInRange(draft.general.maxHistoryScreens, 1, 999)) add('appearance', '保留历史屏幕数需为 1–999 的整数')
+  if (!isIntInRange(draft.appearance.fontSize, 8, 40)) add('appearance', '会话字号需为 8–40 的整数')
+  if (!COLOR_RE.test(draft.appearance.foreground)) add('appearance', '会话前景色需为 #RRGGBB 六位十六进制颜色')
+  if (!COLOR_RE.test(draft.appearance.background)) add('appearance', '会话背景色需为 #RRGGBB 六位十六进制颜色')
+  if (!FONT_RE.test(draft.appearance.fontFamily)) add('appearance', '会话字体只能包含字体名称、空格、逗号与引号')
+  if (draft.appearance.fontFamily.length > 80) add('appearance', '会话字体名称过长（最多 80 字符）')
+
+  // —— 连接策略 ——
+  const p = cfg.policy
+  if (!Number.isFinite(p.heartbeatIntervalMs) || p.heartbeatIntervalMs < 0) add('policy', '心跳间隔不能为负数')
+  if (!Number.isFinite(p.heartbeatTimeoutMs) || p.heartbeatTimeoutMs < 0) add('policy', '心跳超时不能为负数')
+  if (p.heartbeatIntervalMs > 0 && p.heartbeatTimeoutMs > 0 && p.heartbeatTimeoutMs < p.heartbeatIntervalMs) add('policy', '心跳超时必须不小于心跳间隔')
+  if (!Number.isFinite(p.backoffBaseMs) || p.backoffBaseMs < 100) add('policy', '重连退避基数至少 100 ms')
+  if (!Number.isFinite(p.backoffMaxMs) || p.backoffMaxMs < p.backoffBaseMs) add('policy', '退避上限需不小于退避基数')
+  if (p.heartbeatIntervalMs > 0 && p.heartbeatTimeoutMs > 0 && p.heartbeatTimeoutMs > 8000 && p.heartbeatIntervalMs < 1000) add('policy', '心跳间隔过短（少于 1 秒）会持续占用连接，请调大间隔或关闭心跳')
+  if (p.heartbeatIntervalMs > 0 && p.heartbeatString.length === 0) add('policy', '心跳间隔大于 0 时，心跳内容不能为空')
+  if (p.heartbeatString.length > 64) add('policy', '心跳内容最多 64 个字符')
+  if (!p.reconnect && p.maxReconnect !== 0) add('policy', '关闭自动重连时重连次数应为 0')
+
+  // —— 键盘与批处理 ——
+  const usedKeys = new Map<string, string>()
+  for (const action of KEY_ACTIONS) {
+    const binding = draft.keys.find((k) => k.func === action.func)
+    if (!binding) { add('keys', `键盘设定缺少动作「${action.desc}」`); continue }
+    if (!isValidHotkey(binding.key)) { add('keys', `键盘设定「${action.desc}」的按键「${binding.key}」无效（示例：F3、Ctrl+L、Ctrl+Alt+K；单字母必须带修饰键）`); continue }
+    const key = normalizeHotkey(binding.key)
+    const prev = usedKeys.get(key)
+    if (prev) add('keys', `快捷键 ${key} 被「${prev}」和「${action.desc}」同时占用`)
+    else usedKeys.set(key, action.desc)
+  }
+  if (draft.batch.bindings.length === 0) add('keys', '批处理设定至少保留一条')
+  const batchKeys = new Set<string>()
+  draft.batch.bindings.forEach((binding, index) => {
+    const label = binding.name.trim() || `第 ${index + 1} 条`
+    if (!binding.name.trim()) add('keys', `批处理第 ${index + 1} 条缺少名称`)
+    if (binding.name.length > 40) add('keys', `批处理「${label}」名称过长（最多 40 字符）`)
+    if (!isValidHotkey(binding.key)) { add('keys', `批处理「${label}」的快捷键「${binding.key}」无效（示例：Ctrl+F1、Ctrl+Alt+1）`); return }
+    const key = normalizeHotkey(binding.key)
+    if (batchKeys.has(key)) add('keys', `批处理快捷键 ${key} 重复`)
+    batchKeys.add(key)
+    const keyboardOwner = usedKeys.get(key)
+    if (keyboardOwner) add('keys', `批处理「${label}」的快捷键 ${key} 与键盘设定「${keyboardOwner}」冲突`)
+    if (binding.content.length > 4000) add('keys', `批处理「${label}」的内容过长（最多 4000 字符）`)
+    if (binding.content.includes('\n')) add('keys', `批处理「${label}」内容包含换行：一条批处理项只发送一条指令`)
+  })
+
+  return issues
+}
 
 // ============================================================================
-// 通用小控件
+// 小组件
 // ============================================================================
 
-function Check({ label, checked, onChange, disabled = false }: {
-  readonly label: string; readonly checked: boolean; readonly onChange: (v: boolean) => void; readonly disabled?: boolean
-}): ReactElement {
+function Card({ title, desc, children, extra }: { readonly title: string; readonly desc?: string; readonly children: ReactElement | readonly ReactElement[] | false | null; readonly extra?: ReactElement }): ReactElement {
   return (
-    <label className="skyterm-check">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)} />
-      <span>{label}</span>
-    </label>
-  )
-}
-
-function Field({ label, children, wide = false }: { readonly label: string; readonly children: ReactElement | ReactElement[]; readonly wide?: boolean }): ReactElement {
-  return (
-    <label className={`skyterm-ps-field${wide ? ' skyterm-ps-field-wide' : ''}`}>
-      <span className="skyterm-field-label">{label}</span>
+    <section className="skyterm-set-card">
+      <div className="skyterm-set-cardhead">
+        <div>
+          <h3 className="skyterm-set-cardtitle">{title}</h3>
+          {desc ? <p className="skyterm-set-carddesc">{desc}</p> : null}
+        </div>
+        {extra}
+      </div>
       {children}
+    </section>
+  )
+}
+
+function Check({ checked, onChange, label, hint }: { readonly checked: boolean; readonly onChange: (value: boolean) => void; readonly label: string; readonly hint?: string }): ReactElement {
+  return (
+    <label className="skyterm-check skyterm-set-check">
+      <input type="checkbox" checked={checked} onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)} />
+      <span>{label}</span>
+      {hint ? <span className="skyterm-set-hint skyterm-set-checkhint">{hint}</span> : null}
     </label>
   )
 }
 
-function NumInput({ value, onChange, min = 0, max = 999999, width }: {
-  readonly value: number; readonly onChange: (n: number) => void; readonly min?: number; readonly max?: number; readonly width?: number
-}): ReactElement {
-  return (
-    <input
-      className="skyterm-input"
-      style={width ? { maxWidth: width } : undefined}
-      type="number" min={min} max={max} value={value}
-      onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(Number(e.target.value) || 0)}
-    />
-  )
-}
+const ICON_REFRESH = '↻'
 
 // ============================================================================
-// 主对话框
+// 设置主体
 // ============================================================================
 
 export interface ParamSettingsDialogProps {
-  readonly onClose: () => void
-  readonly onLog?: (text: string) => void
+  readonly client: SkyTermClient
+  readonly onClose?: () => void
+  readonly onLog?: (text: string, level?: 'info' | 'warn' | 'error') => void
   readonly initialPage?: PageId
-  /** 字体/颜色设定页点击应用时回调，用于把外观联动到当前终端会话。 */
-  readonly onAppearance?: (appearance: AppearanceSettings) => void
-  /** 嵌入 DSH 设置页显示（不使用弹窗容器）。 */
+  /** 直接嵌进 DSH 系统设置页，不渲染弹窗容器。 */
   readonly embedded?: boolean
 }
 
-function validateParamSettings(s: ParamSettings): string[] {
-  const errors: string[] = []
-  const portOk = (p: number): boolean => Number.isInteger(p) && p >= 1 && p <= 65535
-  if (!Number.isInteger(s.general.maxHistoryScreens) || s.general.maxHistoryScreens < 1 || s.general.maxHistoryScreens > 999) errors.push('保留历史记录的最大屏幕数需为 1–999 的整数')
-  if (!portOk(s.user.port)) errors.push('用户设定的端口需为 1–65535 的整数')
-  if (s.user.servers.length === 0 || !s.user.server.trim()) errors.push('用户设定至少保留一个服务器地址并设置默认服务器')
-  if (!s.user.servers.includes(s.user.server.trim())) errors.push('当前服务器地址不在已保存列表中，请先加入列表')
-  if (s.proxy.enabled) {
-    if (!s.proxy.host.trim()) errors.push('已启用代理服务器：请填写代理服务器地址')
-    if (!portOk(s.proxy.port)) errors.push('代理服务器端口需为 1–65535 的整数')
-  }
-  if (!s.mail.useOutlook) {
-    if (!s.mail.noAuth && !s.mail.username.trim()) errors.push('邮件设定：请填写用户名或勾选「不需要认证」')
-    if (!s.mail.smtpHost.trim()) errors.push('邮件设定：请填写 SMTP 服务器地址')
-    if (!portOk(s.mail.smtpPort)) errors.push('邮件设定：SMTP 端口需为 1–65535 的整数')
-  }
-  if (!s.printer.fontSize || s.printer.fontSize < 6 || s.printer.fontSize > 200) errors.push('打印机字体大小需在 6–200 之间')
-  if (!portOk(s.printer.netPort)) errors.push('网络打印端口需为 1–65535 的整数')
-  if (s.keys.some((k) => !k.func.trim() || !k.key.trim())) errors.push('键盘设定存在空的功能或键值')
-  if (s.batch.bindings.some((b) => !b.key.trim() || !b.name.trim())) errors.push('批处理设定存在空的快捷键或批处理名称')
-  if (s.cities.some((c) => !c.name.trim() || !c.code.trim())) errors.push('城市代码设定存在空的城市名称或三字码')
-  if (s.airlines.some((a) => !a.cn.trim() || !a.code.trim())) errors.push('航空公司代码设定存在空的名称或二字码')
-  if (!/^#[0-9a-fA-F]{6}$/.test(s.appearance.foreground) || !/^#[0-9a-fA-F]{6}$/.test(s.appearance.background)) errors.push('字体/颜色设定的颜色值必须为 6 位十六进制颜色')
-  if (s.appearance.fontSize < 8 || s.appearance.fontSize > 40) errors.push('字体/颜色设定的字号需在 8–40 之间')
-  return errors
+export function ParamSettingsDialog({ client, onClose, onLog, initialPage, embedded = false }: ParamSettingsDialogProps): ReactElement {
+  return <SettingsBody client={client} onClose={onClose} onLog={onLog} initialPage={initialPage} embedded={embedded} />
 }
 
-export function ParamSettingsDialog({ onClose, onLog, initialPage, onAppearance, embedded = false }: ParamSettingsDialogProps): ReactElement {
-  const [settings, setSettings] = useState<ParamSettings>(loadParamSettings)
-  const [page, setPage] = useState<PageId>(initialPage ?? 'general')
-  const [dirty, setDirty] = useState(false)
-  const [passwords, setPasswords] = useState<Record<string, string>>({ proxy: loadProxyPassword() })
+function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Required<Omit<ParamSettingsDialogProps, 'onClose' | 'onLog' | 'initialPage'>> & { readonly onClose?: () => void; readonly onLog?: (text: string, level?: 'info' | 'warn' | 'error') => void; readonly initialPage?: PageId }): ReactElement {
+  const [draft, setDraft] = useState<ParamSettings>(() => loadParamSettings())
+  const [proxyPassword, setProxyPassword] = useState<string>(() => loadProxyPassword())
+  const [serverInput, setServerInput] = useState('')
+  const [appearanceTouched, setAppearanceTouched] = useState(false)
+  const [page, setPage] = useState<PageId>(() => pendingPage ?? normalizeSettingsPage(initialPage))
+  const [cfg, setCfg] = useState<EditableConfig>(() => {
+    const c = client.getConfig()
+    return { defaultMode: c.defaultMode, skin: c.skin, cols: c.cols, rows: c.rows, fontSize: c.fontSize, policy: c.policy }
+  })
+  const [issues, setIssues] = useState<readonly SettingIssue[]>([])
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [overrideOn, setOverrideOn] = useState(false)
+  const [clientState, setClientState] = useState(() => client.getState())
+  const [printer, setPrinter] = useState<{ detected: boolean; systemPrinter: string | null; localStatus: string; port: string; type: string; detail?: string } | undefined>(undefined)
+  const [printerLoading, setPrinterLoading] = useState(false)
+  const [focusIssue, setFocusIssue] = useState(0)
 
-  const setSlice = <K extends keyof ParamSettings>(key: K, value: ParamSettings[K]): void => {
-    setSettings((prev) => ({ ...prev, [key]: value }))
-    setDirty(true)
-  }
+  const log = useCallback((text: string, level: 'info' | 'warn' | 'error' = 'info'): void => {
+    if (onLog) onLog(text, level)
+    else client.log(text, level)
+  }, [client, onLog])
 
-  const password = (name: string): string => passwords[name] ?? ''
-  const setPassword = (name: string, value: string): void => {
-    setPasswords((prev) => ({ ...prev, [name]: value }))
-    setDirty(true)
-  }
+  useEffect(() => client.subscribe(setClientState), [client])
+  useEffect(() => {
+    consumePendingSettingsPage()
+    return subscribeSettingsPage(setPage)
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    void client.refreshConfig().then((c) => {
+      if (cancelled) return
+      setCfg({ defaultMode: c.defaultMode, skin: c.skin, cols: c.cols, rows: c.rows, fontSize: c.fontSize, policy: c.policy })
+    })
+    return () => { cancelled = true }
+  }, [client])
 
-  const persistCredentials = (): void => {
-    try { localStorage.setItem('skyterm.proxyPassword.v1', passwords.proxy ?? '') } catch { /* ignore */ }
-  }
+  const activeId = clientState.activeId
+  const activeSession = clientState.sessions.find((s) => s.id === activeId)
+  const activeKey = activeId ?? ''
+  const lastActiveRef = useRef<string>('__init__')
+  useEffect(() => {
+    if (lastActiveRef.current === activeKey) return
+    lastActiveRef.current = activeKey
+    setOverrideOn(Boolean(activeKey && client.getState().appearances[activeKey]))
+  }, [activeKey, client])
 
-  const errors = useMemo(() => validateParamSettings(settings), [settings])
+  const refreshPrinters = useCallback((): void => {
+    setPrinterLoading(true)
+    void client.detectPrinters().then((info) => {
+      setPrinterLoading(false)
+      setPrinter(info ?? { detected: false, systemPrinter: null, localStatus: '未知', port: '未知', type: '未知', detail: '宿主未返回打印机检测结果' })
+    })
+  }, [client])
 
-  const apply = (): void => {
-    if (errors.length > 0) { onLog?.(`参数校验未通过：${errors[0]}`); return }
-    persistCredentials()
-    saveSettings(settings)
-    setDirty(false)
-    onLog?.('参数设置已应用到本机')
-  }
+  useEffect(() => {
+    if (page === 'printing' && printer === undefined && !printerLoading) refreshPrinters()
+  }, [page, printer, printerLoading, refreshPrinters])
 
-  const confirm = (): void => {
-    if (errors.length > 0) { onLog?.(`参数校验未通过：${errors[0]}`); return }
-    persistCredentials()
-    saveSettings(settings)
-    setDirty(false)
-    onClose()
-  }
+  const patch = useCallback(<K extends keyof ParamSettings>(key: K, value: ParamSettings[K]): void => {
+    setDraft((prev) => ({ ...prev, [key]: value }))
+    setSaved(false)
+  }, [])
 
-  const content = ((): ReactElement => {
-    switch (page) {
-      case 'general': return <GeneralPage value={settings.general} onChange={(v) => setSlice('general', v)} />
-      case 'users-info': return <UsersInfoPage />
-      case 'user': return <UserPage value={settings.user} onChange={(v) => setSlice('user', v)} password={password('user')} onPassword={(v) => setPassword('user', v)} />
-      case 'proxy': return <ProxyPage value={settings.proxy} onChange={(v) => setSlice('proxy', v)} password={password('proxy')} onPassword={(v) => setPassword('proxy', v)} />
-      case 'mail-info': return <MailInfoPage />
-      case 'mail': return <MailPage value={settings.mail} onChange={(v) => setSlice('mail', v)} password={password('mail')} onPassword={(v) => setPassword('mail', v)} />
-      case 'db': return <DbPage value={settings.db} onChange={(v) => setSlice('db', v)} password={password('db')} onPassword={(v) => setPassword('db', v)} />
-      case 'printer': return <PrinterPage value={settings.printer} onChange={(v) => setSlice('printer', v)} />
-      case 'keyboard-info': return <KeyboardInfoPage />
-      case 'keyboard': return <KeyboardPage value={settings.keys} onChange={(v) => setSlice('keys', v)} />
-      case 'batch': return <BatchPage value={settings.batch} onChange={(v) => setSlice('batch', v)} />
-      case 'worklog': return <WorklogPage value={settings.worklog} onChange={(v) => setSlice('worklog', v)} />
-      case 'cities': return <ColumnListPage
-        title="城市代码"
-        columns={['城市名字', '城市拼音', '三字码']}
-        rows={settings.cities.map((c) => [c.name, c.pinyin, c.code])}
-        onChange={(rows) => setSlice('cities', rows.map((r) => ({ name: r[0] ?? '', pinyin: r[1] ?? '', code: r[2] ?? '' })))}
-        onSave={apply}
-      />
-      case 'airlines': return <ColumnListPage
-        title="航空公司代码"
-        columns={['航空公司中文名称', '航空公司英文名称', '二字代码']}
-        rows={settings.airlines.map((a) => [a.cn, a.en, a.code])}
-        onChange={(rows) => setSlice('airlines', rows.map((r) => ({ cn: r[0] ?? '', en: r[1] ?? '', code: r[2] ?? '' })))}
-        onSave={apply}
-      />
-      case 'session-info': return (
-        <DescCard>
-          <div className="skyterm-ps-desc-title">Session 参数设定</div>
-          <div className="skyterm-ps-desc-item">
-            <span className="skyterm-ps-desc-icon"><Icon name="notepad" size={30} /></span>
-            <div>
-              <strong>Session 参数设定</strong>
-              <p>可对不同 Session 分别设置打印与字体颜色。当前版本提供 Session1 的「打印设定」与「字体/颜色设定」。</p>
-              <p>请在左侧展开 Session1 参数设定后选择对应项目。</p>
-            </div>
-          </div>
-        </DescCard>
-      )
-      case 'session1-info': return (
-        <DescCard>
-          <div className="skyterm-ps-desc-title">Session1 参数设定</div>
-          <div className="skyterm-ps-desc-item">
-            <span className="skyterm-ps-desc-icon"><Icon name="settings" size={30} /></span>
-            <div>
-              <strong>Session1 参数设定</strong>
-              <p>请选择左侧的「打印设定」或「字体/颜色设定」。</p>
-            </div>
-          </div>
-        </DescCard>
-      )
-      case 'session-print': return (
-        <DescCard>
-          <div className="skyterm-ps-desc-title">Session1 打印设定</div>
-          <div className="skyterm-ps-desc-item">
-            <span className="skyterm-ps-desc-icon"><Icon name="print" size={30} /></span>
-            <div>
-              <strong>Session1 打印设定</strong>
-              <p>当前 Session1 的打印输出沿用「本地打印设定」：{settings.printer.mode} · {settings.printer.port} · {settings.printer.model}。</p>
-              <p>如需更改，请到左侧「本地打印设定」。</p>
-            </div>
-          </div>
-        </DescCard>
-      )
-      case 'session-font': return (
-        <FontColorPage
-          worklog={settings.worklog}
-          onWorklogChange={(v) => setSlice('worklog', v)}
-          appearance={settings.appearance}
-          onAppearanceChange={(next, applied) => {
-            setSlice('appearance', next)
-            if (applied) onAppearance?.(next)
-          }}
-        />
-      )
+  const updateCfg = useCallback((next: Partial<EditableConfig>): void => {
+    setCfg((prev) => ({ ...prev, ...next }))
+    setSaved(false)
+  }, [])
+
+  // 统一处理回车提交，避免在输入框里回车触发浏览器默认行为。
+  const save = useCallback(async (): Promise<void> => {
+    const found = validateParamSettings(draft, proxyPassword, cfg)
+    if (found.length > 0) {
+      setIssues(found)
+      setSaved(false)
+      setFocusIssue((n) => n + 1)
+      setPage(found[0]!.page)
+      return
     }
-  })()
+    setSaving(true)
+    setIssues([])
+    saveParamSettings(draft)
+    saveProxyPassword(proxyPassword)
+    const savedCfg = await client.saveConfig({
+      defaultMode: cfg.defaultMode, skin: cfg.skin, cols: cfg.cols, rows: cfg.rows, fontSize: cfg.fontSize, policy: cfg.policy,
+    })
+    setCfg({ defaultMode: savedCfg.defaultMode, skin: savedCfg.skin, cols: savedCfg.cols, rows: savedCfg.rows, fontSize: savedCfg.fontSize, policy: savedCfg.policy })
+    if (activeId && (overrideOn || appearanceTouched)) { client.setAppearance(activeId, draft.appearance); setOverrideOn(true) }
+    setAppearanceTouched(false)
+    setSaving(false)
+    setSaved(true)
+    log(`设置已保存并生效：${PAGE_LABELS[page]}`)
+  }, [draft, proxyPassword, cfg, overrideOn, appearanceTouched, activeId, client, log, page])
 
-  const layout = (
-    <div className="skyterm-ps-layout">
-        <nav className="skyterm-ps-tree" aria-label="参数设置导航">
-          {TREE.map((node) => (
-            <button
-              key={node.id}
-              type="button"
-              className="skyterm-ps-treeitem"
-              data-depth={node.depth}
-              data-active={page === node.id}
-              data-group={node.hasChildren === true}
-              onClick={() => setPage(node.id)}
-            >
-              {node.hasChildren === true ? '▾ ' : node.depth > 0 ? '· ' : ''}{node.label}
-            </button>
-          ))}
-        </nav>
-        <div className="skyterm-ps-content">{content}</div>
-    </div>
-  )
-  const errorBox = errors.length > 0 ? (
-    <div className="skyterm-ps-errors" role="alert">
-      <strong>参数校验未通过（{errors.length} 项）：</strong>
-      <ul>{errors.map((message) => <li key={message}>{message}</li>)}</ul>
-    </div>
-  ) : null
-  const footer = (
+  // Ctrl/Cmd+S 保存，输入框内回车不冒泡提交。
+  const saveRef = useRef(save)
+  saveRef.current = save
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault()
+        void saveRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const issuesByPage = useMemo(() => {
+    const map: Partial<Record<PageId, number>> = {}
+    for (const issue of issues) map[issue.page] = (map[issue.page] ?? 0) + 1
+    return map
+  }, [issues])
+
+  const applyAppearanceNow = (): void => {
+    if (!activeId) { log('当前没有 SkyTerm 会话：先打开会话，再应用字体/颜色', 'warn'); return }
+    client.setAppearance(activeId, draft.appearance)
+    setOverrideOn(true)
+    setAppearanceTouched(false)
+    setSaved(false)
+    log('字体/颜色已应用到当前会话')
+  }
+
+  const followSkin = (): void => {
+    if (!activeId) { log('当前没有 SkyTerm 会话', 'warn'); return }
+    client.setAppearance(activeId, undefined)
+    setOverrideOn(false)
+    setAppearanceTouched(false)
+    setSaved(false)
+    log('当前会话已恢复跟随皮肤')
+  }
+
+  const runBatch = (binding: BatchBinding, index: number): void => {
+    if (!binding.content.trim()) { log(`批处理第 ${index + 1} 条未填写指令内容`, 'warn'); return }
+    if (binding.content.includes('\n')) { log('批处理内容只能包含一条指令', 'warn'); return }
+    if (runBatchBinding(binding)) { log(`已发送批处理「${binding.name || binding.key}」：${binding.content}`); return }
+    const active = client.getActive()
+    if (!active || active.status !== 'connected') { log('没有已连接的会话，无法发送批处理指令', 'warn'); return }
+    void client.send(active.id, binding.content.trim())
+    log(`已发送批处理「${binding.name || binding.key}」：${binding.content}`)
+  }
+
+  // —— 草稿编辑辅助 ——
+  const setUser = (next: Partial<UserSettings>): void => patch('user', { ...draft.user, ...next })
+  const setProxy = (next: Partial<ProxySettings>): void => patch('proxy', { ...draft.proxy, ...next })
+  const setGeneral = (next: Partial<GeneralSettings>): void => patch('general', { ...draft.general, ...next })
+  const setAppearance = (next: Partial<AppearanceSettings>): void => {
+    patch('appearance', { ...draft.appearance, ...next })
+    setAppearanceTouched(true)
+  }
+
+  const addServer = (): void => {
+    const raw = serverInput.trim()
+    if (!raw) return
+    const server = raw.replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '').trim()
+    if (!server) return
+    if (draft.user.servers.includes(server)) { log(`服务器地址「${server}」已在列表中`, 'warn'); return }
+    setUser({ servers: [...draft.user.servers, server], server: draft.user.server || server })
+    setServerInput('')
+  }
+
+  const removeServer = (server: string): void => {
+    const servers = draft.user.servers.filter((s) => s !== server)
+    setUser({ servers, server: draft.user.server === server ? (servers[0] ?? '') : draft.user.server })
+  }
+
+  const resetServerList = (): void => {
+    setUser({ servers: [...DEFAULT_SERVERS], server: DEFAULT_SERVERS[0]! })
+    setSaved(false)
+  }
+
+  const restoreKeys = (): void => {
+    setDraft((prev) => ({
+      ...prev,
+      keys: KEY_ACTIONS.map((a) => ({ func: a.func, desc: a.desc, key: a.key })),
+      batch: { bindings: DEFAULT_BATCH.map((b) => ({ ...b })) },
+    }))
+    setSaved(false)
+  }
+
+  const updateKey = (func: string, value: string): void => {
+    patch('keys', draft.keys.map((k) => (k.func === func ? { ...k, key: value } : k)))
+  }
+
+  const updateBatch = (index: number, next: Partial<BatchBinding>): void => {
+    patch('batch', { bindings: draft.batch.bindings.map((b, i) => (i === index ? { ...b, ...next } : b)) })
+  }
+
+  const addBatch = (): void => {
+    const used = new Set(draft.batch.bindings.map((b) => normalizeHotkey(b.key)))
+    let n = 9
+    while (used.has(`Ctrl+F${n}`) || used.has(`Ctrl+F${n % 12 || 12}`)) n += 1
+    const key = n <= 12 ? `Ctrl+F${n}` : `Ctrl+Alt+${(n % 9) + 1}`
+    patch('batch', { bindings: [...draft.batch.bindings, { key, name: `批处理 ${draft.batch.bindings.length + 1}`, content: '' }] })
+  }
+
+  const removeBatch = (index: number): void => {
+    patch('batch', { bindings: draft.batch.bindings.filter((_, i) => i !== index) })
+  }
+
+  // ==========================================================================
+  // 各分组内容
+  // ==========================================================================
+
+  const connectionPage = (
     <>
-      <span className="skyterm-dialog-meta">{errors.length > 0 ? '请先修正校验错误后再保存' : '已校验全部设置 · 保存在本机浏览器 · 代理/登录凭据仅本机使用'}</span>
-      {!embedded ? <button type="button" className="skyterm-btn" onClick={onClose}>取消</button> : null}
-      <button type="button" className="skyterm-btn" disabled={!dirty || errors.length > 0} onClick={apply}>应用</button>
-      {!embedded ? <button type="button" className="skyterm-btn skyterm-btn-primary" disabled={errors.length > 0} onClick={confirm}>确定</button> : null}
+      <Card title="用户设定" desc="这里保存的用户名与默认服务器会直接带入在线登录框；登录框里的服务器地址只读下拉，不允许临时自定义。">
+        <div className="skyterm-set-grid">
+          <label className="skyterm-set-field">
+            <span className="skyterm-field-label">用户名</span>
+            <input className="skyterm-input" value={draft.user.username} spellCheck={false} autoComplete="off"
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setUser({ username: e.target.value })} />
+          </label>
+          <label className="skyterm-set-field">
+            <span className="skyterm-field-label">默认服务器地址</span>
+            <select className="skyterm-select" value={draft.user.server} onChange={(e: ChangeEvent<HTMLSelectElement>) => setUser({ server: e.target.value })}>
+              {draft.user.servers.length === 0 ? <option value="">（列表为空，请先添加服务器）</option> : null}
+              {draft.user.servers.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">端口</span>
+            <input className="skyterm-input" type="number" min={1} max={65535} value={draft.user.port}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setUser({ port: Number(e.target.value) })} />
+          </label>
+          <div className="skyterm-set-field">
+            <span className="skyterm-field-label">传输方式</span>
+            <Check checked={draft.user.secureTransport} onChange={(v) => setUser({ secureTransport: v })} label="安全传输（TLS）" hint="关闭后按普通 TCP 连接" />
+          </div>
+        </div>
+        <div className="skyterm-set-subhead">可选服务器地址列表</div>
+        <div className="skyterm-set-chips">
+          {draft.user.servers.map((s) => (
+            <span key={s} className="skyterm-set-chip" data-current={s === draft.user.server}>
+              <span>{s}</span>
+              <button type="button" aria-label={`移除 ${s}`} onClick={() => removeServer(s)}>×</button>
+            </span>
+          ))}
+        </div>
+        <div className="skyterm-set-inline">
+          <input className="skyterm-input" value={serverInput} placeholder="添加服务器地址，如 pek9.eterm.com.cn" spellCheck={false}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setServerInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addServer() } }} />
+          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={addServer} disabled={!serverInput.trim()}>添加</button>
+          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={resetServerList}>恢复默认列表</button>
+        </div>
+        <p className="skyterm-set-hint">默认服务器：{draft.user.server || '未选择'} · 端口 {draft.user.port} · {draft.user.secureTransport ? 'TLS 安全传输' : '普通 TCP'}</p>
+      </Card>
+
+      <Card title="代理服务器设定" desc="启用后，在线连接会真实经由代理转发：SOCKS5（含用户名/密码认证）或 HTTP CONNECT 隧道；TLS 在隧道内完成握手，断线重连同样走代理。">
+        <Check checked={draft.proxy.enabled} onChange={(v) => setProxy({ enabled: v })} label="使用代理服务器" />
+        <div className="skyterm-set-grid" data-disabled={!draft.proxy.enabled}>
+          <label className="skyterm-set-field">
+            <span className="skyterm-field-label">代理类型</span>
+            <select className="skyterm-select" value={draft.proxy.type} disabled={!draft.proxy.enabled}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => setProxy({ type: e.target.value })}>
+              <option value="Socks5">SOCKS5</option>
+              <option value="HTTP">HTTP CONNECT</option>
+            </select>
+          </label>
+          <label className="skyterm-set-field">
+            <span className="skyterm-field-label">代理服务器地址</span>
+            <input className="skyterm-input" value={draft.proxy.host} placeholder="如 127.0.0.1" spellCheck={false} disabled={!draft.proxy.enabled}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setProxy({ host: e.target.value })} />
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">代理端口</span>
+            <input className="skyterm-input" type="number" min={1} max={65535} value={draft.proxy.port} disabled={!draft.proxy.enabled}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setProxy({ port: Number(e.target.value) })} />
+          </label>
+        </div>
+        <div data-disabled={!draft.proxy.enabled}>
+          <Check checked={draft.proxy.noAuth} onChange={(v) => setProxy({ noAuth: v })} label="代理不需要认证" />
+          {!draft.proxy.noAuth ? (
+            <div className="skyterm-set-grid">
+              <label className="skyterm-set-field">
+                <span className="skyterm-field-label">代理用户名</span>
+                <input className="skyterm-input" value={draft.proxy.username} autoComplete="off" spellCheck={false} disabled={!draft.proxy.enabled}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setProxy({ username: e.target.value })} />
+              </label>
+              <label className="skyterm-set-field">
+                <span className="skyterm-field-label">代理密码（保存在本机浏览器）</span>
+                <input className="skyterm-input" type="password" value={proxyPassword} autoComplete="new-password" disabled={!draft.proxy.enabled}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => { setProxyPassword(e.target.value); setSaved(false) }} />
+              </label>
+            </div>
+          ) : null}
+        </div>
+        <p className="skyterm-set-hint">代理只在「在线登录」时生效；离线练习不经过网络。</p>
+      </Card>
+
+      <Card title="启动默认模式" desc="打开 SkyTerm 主面板时自动进入的运行模式。离线练习直接连接本地模拟器；在线业务需要先在登录框完成登录。">
+        <div className="skyterm-seg skyterm-settings-seg" role="tablist" aria-label="默认运行模式">
+          <button type="button" role="tab" aria-selected={cfg.defaultMode === 'offline'} data-active={cfg.defaultMode === 'offline'} className="skyterm-seg-btn"
+            onClick={() => updateCfg({ defaultMode: 'offline' })}>离线练习</button>
+          <button type="button" role="tab" aria-selected={cfg.defaultMode === 'online'} data-active={cfg.defaultMode === 'online'} className="skyterm-seg-btn"
+            onClick={() => updateCfg({ defaultMode: 'online' })}>在线业务</button>
+        </div>
+      </Card>
     </>
   )
-  if (embedded) {
-    return (
-      <div className="skyterm-ps-embedded">
-        {errorBox}
-        {layout}
-        <div className="skyterm-ps-embedded-foot">{footer}</div>
-      </div>
-    )
-  }
-  return (
-    <Dialog
-      title="参数设置"
-      onClose={onClose}
-      width={900}
-      className="skyterm-paramsettings"
-      footer={<>{errorBox}{footer}</>}
-    >
-      {layout}
-    </Dialog>
-  )
-}
 
-// ============================================================================
-// 全局参数配置
-// ============================================================================
-
-function GeneralPage({ value, onChange }: { readonly value: GeneralSettings; readonly onChange: (v: GeneralSettings) => void }): ReactElement {
-  const set = (patch: Partial<GeneralSettings>): void => onChange({ ...value, ...patch })
-  return (
-    <div className="skyterm-ps-page skyterm-ps-general">
-      <div className="skyterm-ps-checks">
-        <Check label="封口回调" checked={value.sealCallback} onChange={(v) => set({ sealCallback: v })} />
-        <Check label="查看新闻" checked={value.viewNews} onChange={(v) => set({ viewNews: v })} />
-        <Check label="讯息到达时响铃提示" checked={value.ringOnMessage} onChange={(v) => set({ ringOnMessage: v })} />
-        <Check label="系统启动后窗体最小化" checked={value.startMinimized} disabled onChange={(v) => set({ startMinimized: v })} />
-        <Check label="显示启动画面" checked={value.showSplash} onChange={(v) => set({ showSplash: v })} />
-        <Check label="测试模式" checked={value.testMode} disabled onChange={(v) => set({ testMode: v })} />
-        <Check label="启动AI功能" checked={value.startAi} onChange={(v) => set({ startAi: v })} />
-        <Check label="启动自动更新" checked={value.autoUpdate} onChange={(v) => set({ autoUpdate: v })} />
-        <Check label="不监控打印机状态" checked={value.monitorPrinter} onChange={(v) => set({ monitorPrinter: v })} />
-        <div className="skyterm-ps-numrow">
-          <NumInput value={value.maxHistoryScreens} min={1} max={999} onChange={(n) => set({ maxHistoryScreens: n })} width={72} />
-          <span>保留历史记录的最大屏幕数</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// 用户设定 / 代理服务器
-// ============================================================================
-
-function DescCard({ children }: { readonly children: ReactElement | ReactElement[] }): ReactElement {
-  return <div className="skyterm-ps-descpage"><div className="skyterm-ps-desc-card">{children}</div></div>
-}
-
-function UsersInfoPage(): ReactElement {
-  return (
-    <DescCard>
-      <div className="skyterm-ps-desc-title">在该处您可以进行如下设置：</div>
-      <div className="skyterm-ps-desc-item">
-        <span className="skyterm-ps-desc-icon"><Icon name="sysparams" size={30} /></span>
-        <div>
-          <strong>1、用户设定</strong>
-          <p>eTerm 软件的认证方式有口令方式和地址方式两种：</p>
-          <p>口令认证方式：eTerm 启动后则会弹出“输入用户名和密码”对话框询问用户的用户名和密码，输入正确的用户名和密码后，eTerm 将与认证服务器进行连接。</p>
-          <p>地址认证方式：eTerm 在启动后自动与通信服务器进行连接。</p>
-        </div>
-      </div>
-      <div className="skyterm-ps-desc-item">
-        <span className="skyterm-ps-desc-icon"><Icon name="connect" size={30} /></span>
-        <div>
-          <strong>2、代理服务器设定</strong>
-          <p>用户可以选择是否使用代理服务器进行连接，并对代理服务器进行相应设置。</p>
-        </div>
-      </div>
-    </DescCard>
-  )
-}
-
-function MailInfoPage(): ReactElement {
-  return (
-    <DescCard>
-      <div className="skyterm-ps-desc-title">在该处您可以进行如下设置：</div>
-      <div className="skyterm-ps-desc-item">
-        <span className="skyterm-ps-desc-icon"><Icon name="mail" size={30} /></span>
-        <div>
-          <strong>1、电子邮件设置</strong>
-          <p>您可以选择使用 Outlook 作为默认邮件系统，其他邮件系统暂不支持。</p>
-          <p>如果您需要使用 eTerm 客户端发送邮件，请您在 eTerm 的邮件客户端中进行设置。</p>
-        </div>
-      </div>
-      <div className="skyterm-ps-desc-item">
-        <span className="skyterm-ps-desc-icon"><Icon name="sysparams" size={30} /></span>
-        <div>
-          <strong>2、数据库设置</strong>
-          <p>如果您在工作日志中选择了记录到数据库，请您在该处设置数据库的相关信息。</p>
-        </div>
-      </div>
-    </DescCard>
-  )
-}
-
-function KeyboardInfoPage(): ReactElement {
-  return (
-    <DescCard>
-      <div className="skyterm-ps-desc-title">在该处您可以进行如下设置：</div>
-      <div className="skyterm-ps-desc-item">
-        <span className="skyterm-ps-desc-icon"><Icon name="notepad" size={30} /></span>
-        <div>
-          <strong>1、功能 - 键值设置</strong>
-          <p>用户可以对已有功能定义新的键值或对已有功能的键值进行修改或删除。</p>
-        </div>
-      </div>
-      <div className="skyterm-ps-desc-item">
-        <span className="skyterm-ps-desc-icon"><Icon name="notepad" size={30} /></span>
-        <div>
-          <strong>2、命令组 - 键值设置</strong>
-          <p>用户可以设置长度小于 1920（每个汉字的长度为 2）的字符串作为一个自定义键，也可以定义特殊功能键。</p>
-          <p>例如，即可以定义一些如 DA、SI、SO 等常用的命令，也可以定义 XMIT 键。</p>
-        </div>
-      </div>
-    </DescCard>
-  )
-}
-
-function UserPage({ value, onChange, password, onPassword }: {
-  readonly value: UserSettings; readonly onChange: (v: UserSettings) => void; readonly password: string; readonly onPassword: (v: string) => void
-}): ReactElement {
-  const [message, setMessage] = useState('')
-  const set = (patch: Partial<UserSettings>): void => onChange({ ...value, ...patch })
-  const servers = value.servers.length > 0 ? value.servers : [value.server]
-  return (
-    <div className="skyterm-ps-page">
-      <p className="skyterm-ps-note">eTerm 兼容的登录参数（仅保存在本机浏览器；密码只在本次会话内存中，不落盘）。SkyTerm 实际连接主机请在「设置 → SkyTerm → 远程服务器」中登记。</p>
-      <fieldset className="skyterm-ps-fieldset">
-        <legend>认证</legend>
-        <div className="skyterm-ps-form">
-          <Field label="用户名"><input className="skyterm-input" value={value.username} onChange={(e) => set({ username: e.target.value })} /></Field>
-          <Field label="密码"><input className="skyterm-input" type="password" value={password} autoComplete="off" onChange={(e) => onPassword(e.target.value)} /></Field>
-          <Check label="记住密码，下次登陆不再输入" checked={value.remember} onChange={(v) => set({ remember: v })} />
-        </div>
-      </fieldset>
-      <div className="skyterm-ps-row2">
-        <Field label="认证模式">
-          <select className="skyterm-select" value={value.authMode} onChange={(e) => set({ authMode: e.target.value })}>
-            <option value="密码认证">密码认证</option>
-            <option value="地址认证">地址认证</option>
-          </select>
-        </Field>
-        <label className="skyterm-ps-inlinecheck"><Check label="安全传输" checked={value.secureTransport} onChange={(v) => set({ secureTransport: v })} /></label>
-        <Field label="服务器地址">
-          <input className="skyterm-input" list="skyterm-ps-servers" value={value.server} onChange={(e) => set({ server: e.target.value })} />
-          <datalist id="skyterm-ps-servers">{servers.map((s) => <option key={s} value={s} />)}</datalist>
-        </Field>
-        <Field label="端口"><NumInput value={value.port} min={1} max={65535} onChange={(n) => set({ port: n })} width={96} /></Field>
-      </div>
-      <div className="skyterm-ps-actions">
-        <button type="button" className="skyterm-btn" onClick={() => {
-          const server = value.server.trim()
-          if (!server) return
-          const next = [...new Set([server, ...servers])]
-          set({ servers: next })
-          setMessage(`已添加服务器 ${server}`)
-        }}>添加服务器(A)</button>
-        <button type="button" className="skyterm-btn" onClick={() => {
-          const server = value.server.trim()
-          if (!servers.includes(server)) { setMessage('当前服务器地址不在列表中，无法设为默认值'); return }
-          set({ servers: [server, ...servers.filter((s) => s !== server)] })
-          setMessage(`已将 ${server} 设为默认值`)
-        }}>设为默认值(P)</button>
-        <button type="button" className="skyterm-btn" onClick={() => {
-          const server = value.server.trim()
-          const next = servers.filter((s) => s !== server)
-          set({ servers: next, server: next[0] ?? '' })
-          setMessage(`已删除服务器 ${server}`)
-        }}>删除当前服务器(D)</button>
-      </div>
-      {message ? <div className="skyterm-ps-hint">{message}</div> : null}
-    </div>
-  )
-}
-
-function ProxyPage({ value, onChange, password, onPassword }: {
-  readonly value: ProxySettings; readonly onChange: (v: ProxySettings) => void; readonly password: string; readonly onPassword: (v: string) => void
-}): ReactElement {
-  const set = (patch: Partial<ProxySettings>): void => onChange({ ...value, ...patch })
-  return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">代理服务器设定：</h4>
-      <div className="skyterm-ps-form">
-        <Check label="使用代理服务器" checked={value.enabled} onChange={(v) => set({ enabled: v })} />
-        <fieldset className="skyterm-ps-fieldset" disabled={!value.enabled}>
-          <legend>认证</legend>
-          <div className="skyterm-ps-form">
-            <Check label="不需要认证" checked={value.noAuth} onChange={(v) => set({ noAuth: v })} />
-            <Field label="用户名"><input className="skyterm-input" disabled={!value.enabled || value.noAuth} value={value.username} onChange={(e) => set({ username: e.target.value })} /></Field>
-            <Field label="密码"><input className="skyterm-input" type="password" disabled={!value.enabled || value.noAuth} value={password} onChange={(e) => onPassword(e.target.value)} /></Field>
-            <Check label="记住密码，下次登陆不再输入" checked={value.remember} disabled={!value.enabled || value.noAuth} onChange={(v) => set({ remember: v })} />
-          </div>
-        </fieldset>
-        <div className="skyterm-ps-row2">
-          <Field label="代理类型">
-            <select className="skyterm-select" disabled={!value.enabled} value={value.type} onChange={(e) => set({ type: e.target.value })}>
-              <option>Socks5</option><option>HTTP</option>
+  const appearancePage = (
+    <>
+      <Card title="终端基础外观" desc="作用于整个 SkyTerm 面板：皮肤、字符网格、全局字号与可回看的屏幕历史。">
+        <div className="skyterm-set-grid">
+          <label className="skyterm-set-field skyterm-set-field-wide">
+            <span className="skyterm-field-label">终端皮肤</span>
+            <select className="skyterm-select" value={cfg.skin} onChange={(e: ChangeEvent<HTMLSelectElement>) => updateCfg({ skin: e.target.value as SkinMode })}>
+              {SKINS.map((s) => <option key={s} value={s}>{SKIN_LABELS[s]}</option>)}
             </select>
-          </Field>
-          <Field label="服务器地址"><input className="skyterm-input" disabled={!value.enabled} value={value.host} onChange={(e) => set({ host: e.target.value })} /></Field>
-          <Field label="端口"><NumInput value={value.port} min={1} max={65535} onChange={(n) => set({ port: n })} width={96} /></Field>
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">列数（cols）</span>
+            <input className="skyterm-input" type="number" min={24} max={200} value={cfg.cols}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ cols: Number(e.target.value) })} />
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">行数（rows）</span>
+            <input className="skyterm-input" type="number" min={5} max={100} value={cfg.rows}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ rows: Number(e.target.value) })} />
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">全局字号（px）</span>
+            <input className="skyterm-input" type="number" min={8} max={40} value={cfg.fontSize}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ fontSize: Number(e.target.value) })} />
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">保留历史屏幕数</span>
+            <input className="skyterm-input" type="number" min={1} max={999} value={draft.general.maxHistoryScreens}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setGeneral({ maxHistoryScreens: Number(e.target.value) })} />
+          </label>
         </div>
-      </div>
-    </div>
+        <p className="skyterm-set-hint">每屏 {cfg.rows} 行，当前最多回看 {Math.max(1, draft.general.maxHistoryScreens) * Math.max(5, cfg.rows)} 行历史输出。</p>
+      </Card>
+
+      <Card title="当前会话字体与颜色" desc="仅覆盖当前活跃会话的终端前景色、背景色、字体与字号；切换会话后各自保持自己的覆盖，不影响全局皮肤。"
+        extra={<span className="skyterm-set-pill" data-on={Boolean(activeId && clientState.appearances[activeId])}>{!activeId ? '暂无会话' : clientState.appearances[activeId] ? '当前会话：自定义覆盖' : '当前会话：跟随皮肤'}</span>}>
+        <div className="skyterm-set-grid">
+          <label className="skyterm-set-field skyterm-set-field-wide">
+            <span className="skyterm-field-label">会话字体</span>
+            <select className="skyterm-select" value={draft.appearance.fontFamily} onChange={(e: ChangeEvent<HTMLSelectElement>) => setAppearance({ fontFamily: e.target.value })}>
+              <option value="">跟随皮肤默认（等宽）</option>
+              <option value="Menlo, Monaco, monospace">Menlo / Monaco</option>
+              <option value="'SF Mono', Menlo, monospace">SF Mono</option>
+              <option value="Consolas, 'Courier New', monospace">Consolas</option>
+              <option value="'Courier New', Courier, monospace">Courier New</option>
+            </select>
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">会话字号（px）</span>
+            <input className="skyterm-input" type="number" min={8} max={40} value={draft.appearance.fontSize}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setAppearance({ fontSize: Number(e.target.value) })} />
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">前景色</span>
+            <span className="skyterm-set-color">
+              <input type="color" value={COLOR_RE.test(draft.appearance.foreground) ? draft.appearance.foreground : '#33ff33'} aria-label="前景色取色器"
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setAppearance({ foreground: e.target.value })} />
+              <input className="skyterm-input" value={draft.appearance.foreground} spellCheck={false} maxLength={7}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setAppearance({ foreground: e.target.value })} />
+            </span>
+          </label>
+          <label className="skyterm-set-field skyterm-set-field-sm">
+            <span className="skyterm-field-label">背景色</span>
+            <span className="skyterm-set-color">
+              <input type="color" value={COLOR_RE.test(draft.appearance.background) ? draft.appearance.background : '#000000'} aria-label="背景色取色器"
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setAppearance({ background: e.target.value })} />
+              <input className="skyterm-input" value={draft.appearance.background} spellCheck={false} maxLength={7}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setAppearance({ background: e.target.value })} />
+            </span>
+          </label>
+        </div>
+        <div className="skyterm-set-preview" style={{ background: COLOR_RE.test(draft.appearance.background) ? draft.appearance.background : '#000', color: COLOR_RE.test(draft.appearance.foreground) ? draft.appearance.foreground : '#e2e2e2', fontFamily: FONT_RE.test(draft.appearance.fontFamily) && draft.appearance.fontFamily ? draft.appearance.fontFamily : undefined, fontSize: `${Math.min(32, Math.max(8, Number(draft.appearance.fontSize) || 15))}px` }}>
+          ❯ RT:H3K2LM
+          <br />　1.WANG/LI 2.ZHANG/SAN · PEKSHA · HK1
+        </div>
+        <div className="skyterm-set-inline">
+          <button type="button" className="skyterm-btn skyterm-btn-sm skyterm-btn-primary" disabled={!activeId} onClick={applyAppearanceNow}>应用到当前会话</button>
+          <button type="button" className="skyterm-btn skyterm-btn-sm" disabled={!activeId || !clientState.appearances[activeId]} onClick={followSkin}>跟随皮肤（清除覆盖）</button>
+          {activeId ? <span className="skyterm-set-hint skyterm-set-inlinehint">当前会话：{activeSession?.title ?? activeId.slice(0, 8)}</span> : <span className="skyterm-set-hint skyterm-set-inlinehint">先在 SkyTerm 面板建立会话后，才能预览覆盖效果</span>}
+          {overrideOn && activeId ? <span className="skyterm-set-hint skyterm-set-inlinehint">保存时一并应用</span> : null}
+        </div>
+      </Card>
+    </>
   )
-}
 
-// ============================================================================
-// 邮件 / 数据库设定
-// ============================================================================
-
-function MailPage({ value, onChange, password, onPassword }: {
-  readonly value: MailSettings; readonly onChange: (v: MailSettings) => void; readonly password: string; readonly onPassword: (v: string) => void
-}): ReactElement {
-  const set = (patch: Partial<MailSettings>): void => onChange({ ...value, ...patch })
-  return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">电子邮件设定：</h4>
-      <div className="skyterm-ps-form">
-        <Check label="使用 Outlook" checked={value.useOutlook} onChange={(v) => set({ useOutlook: v })} />
-        <fieldset className="skyterm-ps-fieldset" disabled={value.useOutlook}>
-          <legend>认证</legend>
-          <div className="skyterm-ps-form">
-            <Check label="不需要认证" checked={value.noAuth} onChange={(v) => set({ noAuth: v })} />
-            <Field label="用户名"><input className="skyterm-input" disabled={value.useOutlook || value.noAuth} value={value.username} onChange={(e) => set({ username: e.target.value })} /></Field>
-            <Field label="密码"><input className="skyterm-input" type="password" disabled={value.useOutlook || value.noAuth} value={password} onChange={(e) => onPassword(e.target.value)} /></Field>
-            <Check label="记住密码，下次登陆不再输入" checked={value.remember} disabled={value.useOutlook || value.noAuth} onChange={(v) => set({ remember: v })} />
-          </div>
-        </fieldset>
-        <div className="skyterm-ps-row2">
-          <Field label="SMTP服务器地址"><input className="skyterm-input" disabled={value.useOutlook} value={value.smtpHost} onChange={(e) => set({ smtpHost: e.target.value })} /></Field>
-          <Field label="端口"><NumInput value={value.smtpPort} min={1} max={65535} onChange={(n) => set({ smtpPort: n })} width={96} /></Field>
-        </div>
+  const policyPage = (
+    <Card title="连接策略" desc="仅作用于「在线」TCP / TLS 会话：心跳保活、静默超时判定、断线重连退避与 TCP keepalive。离线模拟器不经过网络。">
+      <div className="skyterm-set-grid">
+        <label className="skyterm-set-field">
+          <span className="skyterm-field-label">心跳间隔（ms）</span>
+          <input className="skyterm-input" type="number" min={0} step={1000} value={cfg.policy.heartbeatIntervalMs}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ policy: { ...cfg.policy, heartbeatIntervalMs: Number(e.target.value) } })} />
+        </label>
+        <label className="skyterm-set-field">
+          <span className="skyterm-field-label">心跳超时（ms）</span>
+          <input className="skyterm-input" type="number" min={0} step={1000} value={cfg.policy.heartbeatTimeoutMs}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ policy: { ...cfg.policy, heartbeatTimeoutMs: Number(e.target.value) } })} />
+        </label>
+        <label className="skyterm-set-field">
+          <span className="skyterm-field-label">退避上限（ms）</span>
+          <input className="skyterm-input" type="number" min={1000} step={1000} value={cfg.policy.backoffMaxMs}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ policy: { ...cfg.policy, backoffMaxMs: Number(e.target.value) } })} />
+        </label>
+        <label className="skyterm-set-field">
+          <span className="skyterm-field-label">心跳内容（\r 表示回车）</span>
+          <input className="skyterm-input" value={cfg.policy.heartbeatString} spellCheck={false}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateCfg({ policy: { ...cfg.policy, heartbeatString: e.target.value } })} />
+        </label>
       </div>
-    </div>
+      <div className="skyterm-set-checks">
+        <Check checked={cfg.policy.reconnect} onChange={(v) => updateCfg({ policy: { ...cfg.policy, reconnect: v, maxReconnect: v ? 0 : 0 } })} label="断线自动重连" />
+        <Check checked={cfg.policy.keepAlive} onChange={(v) => updateCfg({ policy: { ...cfg.policy, keepAlive: v } })} label="TCP keepalive" />
+      </div>
+      <p className="skyterm-set-hint">当前退避基数 {cfg.policy.backoffBaseMs} ms，最大缓冲 {Math.round(cfg.policy.maxBufferedBytes / 1024)} KB（由宿主配置文件维护）。</p>
+    </Card>
   )
-}
 
-function DbPage({ value, onChange, password, onPassword }: {
-  readonly value: DbSettings; readonly onChange: (v: DbSettings) => void; readonly password: string; readonly onPassword: (v: string) => void
-}): ReactElement {
-  const set = (patch: Partial<DbSettings>): void => onChange({ ...value, ...patch })
-  return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">数据库设定：</h4>
-      <div className="skyterm-ps-form">
-        <fieldset className="skyterm-ps-fieldset">
-          <legend>认证</legend>
-          <div className="skyterm-ps-form">
-            <Check label="不需要认证" checked={value.noAuth} onChange={(v) => set({ noAuth: v })} />
-            <Field label="用户名"><input className="skyterm-input" disabled={value.noAuth} value={value.username} onChange={(e) => set({ username: e.target.value })} /></Field>
-            <Field label="密码"><input className="skyterm-input" type="password" disabled={value.noAuth} value={password} onChange={(e) => onPassword(e.target.value)} /></Field>
-            <Check label="记住密码，下次登陆不再输入" checked={value.remember} disabled={value.noAuth} onChange={(v) => set({ remember: v })} />
+  const keysPage = (
+    <>
+      <Card title="键盘设定" desc="在 SkyTerm 黑屏终端里按对应快捷键立即执行；单字母/数字必须搭配 Ctrl、Alt 或 Shift。修改后点底部「保存并应用」生效。"
+        extra={<button type="button" className="skyterm-btn skyterm-btn-sm" onClick={restoreKeys}>恢复默认键位</button>}>
+        <div className="skyterm-set-table" role="table" aria-label="键盘设定">
+          <div className="skyterm-set-tr skyterm-set-th" role="row">
+            <span role="columnheader">动作</span><span role="columnheader">说明</span><span role="columnheader">快捷键</span>
           </div>
-        </fieldset>
-        <div className="skyterm-ps-row2">
-          <Field label="数据源(DSN)"><input className="skyterm-input" value={value.dsn} onChange={(e) => set({ dsn: e.target.value })} /></Field>
-          <Field label="表名"><input className="skyterm-input" value={value.table} onChange={(e) => set({ table: e.target.value })} /></Field>
-        </div>
-        <fieldset className="skyterm-ps-fieldset">
-          <legend>后台数据库设定</legend>
-          <div className="skyterm-ps-form">
-            <Check label="使用后台数据库" checked={value.useBackend} onChange={(v) => set({ useBackend: v })} />
-            <div className="skyterm-ps-row2">
-              <Field label="服务器"><input className="skyterm-input" disabled={!value.useBackend} value={value.host} onChange={(e) => set({ host: e.target.value })} /></Field>
-              <Field label="数据库"><input className="skyterm-input" disabled={!value.useBackend} value={value.database} onChange={(e) => set({ database: e.target.value })} /></Field>
-              <Field label="用户名"><input className="skyterm-input" disabled={!value.useBackend} value={value.user} onChange={(e) => set({ user: e.target.value })} /></Field>
-              <Field label="密码"><input className="skyterm-input" type="password" disabled={!value.useBackend} value={password} onChange={(e) => onPassword(e.target.value)} /></Field>
+          {draft.keys.map((k) => (
+            <div key={k.func} className="skyterm-set-tr" role="row" data-invalid={!isValidHotkey(k.key)}>
+              <code className="skyterm-set-code" role="cell">{k.func}</code>
+              <span role="cell" className="skyterm-set-td-desc">{k.desc}</span>
+              <input className="skyterm-input skyterm-set-keyinput" role="cell" aria-label={`${k.desc} 快捷键`} value={k.key} spellCheck={false}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => updateKey(k.func, e.target.value)}
+                onBlur={(e) => { const next = normalizeHotkey(e.target.value); if (next !== e.target.value) updateKey(k.func, next) }} />
             </div>
-          </div>
-        </fieldset>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// 本地打印设定
-// ============================================================================
-
-function PrinterPage({ value, onChange }: { readonly value: PrinterSettings; readonly onChange: (v: PrinterSettings) => void }): ReactElement {
-  const set = (patch: Partial<PrinterSettings>): void => onChange({ ...value, ...patch })
-  const fileRef = useRef<HTMLInputElement>(null)
-  return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">打印机及相关设定：</h4>
-      <div className="skyterm-ps-form">
-        <div className="skyterm-ps-row2">
-          <Field label="打印模式">
-            <select className="skyterm-select" value={value.mode} onChange={(e) => set({ mode: e.target.value })}>
-              <option>本地直接打印</option><option>网络打印</option><option>打印到文件</option>
-            </select>
-          </Field>
-          <span className="skyterm-field-label" style={{ alignSelf: 'center' }}>字体大小：</span>
-          <NumInput value={value.fontSize} min={6} max={200} onChange={(n) => set({ fontSize: n })} width={96} />
-        </div>
-        <div className="skyterm-ps-row2">
-          <Field label="打印端口">
-            <select className="skyterm-select" value={value.port} onChange={(e) => set({ port: e.target.value })}>
-              <option>LPT1</option><option>LPT2</option><option>COM1</option><option>USB001</option>
-            </select>
-          </Field>
-          <button type="button" className="skyterm-btn" onClick={() => set({ port: value.port === 'LPT1' ? 'USB001' : 'LPT1' })}>Com 端口设定</button>
-        </div>
-        <div className="skyterm-ps-row2">
-          <Field label="打印机型号">
-            <select className="skyterm-select" value={value.model} onChange={(e) => set({ model: e.target.value })}>
-              <option>类型8(BSP)</option><option>类型4(BSP)</option><option>通用打印机</option>
-            </select>
-          </Field>
-          <button type="button" className="skyterm-btn" onClick={() => set({ mode: '本地直接打印' })}>IER 设定</button>
-        </div>
-        <div className="skyterm-ps-inlinechecks">
-          <Check label="全屏幕" checked={value.fullScreen} onChange={(v) => set({ fullScreen: v })} />
-          <Check label="输出到文件" checked={value.toFile} onChange={(v) => set({ toFile: v })} />
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => fileRef.current?.click()}>浏览…</button>
-          <input ref={fileRef} type="file" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) set({ filePath: f.name, toFile: true }); e.target.value = '' }} />
-        </div>
-        <input className="skyterm-input" value={value.filePath} placeholder="输出文件路径（浏览选择后显示文件名）" onChange={(e) => set({ filePath: e.target.value })} />
-        <div className="skyterm-ps-inlinechecks">
-          <Check label="覆盖已存在的文件" checked={value.overwrite} onChange={(v) => set({ overwrite: v })} />
-          <Check label="打印机服务器" checked={value.printServer} onChange={(v) => set({ printServer: v })} />
-        </div>
-        <fieldset className="skyterm-ps-fieldset">
-          <legend>本地网络打印设定</legend>
-          <div className="skyterm-ps-row2">
-            <Field label="服务器地址"><input className="skyterm-input" value={value.netHost} onChange={(e) => set({ netHost: e.target.value })} /></Field>
-            <Field label="端口"><NumInput value={value.netPort} min={1} max={65535} onChange={(n) => set({ netPort: n })} width={110} /></Field>
-          </div>
-        </fieldset>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// 键盘设定（键值表）
-// ============================================================================
-
-function KeyboardPage({ value, onChange }: { readonly value: readonly KeyBinding[]; readonly onChange: (v: readonly KeyBinding[]) => void }): ReactElement {
-  const [selected, setSelected] = useState<number>(-1)
-  const [func, setFunc] = useState('')
-  const [desc, setDesc] = useState('')
-  const [key, setKey] = useState('')
-  const [message, setMessage] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
-
-  const selectRow = (idx: number): void => {
-    setSelected(idx)
-    const row = value[idx]
-    if (row) { setFunc(row.func); setDesc(row.desc); setKey(row.key) }
-  }
-  const add = (): void => {
-    if (!func.trim() || !key.trim()) { setMessage('请填写功能与键值'); return }
-    onChange([...value, { func: func.trim(), desc: desc.trim() || func.trim(), key: key.trim() }])
-    setMessage('已增加定义')
-  }
-  const modify = (): void => {
-    if (selected < 0 || selected >= value.length) { setMessage('请先在表格中选择要修改的行'); return }
-    if (!func.trim() || !key.trim()) { setMessage('请填写功能与键值'); return }
-    onChange(value.map((row, idx) => (idx === selected ? { func: func.trim(), desc: desc.trim() || func.trim(), key: key.trim() } : row)))
-    setMessage('已修改定义')
-  }
-  const remove = (): void => {
-    if (selected < 0 || selected >= value.length) { setMessage('请先在表格中选择要取消的行'); return }
-    onChange(value.filter((_, idx) => idx !== selected))
-    setSelected(-1); setMessage('已取消定义')
-  }
-  return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">定义：功能---键</h4>
-      <div className="skyterm-ps-tablewrap">
-        <table className="skyterm-ps-table">
-          <thead><tr><th>功能</th><th>功能描述</th><th>键值</th></tr></thead>
-          <tbody>
-            {value.map((row, idx) => (
-              <tr key={`${row.func}-${idx}`} data-selected={selected === idx} onClick={() => selectRow(idx)}>
-                <td>{row.func}</td><td>{row.desc}</td><td>{row.key}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="skyterm-ps-keyform">
-        <div className="skyterm-ps-keyinputs">
-          <Field label="功能"><input className="skyterm-input" value={func} onChange={(e) => setFunc(e.target.value)} /></Field>
-          <Field label="功能描述"><input className="skyterm-input" value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
-          <Field label="键值"><input className="skyterm-input" value={key} onChange={(e) => setKey(e.target.value)} placeholder="如 Ctrl+L / F6" /></Field>
-        </div>
-        <div className="skyterm-ps-btncol">
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={add}>增加定义</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={modify}>修改定义</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={remove}>取消定义</button>
-        </div>
-      </div>
-      <div className="skyterm-ps-actions">
-        <button type="button" className="skyterm-btn" onClick={() => downloadJson('skyterm-keybindings.json', value)}>另存为</button>
-        <button type="button" className="skyterm-btn" onClick={() => fileRef.current?.click()}>导入</button>
-        <button type="button" className="skyterm-btn" onClick={() => { onChange(DEFAULT_KEYS); setSelected(-1); setMessage('已恢复默认键值') }}>默认值</button>
-        <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => {
-          const f = e.target.files?.[0]; if (!f) return
-          void f.text().then((text) => { const parsed: unknown = JSON.parse(text); if (Array.isArray(parsed)) { onChange(parsed as KeyBinding[]); setMessage('已导入键值') } else setMessage('导入失败：不是有效的键值数组') }).catch(() => setMessage('导入失败：JSON 解析错误'))
-          e.target.value = ''
-        }} />
-      </div>
-      {message ? <div className="skyterm-ps-hint">{message}</div> : null}
-      <p className="skyterm-ps-note">说明：本表为 eTerm 兼容的键值配置（随参数保存/导出）；终端内联编辑原生支持 Ctrl+C / Ctrl+L / Ctrl+U / ↑↓ / Tab。</p>
-    </div>
-  )
-}
-
-// ============================================================================
-// 批处理设定
-// ============================================================================
-
-const WEEKDAYS_CN = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-
-function BatchPage({ value, onChange }: { readonly value: BatchSettings; readonly onChange: (v: BatchSettings) => void }): ReactElement {
-  const [selected, setSelected] = useState(0)
-  const first = value.bindings[0]
-  const [name, setName] = useState(first?.name ?? '')
-  const [hotkey, setHotkey] = useState(first?.key ?? '')
-  const [content, setContent] = useState(first?.content ?? '')
-  const [days, setDays] = useState<boolean[]>(() => Array.from({ length: 7 }, (_, i) => first?.days?.[i] ?? false))
-  const [time, setTime] = useState(first?.time ?? '')
-  const [session, setSession] = useState(first?.session ?? '1')
-  const [message, setMessage] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
-
-  const loadRow = (idx: number): void => {
-    setSelected(idx)
-    const row = value.bindings[idx]
-    if (!row) return
-    setName(row.name); setHotkey(row.key); setContent(row.content ?? '')
-    setDays(Array.from({ length: 7 }, (_, i) => row.days?.[i] ?? false)); setTime(row.time ?? ''); setSession(row.session ?? '1')
-  }
-  const applyForm = (): void => {
-    if (!name.trim() && !hotkey.trim()) { setMessage('请填写批处理名称与快捷键'); return }
-    const updated: BatchBinding = { key: hotkey.trim() || 'Ctrl+F9', name: name.trim(), content, days, time, session }
-    const next = value.bindings.map((row, idx) => (idx === selected ? updated : row))
-    onChange({ ...value, bindings: next })
-    setMessage(`已保存批处理「${updated.name}」`)
-  }
-  return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">定义：批处理---键</h4>
-      <div className="skyterm-ps-batchgrid">
-        <div className="skyterm-ps-tablewrap skyterm-ps-batchtable">
-          <table className="skyterm-ps-table">
-            <thead><tr><th>键值</th><th>批处理名称</th></tr></thead>
-            <tbody>
-              {value.bindings.map((row, idx) => (
-                <tr key={`${row.key}-${idx}`} data-selected={selected === idx} onClick={() => loadRow(idx)}>
-                  <td>{row.key}</td><td>{row.name}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="skyterm-ps-btncol">
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => loadRow(selected)}>修改</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => loadRow(selected)}>取消</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => fileRef.current?.click()}>导入</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => downloadJson('skyterm-batch.json', value.bindings)}>导出</button>
-          <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => {
-            const f = e.target.files?.[0]; if (!f) return
-            void f.text().then((text) => { const parsed: unknown = JSON.parse(text); if (Array.isArray(parsed)) { onChange({ ...value, bindings: parsed as BatchBinding[] }); setMessage('已导入批处理') } else setMessage('导入失败：格式无效') }).catch(() => setMessage('导入失败：JSON 解析错误'))
-            e.target.value = ''
-          }} />
-        </div>
-      </div>
-      <div className="skyterm-ps-batchform">
-        <div className="skyterm-ps-row2">
-          <Field label="批处理名称"><input className="skyterm-input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Field label="快捷键"><input className="skyterm-input" value={hotkey} onChange={(e) => setHotkey(e.target.value)} placeholder="如 Ctrl+F1" /></Field>
-        </div>
-        <Field label="批处理内容" wide>
-          <textarea className="skyterm-textarea" rows={4} value={content} onChange={(e) => setContent(e.target.value)} placeholder="每行一条 ETERM 指令；可用右侧按钮插入 SOE / Tab Stop 标记" />
-        </Field>
-        <div className="skyterm-ps-inlinechecks">
-          <span className="skyterm-field-label">有效日期</span>
-          {WEEKDAYS_CN.map((label, i) => (
-            <label key={label} className="skyterm-ps-daycheck">
-              <input type="checkbox" checked={days[i] ?? false} onChange={(e) => { const next = [...days]; next[i] = e.target.checked; setDays(next) }} />
-              <span>{label}</span>
-            </label>
           ))}
         </div>
-        <div className="skyterm-ps-row2">
-          <Field label="执行时间(HH:MM:SS)"><input className="skyterm-input" value={time} onChange={(e) => setTime(e.target.value)} placeholder="如 09:30:00" /></Field>
-          <Field label="执行Session">
-            <select className="skyterm-select" value={session} onChange={(e) => setSession(e.target.value)}>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={String(n)}>{n}</option>)}
-            </select>
-          </Field>
+      </Card>
+
+      <Card title="批处理设定" desc="每条批处理是「一条快捷键 → 一条指令」：在终端按快捷键，或点右侧「发送」，立即把指令发到当前会话；不再依赖假的占位文本。"
+        extra={<button type="button" className="skyterm-btn skyterm-btn-sm" onClick={addBatch}>＋ 添加一条</button>}>
+        {draft.batch.bindings.length === 0 ? <div className="skyterm-empty">尚未配置批处理。点击右上角「添加一条」创建。</div> : null}
+        <div className="skyterm-set-batchlist">
+          {draft.batch.bindings.map((b, index) => (
+            <div key={`${index}-${b.key}`} className="skyterm-set-batchrow" data-invalid={!isValidHotkey(b.key) || !b.name.trim()}>
+              <input className="skyterm-input skyterm-set-batchkey" aria-label={`批处理 ${index + 1} 快捷键`} value={b.key} placeholder="Ctrl+F1" spellCheck={false}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => updateBatch(index, { key: e.target.value })}
+                onBlur={(e) => { const next = normalizeHotkey(e.target.value); if (next !== e.target.value) updateBatch(index, { key: next }) }} />
+              <input className="skyterm-input skyterm-set-batchname" aria-label={`批处理 ${index + 1} 名称`} value={b.name} placeholder="名称，如 查询座位" maxLength={40}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => updateBatch(index, { name: e.target.value })} />
+              <input className="skyterm-input skyterm-set-batchcontent" aria-label={`批处理 ${index + 1} 指令内容`} value={b.content} placeholder="指令内容，如 AV:PEKSHA/27DEC" spellCheck={false}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => updateBatch(index, { content: e.target.value })} />
+              <span className="skyterm-set-batchactions">
+                <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => runBatch(b, index)} disabled={!b.content.trim()}>发送</button>
+                <button type="button" className="skyterm-btn skyterm-btn-sm skyterm-btn-danger" aria-label={`删除批处理 ${b.name || index + 1}`} onClick={() => removeBatch(index)}>删除</button>
+              </span>
+            </div>
+          ))}
         </div>
-        <div className="skyterm-ps-actions">
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setContent((c) => `${c}[SOE]`)}>SOE</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setContent((c) => `${c}[Tab Stop]`)}>Tab Stop</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => { window.dispatchEvent(new CustomEvent('skyterm-send-line', { detail: content })); setMessage('已把批处理内容传送到当前会话') }}>传送</button>
-          <span className="skyterm-spacer" />
-          <button type="button" className="skyterm-btn skyterm-btn-primary skyterm-btn-sm" onClick={applyForm}>保存</button>
-        </div>
-        <div className="skyterm-ps-btnrow-mobile">
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => loadRow(selected)}>修改</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => loadRow(selected)}>取消</button>
-        </div>
-      </div>
-      {message ? <div className="skyterm-ps-hint">{message}</div> : null}
-    </div>
+        <p className="skyterm-set-hint">当前会话：{activeSession ? `${activeSession.title} · ${activeSession.status === 'connected' ? '已连接' : activeSession.status === 'offline' ? '离线' : activeSession.status}` : '无'}。快捷键作用域是终端获得焦点时；未配置内容的条目不会触发。</p>
+      </Card>
+    </>
   )
-}
 
-// ============================================================================
-// 工作日志设定
-// ============================================================================
-
-function WorklogGroup({ value, onChange, compact = false }: { readonly value: WorklogSettings; readonly onChange: (v: WorklogSettings) => void; readonly compact?: boolean }): ReactElement {
-  const set = (patch: Partial<WorklogSettings>): void => onChange({ ...value, ...patch })
-  return (
-    <div className="skyterm-ps-form">
-      {!compact ? <Check label="根据不同的Session分别纪录(请到session worklog里去设置)" checked={value.perSession} onChange={(v) => set({ perSession: v })} /> : null}
-      <div className="skyterm-ps-inlinechecks">
-        <Check label="不写入日志" checked={value.disabled} onChange={(v) => set({ disabled: v })} />
-        {!compact ? <Check label="记录工作时间" checked={value.recordTime} disabled={value.disabled} onChange={(v) => set({ recordTime: v })} /> : null}
-      </div>
-      <div className="skyterm-ps-row2">
-        <Field label="日志记入：">
-          <select className="skyterm-select" disabled={value.disabled} value={value.target} onChange={(e) => set({ target: e.target.value })}>
-            <option>文件</option><option>数据库</option>
-          </select>
-        </Field>
-      </div>
-      <Check label="使用默认的文件名称(格式: yyyy_mm_dd.log)" checked={value.defaultName} disabled={value.disabled} onChange={(v) => set({ defaultName: v })} />
-      <div className="skyterm-ps-row2">
-        <Field label="文件名称："><input className="skyterm-input" disabled={value.disabled || value.defaultName} value={value.fileName} onChange={(e) => set({ fileName: e.target.value })} /></Field>
-      </div>
-      <Check label="使用默认的文件路径" checked={value.defaultPath} disabled={value.disabled} onChange={(v) => set({ defaultPath: v })} />
-      <Field label="日志保存路径：" wide>
-        <span className="skyterm-gp-row">
-          <input className="skyterm-input" disabled={value.disabled || value.defaultPath} value={value.path} onChange={(e) => set({ path: e.target.value })} />
-          <button type="button" className="skyterm-btn" disabled={value.disabled || value.defaultPath} onClick={() => set({ path: `${value.path}${value.path.endsWith('\\') ? '' : '\\'}logs` })}>浏览…</button>
-        </span>
-      </Field>
-      {compact ? (
-        <div className="skyterm-ps-inlinechecks">
-          <Check label="覆盖原文件" checked={value.overwrite} disabled={value.disabled} onChange={(v) => set({ overwrite: v })} />
-          <Check label="记录工作时间" checked={value.recordTime} disabled={value.disabled} onChange={(v) => set({ recordTime: v })} />
+  const printingPage = (
+    <>
+      <Card title="通知与回调" desc="控制主面板中真实执行的行为。">
+        <div className="skyterm-set-checks">
+          <Check checked={draft.general.sealCallback} onChange={(v) => setGeneral({ sealCallback: v })} label="启用封口回调" hint="点击工具栏「封口回调」时向当前会话发送封口指令 @" />
+          <Check checked={draft.general.monitorPrinter} onChange={(v) => setGeneral({ monitorPrinter: v })} label="打印机状态自动监控" hint="开启后进入面板时检测一次，并每 60 秒刷新状态栏的本机打印机信息；关闭后只在打开时检测一次" />
         </div>
-      ) : (
-        <Check label="覆盖原文件" checked={value.overwrite} disabled={value.disabled} onChange={(v) => set({ overwrite: v })} />
-      )}
-    </div>
-  )
-}
+      </Card>
 
-function WorklogPage({ value, onChange }: { readonly value: WorklogSettings; readonly onChange: (v: WorklogSettings) => void }): ReactElement {
-  return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">工作日志：</h4>
-      <WorklogGroup value={value} onChange={onChange} />
-    </div>
-  )
-}
-
-const FONT_FAMILIES: readonly [string, string][] = [
-  ['', '等宽默认（跟随系统）'],
-  ['"JetBrains Mono", monospace', 'JetBrains Mono'],
-  ['"SF Mono", Menlo, monospace', 'SF Mono'],
-  ['Menlo, Consolas, monospace', 'Menlo / Consolas'],
-  ['Consolas, monospace', 'Consolas'],
-  ['"PingFang SC", "Microsoft YaHei", monospace', '苹方 / 微软雅黑'],
-]
-
-function FontColorPage({ worklog, onWorklogChange, appearance, onAppearanceChange }: {
-  readonly worklog: WorklogSettings
-  readonly onWorklogChange: (v: WorklogSettings) => void
-  readonly appearance: AppearanceSettings
-  readonly onAppearanceChange: (next: AppearanceSettings, applied: boolean) => void
-}): ReactElement {
-  const [fontEditorOpen, setFontEditorOpen] = useState(false)
-  const [draftFamily, setDraftFamily] = useState(appearance.fontFamily)
-  const [draftSize, setDraftSize] = useState(appearance.fontSize)
-  const fgRef = useRef<HTMLInputElement>(null)
-  const bgRef = useRef<HTMLInputElement>(null)
-  const update = (patch: Partial<AppearanceSettings>): void => onAppearanceChange({ ...appearance, ...patch }, true)
-  const familyLabel = FONT_FAMILIES.find(([v]) => v === appearance.fontFamily)?.[1] ?? '自定义等宽'
-  return (
-    <div className="skyterm-ps-page skyterm-ps-fontpage">
-      <h4 className="skyterm-ps-heading">工作日志：</h4>
-      <fieldset className="skyterm-ps-fieldset"><WorklogGroup value={worklog} onChange={onWorklogChange} compact /></fieldset>
-      <h4 className="skyterm-ps-heading">字体、颜色设定：</h4>
-      <fieldset className="skyterm-ps-fieldset">
-        <div className="skyterm-ps-fontlabel">颜色、字体预览：</div>
-        <div
-          className="skyterm-ps-fontpreview"
-          style={{
-            background: appearance.background,
-            color: appearance.foreground,
-            fontFamily: appearance.fontFamily || undefined,
-            fontSize: Math.min(Math.max(appearance.fontSize, 10), 20),
-          }}
-        >
-          <div>Aa</div>
-          <div>A  8888 24Mar 1536 9 PEK099</div>
-          <div>B  9999 24Mar 5188 43 BJS191</div>
-          <div>C   AVAIL</div>
-        </div>
-        {fontEditorOpen ? (
-          <div className="skyterm-ps-fonteditor">
-            <Field label="字体">
-              <select className="skyterm-select" value={draftFamily} onChange={(e) => setDraftFamily(e.target.value)}>
-                {FONT_FAMILIES.map(([v, label]) => <option key={label} value={v}>{label}</option>)}
-              </select>
-            </Field>
-            <Field label="字号（px）"><NumInput value={draftSize} min={10} max={32} onChange={setDraftSize} width={96} /></Field>
-            <button type="button" className="skyterm-btn skyterm-btn-primary skyterm-btn-sm" onClick={() => { update({ fontFamily: draftFamily, fontSize: draftSize }); setFontEditorOpen(false) }}>应用字体</button>
-            <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setFontEditorOpen(false)}>取消</button>
+      <Card title="本机打印机" desc="系统打印机信息来自宿主真实查询（macOS/Linux 使用 lpstat，Windows 使用 Win32_Printer）。SkyTerm 的「打印」通过浏览器/系统的打印对话框输出当前会话文本。"
+        extra={<button type="button" className="skyterm-btn skyterm-btn-sm" disabled={printerLoading} onClick={refreshPrinters}>{printerLoading ? '检测中…' : `${ICON_REFRESH} 重新检测`}</button>}>
+        {printer ? (
+          <div className="skyterm-set-grid">
+            <div className="skyterm-set-field"><span className="skyterm-field-label">系统打印机</span><span className="skyterm-set-readonly">{printer.systemPrinter ?? '未检测到'}</span></div>
+            <div className="skyterm-set-field"><span className="skyterm-field-label">状态</span><span className="skyterm-set-readonly">{printer.localStatus}</span></div>
+            <div className="skyterm-set-field"><span className="skyterm-field-label">端口</span><span className="skyterm-set-readonly">{printer.port}</span></div>
+            <div className="skyterm-set-field"><span className="skyterm-field-label">类型</span><span className="skyterm-set-readonly">{printer.type}</span></div>
+            {printer.detail ? <p className="skyterm-set-hint skyterm-set-field-wide">{printer.detail}</p> : null}
           </div>
-        ) : null}
-        <div className="skyterm-ps-actions skyterm-ps-fontbuttons">
-          <button type="button" className="skyterm-btn" onClick={() => { setDraftFamily(appearance.fontFamily); setDraftSize(appearance.fontSize); setFontEditorOpen(true) }}>设置字体</button>
-          <button type="button" className="skyterm-btn" onClick={() => { update({ fontFamily: '', fontSize: 15 }); setDraftFamily(''); setDraftSize(15) }}>恢复默认字体</button>
-          <button type="button" className="skyterm-btn" onClick={() => fgRef.current?.click()}>设置前景色</button>
-          <button type="button" className="skyterm-btn" onClick={() => bgRef.current?.click()}>设置背景色</button>
-          <input ref={fgRef} className="skyterm-hidden-colorinput" type="color" value={appearance.foreground} onChange={(e) => update({ foreground: e.target.value })} aria-label="选择前景色" />
-          <input ref={bgRef} className="skyterm-hidden-colorinput" type="color" value={appearance.background} onChange={(e) => update({ background: e.target.value })} aria-label="选择背景色" />
+        ) : <div className="skyterm-empty">{printerLoading ? '正在查询本机打印机…' : '切换到此页时自动检测本机打印机。'}</div>}
+        <p className="skyterm-set-hint">打印输出使用当前会话画面文本（最近 6000 字符随「发送电子邮件」调用本机邮件客户端）。</p>
+      </Card>
+    </>
+  )
+
+  let body: ReactElement
+  if (page === 'connection') body = connectionPage
+  else if (page === 'appearance') body = appearancePage
+  else if (page === 'policy') body = policyPage
+  else if (page === 'keys') body = keysPage
+  else body = printingPage
+
+  const layout = (
+    <div className={embedded ? 'skyterm-set-page' : 'skyterm-set-page skyterm-set-page-dialog'}>
+      <header className="skyterm-set-head">
+        <div>
+          <h2 className="skyterm-page-title">SkyTerm 设置</h2>
+          <p className="skyterm-page-desc">连接、外观、策略、键盘与批处理、打印与通知。所有字段均有实际作用；保存前的全量校验不通过不会写入任何配置。</p>
         </div>
-        <div className="skyterm-ps-fontmeta">当前：{familyLabel} · 字号 {appearance.fontSize}px · 前景 {appearance.foreground} · 背景 {appearance.background}（立即应用到当前会话）</div>
-      </fieldset>
+      </header>
+      <nav className="skyterm-set-tabs" role="tablist" aria-label="SkyTerm 设置分组">
+        {PAGE_IDS.map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={page === id} data-active={page === id} className="skyterm-set-tab" onClick={() => setPage(id)}>
+            {PAGE_LABELS[id]}
+            {issuesByPage[id] ? <span className="skyterm-set-badge" aria-label={`${issuesByPage[id]} 项错误`}>{issuesByPage[id]}</span> : null}
+          </button>
+        ))}
+      </nav>
+
+      {issues.length > 0 ? (
+        <div className="skyterm-set-errors" role="alert" key={focusIssue}>
+          <strong>有 {issues.length} 项设置未通过校验，尚未保存：</strong>
+          <ul>
+            {issues.map((issue, i) => (
+              <li key={`${issue.page}-${i}`}>
+                <button type="button" className="skyterm-set-errorlink" onClick={() => setPage(issue.page)}>[{PAGE_LABELS[issue.page]}]</button>
+                {' '}{issue.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="skyterm-set-body">{body}</div>
+
+      <footer className="skyterm-set-footer">
+        <span className="skyterm-set-status" role="status">
+          {saved ? '✓ 已保存并生效' : '修改后点击「保存并应用」生效'}
+        </span>
+        {onClose ? <button type="button" className="skyterm-btn" onClick={onClose}>关闭</button> : null}
+        <button type="button" className="skyterm-btn skyterm-btn-primary" disabled={saving} onClick={() => { void save() }}>{saving ? '保存中…' : '保存并应用'}</button>
+      </footer>
     </div>
   )
-}
 
-// ============================================================================
-// 城市代码 / 航空公司代码（三列表格可编辑）
-// ============================================================================
-
-function ColumnListPage({ title, columns, rows, onChange, onSave }: {
-  readonly title: string
-  readonly columns: readonly [string, string, string]
-  readonly rows: readonly (readonly [string, string, string])[]
-  readonly onChange: (rows: readonly [string, string, string][]) => void
-  readonly onSave: () => void
-}): ReactElement {
-  const [selected, setSelected] = useState<number>(-1)
-  const [query, setQuery] = useState('')
-  const [message, setMessage] = useState('')
-  const searchRef = useRef<HTMLInputElement>(null)
-  const visible = useMemo(() => {
-    const q = query.trim().toUpperCase()
-    if (!q) return rows.map((row, idx) => ({ row, idx }))
-    return rows.map((row, idx) => ({ row, idx })).filter(({ row }) => row.some((cell) => cell.toUpperCase().includes(q)))
-  }, [rows, query])
-
-  const updateCell = (rowIdx: number, colIdx: number, value: string): void => {
-    onChange(rows.map((row, idx) => (idx === rowIdx ? row.map((cell, ci) => (ci === colIdx ? value : cell)) as [string, string, string] : row)))
-  }
+  if (embedded) return layout
   return (
-    <div className="skyterm-ps-page">
-      <h4 className="skyterm-ps-heading">{title}</h4>
-      <div className="skyterm-ps-searchrow">
-        <input ref={searchRef} className="skyterm-input" value={query} placeholder={`查找${title}（输入关键字过滤）`} onChange={(e) => setQuery(e.target.value)} />
-        {query ? <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => setQuery('')}>清除</button> : null}
-      </div>
-      <div className="skyterm-ps-tablewrap skyterm-ps-coltable">
-        <table className="skyterm-ps-table">
-          <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>
-            {visible.map(({ row, idx }) => (
-              <tr key={idx} data-selected={selected === idx} onClick={() => setSelected(idx)}>
-                {row.map((cell, ci) => (
-                  <td key={ci}><input className="skyterm-ps-cellinput" value={cell} onChange={(e) => updateCell(idx, ci, e.target.value)} /></td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="skyterm-ps-actions">
-        <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => { onChange([...rows, ['', '', '']]); setMessage('已增加一行，请填写内容后保存') }}>增加</button>
-        <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => {
-          if (selected < 0 || selected >= rows.length) { setMessage('请先选择要删除的行'); return }
-          onChange(rows.filter((_, idx) => idx !== selected)); setSelected(-1); setMessage('已删除所选行')
-        }}>删除</button>
-        <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => {
-          if (selected < 0) { setMessage('请先点击选择要修改的行'); return }
-          const el = document.querySelector(`.skyterm-ps-coltable tbody tr[data-selected='true'] input`) as HTMLInputElement | null
-          el?.focus(); setMessage('可直接在表格中修改单元格')
-        }}>修改</button>
-        <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={() => searchRef.current?.focus()}>查找</button>
-        <button type="button" className="skyterm-btn skyterm-btn-primary skyterm-btn-sm" onClick={() => { onSave(); setMessage('已保存') }}>保存</button>
-      </div>
-      {message ? <div className="skyterm-ps-hint">{message}</div> : null}
-    </div>
+    <Dialog title="SkyTerm 设置" onClose={() => onClose?.()} width={900} className="skyterm-paramsettings">
+      {layout}
+    </Dialog>
   )
 }

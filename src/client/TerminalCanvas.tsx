@@ -16,6 +16,7 @@ import type { SkyTermTheme } from '../types.ts'
 import { toXtermTheme } from './theme.ts'
 import { completeVerb } from '../eterm/commands.ts'
 import { loadHistory, pushHistory } from './history.ts'
+import type { BatchBinding, KeyBinding } from './ParamSettings.ts'
 
 const DEFAULT_MONO = '"JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace'
 const WELCOME = '\x1b[2mSkyTerm · ETERM 黑屏仿真终端 — 离线练习默认就绪；在线业务请在顶部选择服务器并连接。\x1b[0m\r\n\r\n'
@@ -51,6 +52,14 @@ interface TerminalCanvasProps {
   readonly onApi?: (api: TerminalApi | null) => void
   readonly onGridClick?: (row: number, col: number) => void
   readonly onOverwriteChange?: (overwrite: boolean) => void
+  /** xterm 回看历史行数（由「保留历史屏幕数 × 每屏行数」得出）。 */
+  readonly scrollback?: number
+  /** 键盘设定：动作 → 快捷键。 */
+  readonly keymap?: readonly KeyBinding[]
+  /** 批处理设定：快捷键 → 一条指令。 */
+  readonly batch?: readonly BatchBinding[]
+  /** 命中批处理快捷键时回调，由主面板发送到当前会话。 */
+  readonly onBatchRun?: (binding: BatchBinding) => void
 }
 
 /** 中日韩全角字符宽度按 2 列计算，用于行内编辑光标定位。 */
@@ -69,7 +78,7 @@ function displayWidth(text: string): number {
 
 export function TerminalCanvas({
   output, theme, fontSize, cols, rows, sessionId, clearKey, interactive = false, tabStops = [],
-  onSubmit, onCursor, onApi, onGridClick, onOverwriteChange,
+  onSubmit, onCursor, onApi, onGridClick, onOverwriteChange, scrollback = 10_000, keymap = [], batch = [], onBatchRun,
 }: TerminalCanvasProps): ReactElement {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
@@ -93,6 +102,12 @@ export function TerminalCanvas({
   interactiveRef.current = interactive
   const tabStopsRef = useRef(tabStops)
   tabStopsRef.current = tabStops
+  const keymapRef = useRef(keymap)
+  keymapRef.current = keymap
+  const batchRef = useRef(batch)
+  batchRef.current = batch
+  const onBatchRunRef = useRef(onBatchRun)
+  onBatchRunRef.current = onBatchRun
 
   // 内联命令行状态。
   const lineRef = useRef('')
@@ -114,7 +129,7 @@ export function TerminalCanvas({
       fontFamily: theme.fontFamily ?? DEFAULT_MONO,
       cursorBlink: true,
       cursorStyle: 'bar',
-      scrollback: 10_000,
+      scrollback: Math.max(100, Math.min(200_000, scrollback)),
       disableStdin: true,
       convertEol: false,
       theme: toXtermTheme(theme),
@@ -317,6 +332,7 @@ export function TerminalCanvas({
           continue
         }
         if (ch === '\x0c') { term.clear(); resetLineState(); redrawLine(); continue }
+        if (ch === '\x0b') { replaceLine(lineRef.current.slice(0, caretRef.current), caretRef.current); continue }
         if (ch === '\x15') { replaceLine(''); continue }
         if (ch === '\x01') { caretRef.current = 0; redrawLine(); continue }
         if (ch === '\x05') { caretRef.current = lineRef.current.length; redrawLine(); continue }
@@ -333,6 +349,52 @@ export function TerminalCanvas({
           }
         }
       }
+    })
+
+    /** 执行键盘设定里的动作（func 与 KEY_ACTIONS 对应）。 */
+    const runKeyAction = (func: string): void => {
+      if (func === 'DUPLICATE_LINE') {
+        const history = loadHistory()
+        const latest = history[0]
+        if (latest) replaceLine(latest)
+        return
+      }
+      if (func === 'ERASE_ALL') { term.clear(); redrawLine(); return }
+      if (func === 'ERASE_WHOLELINE') { replaceLine(''); return }
+      if (func === 'ERASE_TO_LINEEND') { replaceLine(lineRef.current.slice(0, caretRef.current), caretRef.current); return }
+    }
+
+    /** 键盘事件 → 规范快捷键文本（与 ParamSettings.normalizeHotkey 输出一致）。 */
+    const comboFromEvent = (event: KeyboardEvent): string => {
+      const raw = event.key
+      if (raw === 'Control' || raw === 'Alt' || raw === 'Shift' || raw === 'Meta' || raw === 'OS') return ''
+      const key = raw.length === 1 ? raw.toUpperCase() : raw
+      const parts: string[] = []
+      if (event.ctrlKey) parts.push('Ctrl')
+      if (event.altKey) parts.push('Alt')
+      if (event.shiftKey) parts.push('Shift')
+      parts.push(key)
+      return parts.join('+')
+    }
+
+    // 键盘设定 / 批处理快捷键：在 xterm 处理前拦截，命中则执行并阻止字符送往终端。
+    term.attachCustomKeyEventHandler((event: KeyboardEvent): boolean => {
+      if (!interactiveRef.current || event.type !== 'keydown') return true
+      const combo = comboFromEvent(event).toUpperCase()
+      if (!combo) return true
+      const keyHit = keymapRef.current.find((k) => k.key.toUpperCase() === combo)
+      if (keyHit) {
+        event.preventDefault()
+        runKeyAction(keyHit.func)
+        return false
+      }
+      const batchHit = batchRef.current.find((b) => b.key.toUpperCase() === combo && b.content.trim().length > 0)
+      if (batchHit) {
+        event.preventDefault()
+        onBatchRunRef.current?.(batchHit)
+        return false
+      }
+      return true
     })
 
     const api: TerminalApi = {
@@ -480,6 +542,13 @@ export function TerminalCanvas({
     term.write(WELCOME + PROMPT)
     writtenRef.current = outputRef.current.length
   }, [clearKey])
+
+  // 回看历史行数随「保留历史屏幕数」变化即时生效。
+  useEffect(() => {
+    const term = termRef.current
+    if (!term) return
+    term.options.scrollback = Math.max(100, Math.min(200_000, scrollback))
+  }, [scrollback])
 
   // 主题 / 字号变更即时生效。
   useEffect(() => {

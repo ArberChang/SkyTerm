@@ -22,6 +22,7 @@ import { SKYTERM_CSS } from './styles.ts'
 import { SkyTermClient } from './service.ts'
 import { SkyTermPanel } from './SkyTermPanel.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
+import { requestSettingsPage } from './ParamSettings.tsx'
 import { zh, en, type SkyTermLocaleKey } from './locale.ts'
 
 export const NS = 'skyterm'
@@ -72,11 +73,12 @@ export function apply(ctx: Context): void {
         client,
         onExit: () => ctx.layout.selectPanel(null),
         onOpenSettings: (page: string): boolean => {
-          try { localStorage.setItem('skyterm.settingsFocus', page) } catch { /* ignore */ }
-          const nav = (ctx as unknown as { get?: (key: string) => unknown }).get?.('pluginNavigation') as { openItem?: (id: string) => void } | undefined
-          if (typeof nav?.openItem === 'function') { nav.openItem('skyterm'); return true }
-          try { localStorage.removeItem('skyterm.settingsFocus') } catch { /* ignore */ }
-          return false
+          // 正确入口是 ui-settings-general 提供的 settingsNavigation 服务（按 section id 打开 DSH 系统设置）。
+          const nav = (ctx as unknown as { get?: (key: string) => unknown }).get?.('settingsNavigation') as { open?: (target: { section: string }) => void } | undefined
+          if (typeof nav?.open !== 'function') return false
+          requestSettingsPage(page)
+          nav.open({ section: 'skyterm' })
+          return true
         },
       }),
     }, SkyTermPanel)
