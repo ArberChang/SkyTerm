@@ -6,10 +6,11 @@
  * 右侧：中文培训内容，指令以深绿代码块高亮，底部「返回目录」。
  */
 
-import { useMemo, useState, type ReactElement } from 'react'
+import { useMemo, useRef, useState, type ReactElement } from 'react'
 import { Dialog } from './dialogs.tsx'
 import { Icon } from './icons.tsx'
 import { WORKFLOW_CHAPTERS } from './workflowHelp.ts'
+import { WORLD_CITY_ROWS } from './worldCities.ts'
 
 interface HelpRow {
   readonly label: string
@@ -44,7 +45,7 @@ const TOPICS: readonly HelpTopic[] = [
     ],
   },
   {
-    id: 'domestic', title: '国内常用城市机场三字码', pairs: [
+    id: 'domestic', title: '国内常用城市机场三字代码', pairs: [
       ['北京首都', 'PEK'], ['北京大兴', 'PKX'], ['上海虹桥', 'SHA'], ['上海浦东', 'PVG'], ['广州白云', 'CAN'],
       ['深圳宝安', 'SZX'], ['成都双流', 'CTU'], ['成都天府', 'TFU'], ['重庆江北', 'CKG'], ['西安咸阳', 'XIY'],
       ['杭州萧山', 'HGH'], ['南京禄口', 'NKG'], ['武汉天河', 'WUH'], ['昆明长水', 'KMG'], ['厦门高崎', 'XMN'],
@@ -52,7 +53,7 @@ const TOPICS: readonly HelpTopic[] = [
     ],
   },
   {
-    id: 'world', title: '世界主要城市机场代码', pairs: [
+    id: 'world', title: '世界主要城市机场代码表', pairs: [
       ['香港', 'HKG'], ['东京成田', 'NRT'], ['东京羽田', 'HND'], ['首尔仁川', 'ICN'], ['新加坡樟宜', 'SIN'],
       ['曼谷素万那普', 'BKK'], ['吉隆坡', 'KUL'], ['伦敦希思罗', 'LHR'], ['巴黎戴高乐', 'CDG'], ['法兰克福', 'FRA'],
       ['阿姆斯特丹', 'AMS'], ['洛杉矶', 'LAX'], ['纽约肯尼迪', 'JFK'], ['悉尼', 'SYD'], ['墨尔本', 'MEL'],
@@ -67,7 +68,7 @@ const TOPICS: readonly HelpTopic[] = [
     ],
   },
   {
-    id: 'address', title: '部分航空公司地址电话', paragraphs: [
+    id: 'address', title: '部分航空公司地址电话查询表', paragraphs: [
       '航空公司总部地址与客服电话会随业务调整而变化，请以各航空公司官网或航信运价系统公布的信息为准。',
       '本页仅提供常见航司总部所在城市，便于业务识别：中国国际航空（北京）、中国东方航空（上海）、中国南方航空（广州）、海南航空（海口/北京）、吉祥航空（上海）、春秋航空（上海）、深圳航空（深圳）、四川航空（成都）。',
     ],
@@ -109,7 +110,7 @@ const TOPICS: readonly HelpTopic[] = [
     ],
   },
   {
-    id: 'english', title: '系统指令英文全称', pairs: [
+    id: 'english', title: 'CBS系统指令英文全称', pairs: [
       ['AV', 'Availability 航班可利用座位'], ['FV', 'First available 最早可利用航班'], ['SS', 'Sell segment 建立航段'],
       ['SD', 'Sell display 显示可用航段'], ['NM', 'Name 旅客姓名组'], ['RT', 'Retrieve 提取记录'],
       ['DETR', 'Display electronic ticket record'], ['FC', 'Fare calculation 票价计算'], ['FN', 'Fare note 票价构成'],
@@ -150,14 +151,11 @@ const TOPICS: readonly HelpTopic[] = [
   },
 ]
 
-/** 日常工作流程：总览 + 12 个章节（来自 eTerm 日常工作流程培训内容）。 */
-const WORKFLOW_TOPICS: readonly HelpTopic[] = [
+/** 严格按 eTerm 自助培训目录结构：日常工作流程 + 14 个参考主题（共 15 项）。 */
+const DIRECTORY_TOPICS: readonly HelpTopic[] = [
   { id: 'workflow', title: '日常工作流程' },
-  ...WORKFLOW_CHAPTERS.map((chapter): HelpTopic => ({ id: chapter.id, title: chapter.title, body: chapter.body })),
+  ...TOPICS.filter((t) => t.id !== 'login'),
 ]
-/** 原参考信息主题（移除旧的「登录」，登录内容已完整并入日常工作流程）。 */
-const REFERENCE_TOPICS: readonly HelpTopic[] = TOPICS.filter((t) => t.id !== 'login')
-const ALL_TOPICS: readonly HelpTopic[] = [...WORKFLOW_TOPICS, ...REFERENCE_TOPICS]
 
 const FONT_SCALES = [12.5, 14, 16] as const
 const FONT_LABELS = ['标准字号', '较大字号', '特大字号'] as const
@@ -184,6 +182,27 @@ function WorkflowBody({ body }: { readonly body: string }): ReactElement {
   )
 }
 
+function WorldCityTable(): ReactElement {
+  return (
+    <div className="skyterm-sh-tablewrap">
+      <table className="skyterm-sh-worldtable">
+        <thead>
+          <tr>
+            <th>机场名称</th><th>机场三字码</th><th>所属城市名称</th><th>城市代码</th><th>所属国家名</th><th>所属大洲</th>
+          </tr>
+        </thead>
+        <tbody>
+          {WORLD_CITY_ROWS.map((row, idx) => (
+            <tr key={`${idx}-${row.airportCode}-${row.cityCode}`}>
+              <td>{row.airport}</td><td className="skyterm-sh-tdcode">{row.airportCode}</td><td>{row.city}</td><td className="skyterm-sh-tdcode">{row.cityCode}</td><td>{row.country}</td><td>{row.continent}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): ReactElement {
   const [topicId, setTopicId] = useState('workflow')
   const [history, setHistory] = useState<string[]>(['workflow'])
@@ -191,37 +210,44 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
   const [sideOpen, setSideOpen] = useState(true)
   const [leftTab, setLeftTab] = useState<'目录' | '索引'>('目录')
   const [scaleIndex, setScaleIndex] = useState(0)
-  const [showToc, setShowToc] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
 
-  const topic = useMemo(() => ALL_TOPICS.find((t) => t.id === topicId) ?? ALL_TOPICS[0]!, [topicId])
+  const topic = useMemo(() => DIRECTORY_TOPICS.find((t) => t.id === topicId) ?? DIRECTORY_TOPICS[0]!, [topicId])
+  const indexed = useMemo(() => [...DIRECTORY_TOPICS].sort((a, b) => a.title.localeCompare(b.title, 'zh-Hans-CN')), [])
+  const scrollMainTop = (smooth = false): void => {
+    mainRef.current?.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' })
+  }
   const go = (id: string): void => {
     const nextHistory = [...history.slice(0, historyIndex + 1), id]
     setHistory(nextHistory)
     setHistoryIndex(nextHistory.length - 1)
     setTopicId(id)
-    setShowToc(false)
+    requestAnimationFrame(() => scrollMainTop())
   }
   const back = (): void => {
     if (historyIndex <= 0) return
     const idx = historyIndex - 1
     setHistoryIndex(idx)
     setTopicId(history[idx]!)
-    setShowToc(false)
+    requestAnimationFrame(() => scrollMainTop())
   }
   const forward = (): void => {
     if (historyIndex >= history.length - 1) return
     const idx = historyIndex + 1
     setHistoryIndex(idx)
     setTopicId(history[idx]!)
-    setShowToc(false)
+    requestAnimationFrame(() => scrollMainTop())
   }
-  const indexed = useMemo(() => [...ALL_TOPICS].sort((a, b) => a.title.localeCompare(b.title, 'zh-Hans-CN')), [])
+  const scrollToChapter = (chapterId: string): void => {
+    const el = document.getElementById(`skyterm-sh-chapter-${chapterId}`)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const topicButton = (t: HelpTopic): ReactElement => (
     <button
       key={t.id}
       type="button"
       className="skyterm-sh-topic"
-      data-active={!showToc && t.id === topicId}
+      data-active={t.id === topicId}
       onClick={() => go(t.id)}
     >
       <span className="skyterm-sh-q" aria-hidden="true">?</span><span>{t.title}</span>
@@ -230,9 +256,9 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
 
   return (
     <Dialog
-      title="eTerm 自助培训（SkyTerm 0.1.2 版）"
+      title="eTerm 自助培训（SkyTerm 0.1.3 版）"
       onClose={onClose}
-      width={880}
+      width={1060}
       className="skyterm-selfhelp-modal"
     >
       <div className="skyterm-sh">
@@ -262,46 +288,37 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
                 <button type="button" data-active={leftTab === '索引'} onClick={() => setLeftTab('索引')}>索引(N)</button>
               </div>
               <div className="skyterm-sh-list">
-                {leftTab === '目录' ? (
-                  <>
-                    <div className="skyterm-sh-group">日常工作流程</div>
-                    {WORKFLOW_TOPICS.map(topicButton)}
-                    <div className="skyterm-sh-group">参考信息</div>
-                    {REFERENCE_TOPICS.map(topicButton)}
-                  </>
-                ) : indexed.map(topicButton)}
+                {(leftTab === '目录' ? DIRECTORY_TOPICS : indexed).map(topicButton)}
               </div>
             </aside>
           ) : null}
-          <main className="skyterm-sh-main" style={{ fontSize: FONT_SCALES[scaleIndex] }}>
-            {showToc ? (
+          <main ref={mainRef} className="skyterm-sh-main" style={{ fontSize: FONT_SCALES[scaleIndex] }}>
+            {topic.id === 'workflow' ? (
               <>
-                <h3 className="skyterm-sh-title">目录</h3>
-                <div className="skyterm-sh-toc">
-                  {ALL_TOPICS.map((t) => (
-                    <button key={t.id} type="button" className="skyterm-sh-tocitem" onClick={() => go(t.id)}>
-                      <span className="skyterm-sh-q" aria-hidden="true">?</span>{t.title}
-                    </button>
+                <h3 className="skyterm-sh-title skyterm-sh-title-center">日常工作流程</h3>
+                <ul className="skyterm-sh-workflow-toc">
+                  {WORKFLOW_CHAPTERS.map((chapter) => (
+                    <li key={chapter.id}>
+                      <button type="button" className="skyterm-sh-chapter-link" onClick={() => scrollToChapter(chapter.id)}>{chapter.title}</button>
+                    </li>
                   ))}
-                </div>
+                </ul>
+                <div className="skyterm-sh-hr" />
+                {WORKFLOW_CHAPTERS.map((chapter) => (
+                  <section key={chapter.id} id={`skyterm-sh-chapter-${chapter.id}`} className="skyterm-sh-chapter">
+                    <h4 className="skyterm-sh-chapter-title">{chapter.title}</h4>
+                    <WorkflowBody body={chapter.body} />
+                    <div className="skyterm-sh-return">
+                      <button type="button" className="skyterm-sh-link" onClick={() => scrollMainTop()}>返回目录</button>
+                    </div>
+                    <div className="skyterm-sh-hr" />
+                  </section>
+                ))}
               </>
             ) : (
               <>
-                <h3 className="skyterm-sh-title">{topic.title}</h3>
-                {topic.id === 'workflow' ? (
-                  <>
-                    <p className="skyterm-sh-para">日常工作流程共 12 个章节，点击章节标题查看详细指令；左侧「目录」可直接切换章节。</p>
-                    <div className="skyterm-sh-workflow-overview">
-                      {WORKFLOW_CHAPTERS.map((chapter, idx) => (
-                        <button key={chapter.id} type="button" className="skyterm-sh-ovitem" onClick={() => go(chapter.id)}>
-                          <span className="skyterm-sh-ovnum">{idx + 1}</span><span>{chapter.title}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : topic.body !== undefined ? (
-                  <WorkflowBody body={topic.body} />
-                ) : (
+                <h3 className="skyterm-sh-title skyterm-sh-title-center">{topic.title}</h3>
+                {topic.id === 'world' ? <WorldCityTable /> : (
                   <>
                     {topic.paragraphs?.map((p, i) => <p key={i} className="skyterm-sh-para">{p}</p>)}
                     {topic.rows ? (
@@ -326,18 +343,9 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
                     ) : null}
                   </>
                 )}
-                {topic.id !== 'workflow' ? (
-                  <div className="skyterm-sh-return">
-                    <button
-                      type="button"
-                      className="skyterm-sh-link"
-                      onClick={() => {
-                        if (topic.id.startsWith('wf-')) go('workflow')
-                        else { setShowToc(true); setSideOpen(true) }
-                      }}
-                    >返回目录</button>
-                  </div>
-                ) : null}
+                <div className="skyterm-sh-return">
+                  <button type="button" className="skyterm-sh-link" onClick={() => go('workflow')}>返回目录</button>
+                </div>
               </>
             )}
           </main>

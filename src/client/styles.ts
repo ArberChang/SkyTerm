@@ -1330,4 +1330,32 @@ export const SKYTERM_CSS = `
   display: inline; white-space: pre-wrap; word-break: break-word; padding: 1px 6px; margin: 1px 2px;
   font-weight: 600; line-height: 1.6;
 }
+
+/* 自助培训：严格目录 / 日常工作流程单页 / 世界城市表 */
+.skyterm-sh-title-center { text-align: center; margin-bottom: 16px; font-size: 1.25em; }
+.skyterm-sh-workflow-toc { margin: 10px 0 18px 36px; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; }
+.skyterm-sh-workflow-toc li::marker { color: var(--dsw-alias-state-business-primary); }
+.skyterm-sh-chapter-link {
+  border: none; background: transparent; padding: 0; margin: 0; text-align: left; cursor: pointer;
+  font: inherit; font-size: 1em; line-height: 1.6; color: var(--dsw-alias-state-business-primary);
+}
+.skyterm-sh-chapter-link:hover { text-decoration: underline; }
+.skyterm-sh-hr { height: 1px; background: var(--dsw-alias-border-l3); margin: 18px 0 12px; }
+.skyterm-sh-chapter { scroll-margin-top: 10px; }
+.skyterm-sh-chapter-title { margin: 0 0 8px; font-size: 1.08em; font-weight: 700; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-tablewrap {
+  overflow: auto; max-height: calc(86vh - 180px); margin-top: 10px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-base);
+}
+.skyterm-sh-worldtable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-worldtable th:nth-child(1) { width: 20%; } .skyterm-sh-worldtable th:nth-child(2) { width: 9%; } .skyterm-sh-worldtable th:nth-child(3) { width: 22%; } .skyterm-sh-worldtable th:nth-child(4) { width: 9%; } .skyterm-sh-worldtable th:nth-child(5) { width: 27%; } .skyterm-sh-worldtable th:nth-child(6) { width: 13%; }
+.skyterm-sh-worldtable th {
+  position: sticky; top: 0; z-index: 1; padding: 6px 10px; text-align: left; font-weight: 600;
+  background: var(--dsw-alias-bg-layer-1); border-bottom: 1px solid var(--dsw-alias-border-l2); white-space: nowrap;
+}
+.skyterm-sh-worldtable td { padding: 3px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); white-space: normal; word-break: break-word; vertical-align: top; }
+.skyterm-sh-worldtable td:nth-child(2), .skyterm-sh-worldtable td:nth-child(4) { white-space: nowrap; }
+.skyterm-sh-worldtable tbody tr:nth-child(even) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent); }
+.skyterm-sh-worldtable tbody tr:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-sh-tdcode { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-weight: 600; }
 `

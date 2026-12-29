@@ -7692,6 +7692,34 @@ var SKYTERM_CSS = `
   display: inline; white-space: pre-wrap; word-break: break-word; padding: 1px 6px; margin: 1px 2px;
   font-weight: 600; line-height: 1.6;
 }
+
+/* \u81EA\u52A9\u57F9\u8BAD\uFF1A\u4E25\u683C\u76EE\u5F55 / \u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B\u5355\u9875 / \u4E16\u754C\u57CE\u5E02\u8868 */
+.skyterm-sh-title-center { text-align: center; margin-bottom: 16px; font-size: 1.25em; }
+.skyterm-sh-workflow-toc { margin: 10px 0 18px 36px; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; }
+.skyterm-sh-workflow-toc li::marker { color: var(--dsw-alias-state-business-primary); }
+.skyterm-sh-chapter-link {
+  border: none; background: transparent; padding: 0; margin: 0; text-align: left; cursor: pointer;
+  font: inherit; font-size: 1em; line-height: 1.6; color: var(--dsw-alias-state-business-primary);
+}
+.skyterm-sh-chapter-link:hover { text-decoration: underline; }
+.skyterm-sh-hr { height: 1px; background: var(--dsw-alias-border-l3); margin: 18px 0 12px; }
+.skyterm-sh-chapter { scroll-margin-top: 10px; }
+.skyterm-sh-chapter-title { margin: 0 0 8px; font-size: 1.08em; font-weight: 700; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-tablewrap {
+  overflow: auto; max-height: calc(86vh - 180px); margin-top: 10px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-base);
+}
+.skyterm-sh-worldtable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.skyterm-sh-worldtable th:nth-child(1) { width: 20%; } .skyterm-sh-worldtable th:nth-child(2) { width: 9%; } .skyterm-sh-worldtable th:nth-child(3) { width: 22%; } .skyterm-sh-worldtable th:nth-child(4) { width: 9%; } .skyterm-sh-worldtable th:nth-child(5) { width: 27%; } .skyterm-sh-worldtable th:nth-child(6) { width: 13%; }
+.skyterm-sh-worldtable th {
+  position: sticky; top: 0; z-index: 1; padding: 6px 10px; text-align: left; font-weight: 600;
+  background: var(--dsw-alias-bg-layer-1); border-bottom: 1px solid var(--dsw-alias-border-l2); white-space: nowrap;
+}
+.skyterm-sh-worldtable td { padding: 3px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); white-space: normal; word-break: break-word; vertical-align: top; }
+.skyterm-sh-worldtable td:nth-child(2), .skyterm-sh-worldtable td:nth-child(4) { white-space: nowrap; }
+.skyterm-sh-worldtable tbody tr:nth-child(even) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent); }
+.skyterm-sh-worldtable tbody tr:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-sh-tdcode { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-weight: 600; }
 `;
 
 // src/client/service.ts
@@ -11215,6 +11243,233 @@ CNY\u8F6C\u6362NUC >XS FSC 1500CNY/NUC
   }
 ];
 
+// src/client/worldCities.ts
+var WORLD_CITIES_RAW = String.raw`Calgary YYC Calgary YYC CANADA North America
+International YEG Edmonton YEA CANADA North America
+Montreal YMQ Montreal YMQ CANADA North America
+Mirabel YMX Mirabel YMX CANADA North America
+Ottawa YOW Ottawa YOW CANADA North America
+Pearson Int. YYZ Toronto YTO CANADA North America
+Vancouver YVR Vancouver YVR CANADA North America
+Atlanta ATL Atlanta ATL UNITED STATES-USA North America
+Boston BOS Boston BOS UNITED STATES-USA North America
+Dallas DFW Dallas DFW UNITED STATES-USA North America
+Metropolitan DTW Detroit DTT UNITED STATES-USA North America
+Intercontinental\ IAH Houston HOU UNITED STATES-USA North America
+Los Angeles LAX Los Angeles LAX UNITED STATES-USA North America
+Miami MIA Miami MIA UNITED STATES-USA North America
+John F Kennedy JFK New York NYC UNITED STATES-USA North America
+La Guardia LGA New York NYC UNITED STATES-USA North America
+Newark EWR New York NYC UNITED STATES-USA North America
+Philadelphia PHL Philadelphia PHL UNITED STATES-USA North America
+San Francisco SFO San Francisco SFO UNITED STATES-USA North America
+Seattle SEA Seattle SEA UNITED STATES-USA North America
+Dulles International IAD Washington WAS UNITED STATES-USA North America
+National DCA Washington WAS UNITED STATES-USA North America
+Nassau NAS Nassau NAS BAHAMAS North America
+Bridgetown BGI Bridgetown BGI BARBADDS North America
+San Jose SJO San Jose SJO COSTA RICA North America
+Fort de France, Martinique FDF Fort de France, Martinique FDF FRENCH WEST INDIES North America
+Pointe-a-Pite, Guadaioupe PTP Pointe-a-Pite, Guadaioupe PTP FRENCH WEST INDIES North America
+Port au prince PAP Port au prince PAP HAITI North America
+Tegucigalpa TGU Tegucigalpa TGU HONDURAS North America
+Kingston KIN Kingston KIN JAMAICA North America
+Acapulco ACA Acapulco ACA MEXICO North America
+Guadalajara GDL Guadalajara GDL MEXICO North America
+Mexico City MEX Mexico City MEX MEXICO North America
+Managua MGA Managua MGA NICARAGUA North America
+Panama City PTY Panama City PTY PANAMA North America
+Port of Spain POS Port of Spain POS TRINIDAD & TOBAGO North America
+Ministro Pistarini EZE Buenos Aires BUE ARGENTINA South America
+La Paz LPB La Paz LPB BOLIVIA South America
+Brasilia BSB Brasilia BSB BRAZIL South America
+Manaus MAO Manaus MAO BRAZIL South America
+Recife REC Recife REC BRAZIL South America
+International GIG Rio de Janeiro RIO BRAZIL South America
+Santos dumont SDU Rio de Janeiro RIO BRAZIL South America
+Congonhas CGH Sao Paulo SAO BRAZIL South America
+Guarulhos international GRU Sao Paulo SAO BRAZIL South America
+Viracopos VCP Sao Paulo SAO BRAZIL South America
+Santiago de Chile SCL Santiago de Chile SCL CHILE South America
+Bogot? BOG Bogot? BOG COLOMBIA South America
+Quito UIO Quito UIO ECUADOR South America
+Asuncion ASU Asuncion ASU PARAGUAY South America
+Lima LIM Lima LIM PERU South America
+Paramaribo PBM Paramaribo PBM SURINAM South America
+Montevideo MVD Montevideo MVD URUGUAY South America
+Caracas CCS Caracas CCS VENEZUELA South America
+Vienna VIE Vienna VIE AUSTRIA Europe
+Minsk MSQ Minsk MSQ BELARUS Europe
+Brussels BRU Brussels BRU BELGIUM Europe
+Sofia SOF Sofia SOF BULGARIA Europe
+Zagreb ZAG Zagreb ZAG CROATIA Europe
+Lamaca LCA Lamaca LCA CYPRUS Europe
+Prague PRG Prague PRG CZECH REPUBLIC Europe
+Copenhagen CPH Copenhagen CPH DENMARK Europe
+Helsinki HEL Helsinki HEL FINLAND Europe
+Lyon LYS Lyon LYS FRANCE Europe
+Marseille MRS Marseille MRS FRANCE Europe
+Nice NCE Nice NCE FRANCE Europe
+Charles de Gaulle CDG Paris PAR FRANCE Europe
+Orly ORY Paris PAR FRANCE Europe
+Tegel TXL Berlin BER GERMANY Europe
+Tempelhof THF Berlin BER GERMANY Europe
+Schoenenfeld SXF Berlin BER GERMANY Europe
+Cologne/Bonn CGN Cologne/Bonn CGN GERMANY Europe
+Dusseldorf DUS Dusseldorf DUS GERMANY Europe
+Frankfurt FRA Frankfurt FRA GERMANY Europe
+Hamburg HAM Hamburg HAM GERMANY Europe
+Munich MUC Munich MUC GERMANY Europe
+Stuttgart STR Stuttgart STR GERMANY Europe
+Athens ATH Athens ATH GREECE Europe
+Budapest BUD Budapest BUD HUNGARY Europe
+Reykjavik REK Reykjavik REK ICLAND Europe
+Keflavek International KEF Keflavek International KEF ICLAND Europe
+Dublin DUB Dublin DUB IRELAND Europe
+Linate LIN Milan MIL ITALY Europe
+Naples NAP Naples NAP ITALY Europe
+Leonardo da Vinci (Fiumicino) FCO Rome ROM ITALY Europe
+Turin TRN Turin TRN ITALY Europe
+Venice VCE Venice VCE ITALY Europe
+Malta (Valleta) MLA Malta (Valleta) MLA MALTA Europe
+Amsterdam AMS Amsterdam AMS NETHERLANDS Europe
+Rotterdam RTM Rotterdam RTM NETHERLANDS Europe
+Fornebu Airport FBU Oslo OSL NORWAY Europe
+Warsaw WAW Warsaw WAW POLAND Europe
+Lisbon LIS Lisbon LIS PORTUGAL Europe
+Bucharest BUH Bucharest BUH ROUMANIA Europe
+Otopeni OTP Otopeni OTP ROUMANIA Europe
+Moscow MOW Moscow MOW RUSSIAN FEDERATION-(West of the Ural Mountains)  Europe
+Sheremetyevo SVO Sheremetyevo SVO RUSSIAN FEDERATION-(West of the Ural Mountains)  Europe
+St.Petersburg LED St.Petersburg LED RUSSIAN FEDERATION-(West of the Ural Mountains)  Europe
+Ljubijana LJU Ljubijana LJU SLOVENIA Europe
+Barcelona BCN Barcelona BCN SPAIN Europe
+Gran Canaria, Las Palmas LPA Gran Canaria, Las Palmas LPA SPAIN Europe
+Madrid MAD Madrid MAD SPAIN Europe
+Malaga AGP Malaga AGP SPAIN Europe
+Palma de Maliorca PMI Palma de Maliorca PMI SPAIN Europe
+Arlanda ARN Stockholm STO SWEDEN Europe
+Geneva GVA Geneva GVA SWITZERLAND Europe
+Zurich ZRH Zurich ZRH SWITZERLAND Europe
+Esenboga ESB Ankara ANK TURKEY Europe
+Istanbul IST Istanbul IST TURKEY Europe
+Kiev IEV Kiev IEV UKRAINE Europe
+Edinburgh EDI Birmingham BHX UNITED KINGDOM Europe
+Glasgow GLA Glasgow GLA UNITED KINGDOM Europe
+Heathrow LHR London LON UNITED KINGDOM Europe
+Gatwick LGW London LON UNITED KINGDOM Europe
+London City LOY London LON UNITED KINGDOM Europe
+Luton International LTN London LON UNITED KINGDOM Europe
+Stansted STN London LON UNITED KINGDOM Europe
+Manchester MAN Manchester MAN UNITED KINGDOM Europe
+Belgrade BEG Belgrade BEG YUGOSLAVIA Europe
+Algiers ALG Algiers ALG ALGERIA Africa
+Luanda LAD Luanda LAD ANGOLA Africa
+Douala DLA Douala DLA CAMEROON Africa
+Brazzaville BZV Brazzaville BZV CONGO Africa
+Abidjan ABJ Abidjan ABJ CONGO Africa
+Cairo CAI Cairo CAI EGYPT Africa
+Addis Ababa ADD Addis Ababa ADD ETHIOPIA Africa
+Libreville LBV Libreville LBV GABON Africa
+Accra ACC Accra ACC GHANA Africa
+Conakry OKY Conakry OKY GUINEA Africa
+Nairobi NBO Nairobi NBO KENYA Africa
+Monrovia MLW Monrovia MLW LIBERIA Africa
+Tripoli TIP Tripoli TIP LIBYAN ARAB JAMAHIRIYA Africa
+Antananarivo TNR Antananarivo TNR MADAGASCAR Africa
+Lilongwe LLW Lilongwe LLW MALAWI Africa
+Mauritius (Port Louis) MRU Mauritius (Port Louis) MRU MAURITIUS Africa
+Casablanca CAS Casablanca CAS MOROCCO Africa
+Maputo MPM Maputo MPM MOZAMBIQUE Africa
+Windhoek WDH Windhoek WDH NAMIBIA Africa
+Lagos LOS Lagos LOS NIGERIA Africa
+Kigali KGL Kigali KGL RWANDA Africa
+Dakar DKR Dakar DKR SENEGAL Africa
+Freetown FNA Freetown FNA SIERRA LEONE Africa
+Cape Town CPT Cape Town CPT SOUTH AFRICA Africa
+Durban DUR Durban DUR SOUTH AFRICA Africa
+Johannesburg JNB Johannesburg JNB SOUTH AFRICA Africa
+Khartoum KRT Khartoum KRT SUDAN Africa
+Dar es Salaam DAR Dar es Salaam DAR TANZANIA Africa
+Tunis TUN Tunis TUN TUNISIA Africa
+Entebbe EBB Entebbe EBB UGANDA Africa
+Kinshasa FIH Kinshasa FIH ZAIRE Africa
+Lusaka LUN Lusaka LUN ZAMBIA Africa
+Harare HRE Harare HRE ZIMBABWE Africa
+Bahrain BAH Bahrain BAH BAHRAIN Middle East
+Tehran THR Tehran THR IRAN Middle East
+Baghdad BGW Baghdad BGW IRAQ Middle East
+Tel Aviv TLV Tel Aviv TLV ISRAEL Middle East
+Amman AMM Amman AMM JORDAN Middle East
+Kuwait KWI Kuwait KWI KUWAIT Middle East
+Beirut BEY Beirut BEY LEBANON Middle East
+Doha DOH Doha DOH QATAR Middle East
+Jeddah JED Jeddah JED SAUDIA ARABI Middle East
+Riyadh RUH Riyadh RUH SAUDIA ARABI Middle East
+Damascus DAM Damascus DAM SYRIA Middle East
+Abu Dhabi AUH Abu Dhabi AUH UNITED ARAB EMIRATES Middle East
+Dubai DXB Dubai DXB UNITED ARAB EMIRATES Middle East
+Kabul KBL Kabul KBL AFGHANISTAN Asia
+Dhaka DAC Dhaka DAC BANGLADESH Asia
+Bandar Seri Begawan BWN Bandar Seri Begawan BWN BRUNEI DARUSSALAM Asia
+Beijing BJS Beijing BJS CHINA Asia
+Capital PEK Capital PEK CHINA Asia
+Guangzhou CAN Guangzhou CAN CHINA Asia
+Pudong PVG Shanghai SHA CHINA Asia
+Hong Kong HKG Hong Kong HKG HONG KONG Asia
+Mumbay (former Bombay) BOM Mumbay (former Bombay) BOM INDIA Asia
+Calcutta CCU Calcutta CCU INDIA Asia
+Delhi DEL Delhi DEL INDIA Asia
+Chennai(former Madras) MAA Chennai(former Madras) MAA INDIA Asia
+Jakarta JKT Jakarta JKT INDONESIA Asia
+Osaka OSA Osaka OSA JAPAN Asia
+Narita NRT Tokyo TYO JAPAN Asia
+Haneda HND Tokyo TYO JAPAN Asia
+Pyongyang FNJ Pyongyang FNJ KOREA, DEMOCRATIC Asia
+Seoul SEL Seoul SEL KOREA, REPUBLIC OF Asia
+Kuala Lumpur KUL Kuala Lumpur KUL MALAYSIA Asia
+Ulan Bator ULN Ulan Bator ULN MONGOLIA Asia
+Katmandu KTM Katmandu KTM NEPAL Asia
+Karachi KHI Karachi KHI PAKISTAN Asia
+Manila MNL Manila MNL PHILIPPINES Asia
+Omsk OMS Omsk OMS RUSSIAN FEDER ATION (East of the Ural) Asia
+Khabarovsk KHV Khabarovsk KHV RUSSIAN FEDER ATION (East of the Ural) Asia
+Singapore SIN Singapore SIN SINGAPORE Asia
+Colombo CMB Colombo CMB SRI LANKA Asia
+Taipei TPE Taipei TPE TAIWAN Asia
+Bangkok BKK Bangkok BKK THAILAND Asia
+Hanoi HAN Hanoi HAN VIET NAM Asia
+Ho Chi Mink City SGN Ho Chi Mink City SGN VIET NAM Asia
+Adelaide ADL Adelaide ADL AUSTRALIA Australia and the pacific
+Brisbane BNE Brisbane BNE AUSTRALIA Australia and the pacific
+Canberra CBR Canberra CBR AUSTRALIA Australia and the pacific
+Melbourne MEL Melbourne MEL AUSTRALIA Australia and the pacific
+Perth PER Perth PER AUSTRALIA Australia and the pacific
+Sydney SYD Sydney SYD AUSTRALIA Australia and the pacific
+Nadi NAN Nadi NAN FIJI Australia and the pacific
+Papeete PPT Papeete PPT FRENCH POL YNESIA Australia and the pacific
+Honolulu HNL Honolulu HNL HAWALL, USA Australia and the pacific
+Noumea NOU Noumea NOU NEW CALEDONIA Australia and the pacific
+Auckland AKL Auckland AKL NEW ZEALAND Australia and the pacific
+Christchurch CHC Christchurch CHC NEW ZEALAND Australia and the pacific
+Port Moresby POM Port Moresby POM PAPUA NEW GUINEA Australia and the pacific`;
+var CONTINENTS = ["North America", "South America", "Europe", "Africa", "Middle East", "Asia", "Australia and the pacific"];
+function parseWorldCities(raw) {
+  const rows = [];
+  for (const rawLine of raw.split("\n")) {
+    const line = rawLine.trim().replace(/\s+/g, " ");
+    if (!line) continue;
+    const continent = CONTINENTS.find((c) => line.endsWith(` ${c}`));
+    if (!continent) continue;
+    const head = line.slice(0, line.length - continent.length).trim();
+    const match = /^(.*?)\s+([A-Z]{3})\s+(.*?)\s+([A-Z]{3})\s+([A-Z].*)$/.exec(head);
+    if (!match) continue;
+    rows.push({ airport: match[1].trim(), airportCode: match[2], city: match[3].trim(), cityCode: match[4], country: match[5].trim(), continent });
+  }
+  return rows;
+}
+var WORLD_CITY_ROWS = parseWorldCities(WORLD_CITIES_RAW);
+
 // src/client/SelfHelp.tsx
 var import_jsx_runtime7 = require("react/jsx-runtime");
 var TOPICS = [
@@ -11238,7 +11493,7 @@ var TOPICS = [
   },
   {
     id: "domestic",
-    title: "\u56FD\u5185\u5E38\u7528\u57CE\u5E02\u673A\u573A\u4E09\u5B57\u7801",
+    title: "\u56FD\u5185\u5E38\u7528\u57CE\u5E02\u673A\u573A\u4E09\u5B57\u4EE3\u7801",
     pairs: [
       ["\u5317\u4EAC\u9996\u90FD", "PEK"],
       ["\u5317\u4EAC\u5927\u5174", "PKX"],
@@ -11264,7 +11519,7 @@ var TOPICS = [
   },
   {
     id: "world",
-    title: "\u4E16\u754C\u4E3B\u8981\u57CE\u5E02\u673A\u573A\u4EE3\u7801",
+    title: "\u4E16\u754C\u4E3B\u8981\u57CE\u5E02\u673A\u573A\u4EE3\u7801\u8868",
     pairs: [
       ["\u9999\u6E2F", "HKG"],
       ["\u4E1C\u4EAC\u6210\u7530", "NRT"],
@@ -11310,7 +11565,7 @@ var TOPICS = [
   },
   {
     id: "address",
-    title: "\u90E8\u5206\u822A\u7A7A\u516C\u53F8\u5730\u5740\u7535\u8BDD",
+    title: "\u90E8\u5206\u822A\u7A7A\u516C\u53F8\u5730\u5740\u7535\u8BDD\u67E5\u8BE2\u8868",
     paragraphs: [
       "\u822A\u7A7A\u516C\u53F8\u603B\u90E8\u5730\u5740\u4E0E\u5BA2\u670D\u7535\u8BDD\u4F1A\u968F\u4E1A\u52A1\u8C03\u6574\u800C\u53D8\u5316\uFF0C\u8BF7\u4EE5\u5404\u822A\u7A7A\u516C\u53F8\u5B98\u7F51\u6216\u822A\u4FE1\u8FD0\u4EF7\u7CFB\u7EDF\u516C\u5E03\u7684\u4FE1\u606F\u4E3A\u51C6\u3002",
       "\u672C\u9875\u4EC5\u63D0\u4F9B\u5E38\u89C1\u822A\u53F8\u603B\u90E8\u6240\u5728\u57CE\u5E02\uFF0C\u4FBF\u4E8E\u4E1A\u52A1\u8BC6\u522B\uFF1A\u4E2D\u56FD\u56FD\u9645\u822A\u7A7A\uFF08\u5317\u4EAC\uFF09\u3001\u4E2D\u56FD\u4E1C\u65B9\u822A\u7A7A\uFF08\u4E0A\u6D77\uFF09\u3001\u4E2D\u56FD\u5357\u65B9\u822A\u7A7A\uFF08\u5E7F\u5DDE\uFF09\u3001\u6D77\u5357\u822A\u7A7A\uFF08\u6D77\u53E3/\u5317\u4EAC\uFF09\u3001\u5409\u7965\u822A\u7A7A\uFF08\u4E0A\u6D77\uFF09\u3001\u6625\u79CB\u822A\u7A7A\uFF08\u4E0A\u6D77\uFF09\u3001\u6DF1\u5733\u822A\u7A7A\uFF08\u6DF1\u5733\uFF09\u3001\u56DB\u5DDD\u822A\u7A7A\uFF08\u6210\u90FD\uFF09\u3002"
@@ -11381,7 +11636,7 @@ var TOPICS = [
   },
   {
     id: "english",
-    title: "\u7CFB\u7EDF\u6307\u4EE4\u82F1\u6587\u5168\u79F0",
+    title: "CBS\u7CFB\u7EDF\u6307\u4EE4\u82F1\u6587\u5168\u79F0",
     pairs: [
       ["AV", "Availability \u822A\u73ED\u53EF\u5229\u7528\u5EA7\u4F4D"],
       ["FV", "First available \u6700\u65E9\u53EF\u5229\u7528\u822A\u73ED"],
@@ -11451,12 +11706,10 @@ var TOPICS = [
     ]
   }
 ];
-var WORKFLOW_TOPICS = [
+var DIRECTORY_TOPICS = [
   { id: "workflow", title: "\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B" },
-  ...WORKFLOW_CHAPTERS.map((chapter) => ({ id: chapter.id, title: chapter.title, body: chapter.body }))
+  ...TOPICS.filter((t) => t.id !== "login")
 ];
-var REFERENCE_TOPICS = TOPICS.filter((t) => t.id !== "login");
-var ALL_TOPICS = [...WORKFLOW_TOPICS, ...REFERENCE_TOPICS];
 var FONT_SCALES = [12.5, 14, 16];
 var FONT_LABELS = ["\u6807\u51C6\u5B57\u53F7", "\u8F83\u5927\u5B57\u53F7", "\u7279\u5927\u5B57\u53F7"];
 function WorkflowBody({ body }) {
@@ -11473,6 +11726,26 @@ function WorkflowBody({ body }) {
     return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: `skyterm-sh-line${heading ? " skyterm-sh-line-heading" : ""}`, children: line }, idx);
   }) });
 }
+function WorldCityTable() {
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-tablewrap", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("table", { className: "skyterm-sh-worldtable", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u673A\u573A\u540D\u79F0" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u673A\u573A\u4E09\u5B57\u7801" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u6240\u5C5E\u57CE\u5E02\u540D\u79F0" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u57CE\u5E02\u4EE3\u7801" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u6240\u5C5E\u56FD\u5BB6\u540D" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u6240\u5C5E\u5927\u6D32" })
+    ] }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("tbody", { children: WORLD_CITY_ROWS.map((row, idx) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: row.airport }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "skyterm-sh-tdcode", children: row.airportCode }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: row.city }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "skyterm-sh-tdcode", children: row.cityCode }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: row.country }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: row.continent })
+    ] }, `${idx}-${row.airportCode}-${row.cityCode}`)) })
+  ] }) });
+}
 function SelfHelpDialog({ onClose }) {
   const [topicId, setTopicId] = (0, import_react5.useState)("workflow");
   const [history, setHistory] = (0, import_react5.useState)(["workflow"]);
@@ -11480,36 +11753,43 @@ function SelfHelpDialog({ onClose }) {
   const [sideOpen, setSideOpen] = (0, import_react5.useState)(true);
   const [leftTab, setLeftTab] = (0, import_react5.useState)("\u76EE\u5F55");
   const [scaleIndex, setScaleIndex] = (0, import_react5.useState)(0);
-  const [showToc, setShowToc] = (0, import_react5.useState)(false);
-  const topic = (0, import_react5.useMemo)(() => ALL_TOPICS.find((t) => t.id === topicId) ?? ALL_TOPICS[0], [topicId]);
+  const mainRef = (0, import_react5.useRef)(null);
+  const topic = (0, import_react5.useMemo)(() => DIRECTORY_TOPICS.find((t) => t.id === topicId) ?? DIRECTORY_TOPICS[0], [topicId]);
+  const indexed = (0, import_react5.useMemo)(() => [...DIRECTORY_TOPICS].sort((a, b) => a.title.localeCompare(b.title, "zh-Hans-CN")), []);
+  const scrollMainTop = (smooth = false) => {
+    mainRef.current?.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+  };
   const go = (id) => {
     const nextHistory = [...history.slice(0, historyIndex + 1), id];
     setHistory(nextHistory);
     setHistoryIndex(nextHistory.length - 1);
     setTopicId(id);
-    setShowToc(false);
+    requestAnimationFrame(() => scrollMainTop());
   };
   const back = () => {
     if (historyIndex <= 0) return;
     const idx = historyIndex - 1;
     setHistoryIndex(idx);
     setTopicId(history[idx]);
-    setShowToc(false);
+    requestAnimationFrame(() => scrollMainTop());
   };
   const forward = () => {
     if (historyIndex >= history.length - 1) return;
     const idx = historyIndex + 1;
     setHistoryIndex(idx);
     setTopicId(history[idx]);
-    setShowToc(false);
+    requestAnimationFrame(() => scrollMainTop());
   };
-  const indexed = (0, import_react5.useMemo)(() => [...ALL_TOPICS].sort((a, b) => a.title.localeCompare(b.title, "zh-Hans-CN")), []);
+  const scrollToChapter = (chapterId) => {
+    const el = document.getElementById(`skyterm-sh-chapter-${chapterId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const topicButton = (t) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
     "button",
     {
       type: "button",
       className: "skyterm-sh-topic",
-      "data-active": !showToc && t.id === topicId,
+      "data-active": t.id === topicId,
       onClick: () => go(t.id),
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-q", "aria-hidden": "true", children: "?" }),
@@ -11521,9 +11801,9 @@ function SelfHelpDialog({ onClose }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Dialog,
     {
-      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.2 \u7248\uFF09",
+      title: "eTerm \u81EA\u52A9\u57F9\u8BAD\uFF08SkyTerm 0.1.3 \u7248\uFF09",
       onClose,
-      width: 880,
+      width: 1060,
       className: "skyterm-selfhelp-modal",
       children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-sh", children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "skyterm-sh-toolbar", children: [
@@ -11559,28 +11839,21 @@ function SelfHelpDialog({ onClose }) {
               /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", "data-active": leftTab === "\u76EE\u5F55", onClick: () => setLeftTab("\u76EE\u5F55"), children: "\u76EE\u5F55(C)" }),
               /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", "data-active": leftTab === "\u7D22\u5F15", onClick: () => setLeftTab("\u7D22\u5F15"), children: "\u7D22\u5F15(N)" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-list", children: leftTab === "\u76EE\u5F55" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-group", children: "\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B" }),
-              WORKFLOW_TOPICS.map(topicButton),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-group", children: "\u53C2\u8003\u4FE1\u606F" }),
-              REFERENCE_TOPICS.map(topicButton)
-            ] }) : indexed.map(topicButton) })
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-list", children: (leftTab === "\u76EE\u5F55" ? DIRECTORY_TOPICS : indexed).map(topicButton) })
           ] }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("main", { className: "skyterm-sh-main", style: { fontSize: FONT_SCALES[scaleIndex] }, children: showToc ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "skyterm-sh-title", children: "\u76EE\u5F55" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-toc", children: ALL_TOPICS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "skyterm-sh-tocitem", onClick: () => go(t.id), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-q", "aria-hidden": "true", children: "?" }),
-              t.title
-            ] }, t.id)) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("main", { ref: mainRef, className: "skyterm-sh-main", style: { fontSize: FONT_SCALES[scaleIndex] }, children: topic.id === "workflow" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "skyterm-sh-title skyterm-sh-title-center", children: "\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "skyterm-sh-workflow-toc", children: WORKFLOW_CHAPTERS.map((chapter) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "skyterm-sh-chapter-link", onClick: () => scrollToChapter(chapter.id), children: chapter.title }) }, chapter.id)) }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-hr" }),
+            WORKFLOW_CHAPTERS.map((chapter) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { id: `skyterm-sh-chapter-${chapter.id}`, className: "skyterm-sh-chapter", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "skyterm-sh-chapter-title", children: chapter.title }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WorkflowBody, { body: chapter.body }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-return", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "skyterm-sh-link", onClick: () => scrollMainTop(), children: "\u8FD4\u56DE\u76EE\u5F55" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-hr" })
+            ] }, chapter.id))
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "skyterm-sh-title", children: topic.title }),
-            topic.id === "workflow" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "skyterm-sh-para", children: "\u65E5\u5E38\u5DE5\u4F5C\u6D41\u7A0B\u5171 12 \u4E2A\u7AE0\u8282\uFF0C\u70B9\u51FB\u7AE0\u8282\u6807\u9898\u67E5\u770B\u8BE6\u7EC6\u6307\u4EE4\uFF1B\u5DE6\u4FA7\u300C\u76EE\u5F55\u300D\u53EF\u76F4\u63A5\u5207\u6362\u7AE0\u8282\u3002" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-workflow-overview", children: WORKFLOW_CHAPTERS.map((chapter, idx) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "skyterm-sh-ovitem", onClick: () => go(chapter.id), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-ovnum", children: idx + 1 }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: chapter.title })
-              ] }, chapter.id)) })
-            ] }) : topic.body !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WorkflowBody, { body: topic.body }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "skyterm-sh-title skyterm-sh-title-center", children: topic.title }),
+            topic.id === "world" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WorldCityTable, {}) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
               topic.paragraphs?.map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "skyterm-sh-para", children: p }, i)),
               topic.rows ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ol", { className: "skyterm-sh-rows", children: topic.rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "skyterm-sh-rowlabel", children: row.label }),
@@ -11591,21 +11864,7 @@ function SelfHelpDialog({ onClose }) {
                 /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { className: "skyterm-sh-code", children: right })
               ] }, `${left}-${right}`)) }) : null
             ] }),
-            topic.id !== "workflow" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-return", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-              "button",
-              {
-                type: "button",
-                className: "skyterm-sh-link",
-                onClick: () => {
-                  if (topic.id.startsWith("wf-")) go("workflow");
-                  else {
-                    setShowToc(true);
-                    setSideOpen(true);
-                  }
-                },
-                children: "\u8FD4\u56DE\u76EE\u5F55"
-              }
-            ) }) : null
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "skyterm-sh-return", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "skyterm-sh-link", onClick: () => go("workflow"), children: "\u8FD4\u56DE\u76EE\u5F55" }) })
           ] }) })
         ] })
       ] })
@@ -11989,7 +12248,7 @@ function SkyTermSettings({ client }) {
 
 // src/client/SkyTermPanel.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var APP_VERSION = "0.1.2";
+var APP_VERSION = "0.1.3";
 var VIEW_KEY = "skyterm.view.v1";
 var PARAMS_KEY = "skyterm.params.v1";
 var SKINS2 = ["eterm-light", "claude-dark", "follow-dsh", "follow-system", "classic-green", "amber", "paper", "high-contrast", "midnight"];

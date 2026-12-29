@@ -35,7 +35,7 @@ import { SelfHelpDialog } from './SelfHelp.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
-const APP_VERSION = '0.1.2'
+const APP_VERSION = '0.1.3'
 const VIEW_KEY = 'skyterm.view.v1'
 const PARAMS_KEY = 'skyterm.params.v1'
 const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
