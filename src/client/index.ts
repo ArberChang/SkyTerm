@@ -68,7 +68,7 @@ export function apply(ctx: Context): void {
       name: 'main',
       key: PANEL_ID,
       locale: NS,
-      inject: () => ({ client }),
+      inject: () => ({ client, onExit: () => ctx.layout.selectPanel(null) }),
     }, SkyTermPanel)
   }), 'skyterm: main panel')
 

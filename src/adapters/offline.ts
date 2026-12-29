@@ -31,6 +31,7 @@ export class OfflineAdapter implements EtermAdapter {
 
   send(data: string): void {
     const cmd = parseCommand(data)
+    this.emit(`\x1b[1m❯\x1b[0m ${data}\r\n`)
     const scenario = resolveScenario(cmd, this.scenarios)
     const reply = scenario ? scenario.reply(cmd) : ''
     if (reply) this.emit(reply + '\r\n')

@@ -1,9 +1,10 @@
 /**
  * 终端画布：xterm.js 渲染，消费宿主 SSE 回推的 output 流。
  *
- * - 输出按增量写入（记录已写长度），会话切换 / 清屏时重置；
- * - 主题、字号变更即时生效，不重建终端；
- * - 容器尺寸变化用 ResizeObserver + rAF 节流 fit。
+ * - 输出按增量写入；会话切换 / 清屏时重置；
+ * - 主题、字号即时生效；ResizeObserver + rAF 节流 fit；
+ * - 向父组件报告光标行列（状态栏 行/列）、暴露选区 API（编辑复制）、
+ *   支持"放置 SOE / TAB STOP"时的网格点击坐标上报。
  */
 
 import { useEffect, useRef, type ReactElement } from 'react'
@@ -15,6 +16,12 @@ import { toXtermTheme } from './theme.ts'
 const DEFAULT_MONO = '"JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace'
 const WELCOME = '\x1b[2mSkyTerm · ETERM 黑屏仿真终端 — 离线练习默认就绪；在线业务请在顶部选择服务器并连接。\x1b[0m\r\n\r\n'
 
+export interface TerminalApi {
+  getSelection(): string
+  clearSelection(): void
+  focus(): void
+}
+
 interface TerminalCanvasProps {
   readonly output: string
   readonly theme: SkyTermTheme
@@ -23,9 +30,14 @@ interface TerminalCanvasProps {
   readonly rows: number
   readonly sessionId?: string
   readonly clearKey?: number
+  readonly onCursor?: (row: number, col: number) => void
+  readonly onApi?: (api: TerminalApi | null) => void
+  readonly onGridClick?: (row: number, col: number) => void
 }
 
-export function TerminalCanvas({ output, theme, fontSize, cols, rows, sessionId, clearKey }: TerminalCanvasProps): ReactElement {
+export function TerminalCanvas({
+  output, theme, fontSize, cols, rows, sessionId, clearKey, onCursor, onApi, onGridClick,
+}: TerminalCanvasProps): ReactElement {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const writtenRef = useRef(0)
@@ -33,6 +45,12 @@ export function TerminalCanvas({ output, theme, fontSize, cols, rows, sessionId,
   const clearRef = useRef(clearKey ?? 0)
   const outputRef = useRef(output)
   outputRef.current = output
+  const onCursorRef = useRef(onCursor)
+  onCursorRef.current = onCursor
+  const onApiRef = useRef(onApi)
+  onApiRef.current = onApi
+  const onGridClickRef = useRef(onGridClick)
+  onGridClickRef.current = onGridClick
 
   // 初始化终端（只跑一次）。
   useEffect(() => {
@@ -57,12 +75,35 @@ export function TerminalCanvas({ output, theme, fontSize, cols, rows, sessionId,
     termRef.current = term
     writtenRef.current = 0
 
+    const reportCursor = (): void => {
+      onCursorRef.current?.(term.buffer.active.cursorY + 1, term.buffer.active.cursorX + 1)
+    }
+    const cursorDisposable = term.onCursorMove(reportCursor)
+
+    const api: TerminalApi = {
+      getSelection: () => term.getSelection(),
+      clearSelection: () => term.clearSelection(),
+      focus: () => container.focus(),
+    }
+    onApiRef.current?.(api)
+
+    const onClick = (event: MouseEvent): void => {
+      if (!onGridClickRef.current) return
+      const screen = container.querySelector('.xterm-screen')
+      const rect = (screen ?? container).getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
+      const col = Math.min(term.cols, Math.max(1, Math.floor(((event.clientX - rect.left) / rect.width) * term.cols) + 1))
+      const row = Math.min(term.rows, Math.max(1, Math.floor(((event.clientY - rect.top) / rect.height) * term.rows) + 1))
+      onGridClickRef.current(row, col)
+    }
+    container.addEventListener('click', onClick)
+
     const safeFit = (): void => {
-      const el = container
-      if (el.clientWidth < 20 || el.clientHeight < 20) return
+      if (container.clientWidth < 20 || container.clientHeight < 20) return
       try { fit.fit() } catch { /* 容器隐藏或尺寸为 0 时忽略 */ }
     }
     safeFit()
+    reportCursor()
 
     let raf = 0
     const scheduleFit = (): void => {
@@ -77,6 +118,9 @@ export function TerminalCanvas({ output, theme, fontSize, cols, rows, sessionId,
       cancelAnimationFrame(raf)
       observer?.disconnect()
       window.removeEventListener('resize', scheduleFit)
+      container.removeEventListener('click', onClick)
+      cursorDisposable.dispose()
+      onApiRef.current?.(null)
       term.dispose()
       termRef.current = null
     }

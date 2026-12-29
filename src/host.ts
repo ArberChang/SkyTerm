@@ -163,6 +163,8 @@ export class SkyTermHost {
       case 'saveConfig':
         this.config = saveConfig(mergeConfig(this.config, body.config as Partial<SkyTermConfig>))
         return { config: this.config }
+      case 'audit':
+        return { entries: this.audit.read().slice(-300) }
       default:
         throw new Error(`未知操作: ${String(body.action)}`)
     }

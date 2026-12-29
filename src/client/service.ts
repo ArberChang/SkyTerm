@@ -1,20 +1,40 @@
 /**
- * SkyTerm 客户端服务：通过 fetch + EventSource 与宿主 HTTP/SSE 桥接通信。
+ * SkyTerm 客户端服务：多会话模型 + fetch / EventSource 桥接宿主 HTTP+SSE。
  *
  * 零运行时依赖（不 extends cordis Service、不用 dsh-client-store），
- * 只用浏览器 fetch/EventSource + 简单订阅，确保 client bundle 的 factory
- * 只需 `require('react')`（与 dsh-task-board 相同的最小依赖面）。
+ * client bundle 只需 `require('react')` 与 `react/jsx-runtime`。
  */
 
-import type { ConnectOptions, EtermSessionSnapshot, ServerProfile, SkinMode, ConnectionPolicy } from '../types.ts'
+import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode, ConnectionPolicy } from '../types.ts'
 
 const API = '/skyterm/api'
 const STREAM = '/skyterm/stream'
 
-export interface SkyTermSnapshot {
-  readonly snapshot: EtermSessionSnapshot | undefined
+/** 一个前端会话（对应宿主侧一个 ETERM 连接 + 一条 SSE 流）。 */
+export interface SessionRecord {
+  readonly id: string
+  readonly title: string
+  readonly mode: 'offline' | 'online'
+  readonly serverId?: string
+  readonly serverName?: string
+  readonly account?: string
+  readonly status: EtermStatus
   readonly output: string
-  readonly error: string | undefined
+  readonly error?: string
+}
+
+/** 客户端事件日志。 */
+export interface LogEntry {
+  readonly ts: number
+  readonly level: 'info' | 'warn' | 'error'
+  readonly text: string
+}
+
+export interface SkyTermClientState {
+  readonly sessions: readonly SessionRecord[]
+  readonly activeId: string | undefined
+  readonly logs: readonly LogEntry[]
+  readonly lastMessage: string
 }
 
 export interface SkyTermConfigState {
@@ -28,7 +48,7 @@ export interface SkyTermConfigState {
   readonly policy: ConnectionPolicy
 }
 
-const DEFAULT_CONFIG: SkyTermConfigState = {
+export const DEFAULT_CONFIG: SkyTermConfigState = {
   servers: [], defaultMode: 'offline', cols: 80, rows: 24, skin: 'follow-dsh', fontSize: 15, auditEnabled: true,
   policy: {
     heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
@@ -44,13 +64,20 @@ interface Frame {
   readonly error?: string
 }
 
-type Listener = (state: SkyTermSnapshot) => void
+export interface ConnectRequest extends ConnectOptions {
+  readonly account?: string
+}
+
+type Listener = (state: SkyTermClientState) => void
+
+const MAX_LOGS = 600
 
 export class SkyTermClient {
-  private stream: EventSource | undefined
-  private state: SkyTermSnapshot = { snapshot: undefined, output: '', error: undefined }
+  private readonly streams = new Map<string, EventSource>()
+  private state: SkyTermClientState = { sessions: [], activeId: undefined, logs: [], lastMessage: '' }
   private readonly listeners = new Set<Listener>()
   private configCache: SkyTermConfigState = DEFAULT_CONFIG
+  private seq = 0
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener)
@@ -58,96 +85,192 @@ export class SkyTermClient {
     return () => this.listeners.delete(listener)
   }
 
-  getState(): SkyTermSnapshot {
+  getState(): SkyTermClientState {
     return this.state
   }
 
-  /** 建立连接，并打开 SSE 输出流。失败时把错误写入 state.error。 */
-  async connect(opts: ConnectOptions): Promise<void> {
-    this.disposeStream()
-    this.setState({ snapshot: undefined, output: '', error: undefined })
+  getConfig(): SkyTermConfigState {
+    return this.configCache
+  }
+
+  getActive(): SessionRecord | undefined {
+    return this.state.sessions.find((s) => s.id === this.state.activeId)
+  }
+
+  /** 建立连接并打开 SSE；成功返回新会话 id，失败返回 undefined 并记日志。 */
+  async connect(opts: ConnectRequest): Promise<string | undefined> {
     const res = await this.api('connect', opts)
     if (!res.ok) {
-      this.setState({ error: String(res.error ?? '连接失败') })
-      return
+      const message = String(res.error ?? '连接失败')
+      this.appendLog('error', message)
+      return undefined
     }
     const snapshot = res.snapshot as EtermSessionSnapshot
-    this.setState({ snapshot, output: '' })
-    this.openStream(snapshot.sessionId)
+    this.seq += 1
+    const record: SessionRecord = {
+      id: snapshot.sessionId,
+      title: `SESSION ${this.seq}`,
+      mode: snapshot.mode,
+      serverId: snapshot.serverId,
+      serverName: snapshot.serverName,
+      account: opts.account,
+      status: snapshot.status,
+      output: '',
+    }
+    this.state = {
+      ...this.state,
+      sessions: [...this.state.sessions, record],
+      activeId: record.id,
+    }
+    this.appendLog('info', `已连接 ${record.mode === 'online' ? `在线主机 ${record.serverName ?? record.serverId ?? ''}` : '离线模拟器'} · ${record.title}`)
+    this.openStream(record.id)
+    this.notify()
+    return record.id
   }
 
   /** 发送指令。 */
-  async send(data: string): Promise<void> {
-    const sessionId = this.state.snapshot?.sessionId
-    if (!sessionId) return
-    this.setState({ error: undefined })
+  async send(sessionId: string, data: string): Promise<void> {
+    const session = this.find(sessionId)
+    if (!session) return
     const res = await this.api('send', { sessionId, data })
-    if (!res.ok) this.setState({ error: String(res.error ?? '发送失败') })
+    if (!res.ok) {
+      const message = String(res.error ?? '发送失败')
+      this.patchSession(sessionId, { error: message })
+      this.appendLog('error', `${session.title}: ${message}`)
+      return
+    }
+    if (session.error) this.patchSession(sessionId, { error: undefined })
+    this.appendLog('info', `${session.title} → ${data}`)
   }
 
-  /** 断开。 */
-  async disconnect(): Promise<void> {
-    const sessionId = this.state.snapshot?.sessionId
-    if (!sessionId) return
+  /** 断开连接（保留标签，便于重新连接）。 */
+  async disconnect(sessionId: string): Promise<void> {
+    const session = this.find(sessionId)
+    if (!session) return
     await this.api('close', { sessionId })
-    this.disposeStream()
-    const snapshot = this.state.snapshot
-    if (snapshot) this.setState({ snapshot: { ...snapshot, status: 'closed' } })
+    this.closeStream(sessionId)
+    this.patchSession(sessionId, { status: 'closed' })
+    this.appendLog('info', `${session.title} 已断开`)
+  }
+
+  /** 关闭并移除会话标签。 */
+  async closeSession(sessionId: string): Promise<void> {
+    const session = this.find(sessionId)
+    if (!session) return
+    await this.api('close', { sessionId })
+    this.closeStream(sessionId)
+    const sessions = this.state.sessions.filter((s) => s.id !== sessionId)
+    let activeId = this.state.activeId
+    if (activeId === sessionId) activeId = sessions[sessions.length - 1]?.id
+    this.state = { ...this.state, sessions, activeId }
+    this.appendLog('info', `已关闭 ${session.title}`)
+  }
+
+  setActive(sessionId: string): void {
+    if (sessionId === this.state.activeId) return
+    if (!this.find(sessionId)) return
+    this.state = { ...this.state, activeId: sessionId }
+    this.notify()
+  }
+
+  /** 重命名会话标签。 */
+  renameSession(sessionId: string, title: string): void {
+    const clean = title.trim().slice(0, 40)
+    if (!clean) return
+    this.patchSession(sessionId, { title: clean })
+    this.notify()
   }
 
   /** 拉取配置。 */
   async refreshConfig(): Promise<SkyTermConfigState> {
     const res = await this.api('config', {})
-    if (res.ok) {
-      this.configCache = res.config as SkyTermConfigState
-      return this.configCache
-    }
+    if (res.ok) this.configCache = res.config as SkyTermConfigState
     return this.configCache
   }
 
   /** 保存配置。 */
   async saveConfig(patch: Partial<SkyTermConfigState>): Promise<SkyTermConfigState> {
     const res = await this.api('saveConfig', { config: patch })
-    if (res.ok) {
-      this.configCache = res.config as SkyTermConfigState
-      return this.configCache
-    }
+    if (res.ok) this.configCache = res.config as SkyTermConfigState
+    else this.appendLog('error', String(res.error ?? '保存配置失败'))
     return this.configCache
   }
 
+  /** 拉取宿主审计日志（在线/离线连接与指令留痕）。 */
+  async fetchAudit(): Promise<readonly Record<string, unknown>[]> {
+    const res = await this.api('audit', {})
+    if (res.ok && Array.isArray(res.entries)) return res.entries as Record<string, unknown>[]
+    return []
+  }
+
+  /** 记录一条客户端消息（同时进入消息栏与 Log 窗口）。 */
+  log(text: string, level: LogEntry['level'] = 'info'): void {
+    this.appendLog(level, text)
+  }
+
+  private find(sessionId: string): SessionRecord | undefined {
+    return this.state.sessions.find((s) => s.id === sessionId)
+  }
+
+  private patchSession(sessionId: string, patch: Partial<SessionRecord>): void {
+    const sessions = this.state.sessions.map((s) => (s.id === sessionId ? { ...s, ...patch } : s))
+    this.state = { ...this.state, sessions }
+    this.notify()
+  }
+
   private openStream(sessionId: string): void {
-    this.disposeStream()
+    this.closeStream(sessionId)
     const es = new EventSource(`${STREAM}?sessionId=${encodeURIComponent(sessionId)}`)
-    this.stream = es
+    this.streams.set(sessionId, es)
     es.onmessage = (event) => {
       try {
-        this.applyFrame(JSON.parse(event.data) as Frame)
+        const frame = JSON.parse(event.data) as Frame
+        this.applyFrame(sessionId, frame)
       } catch {
         // 忽略非 JSON 帧。
       }
     }
-    // EventSource 断线自动重连，无需额外处理。
-  }
-
-  private applyFrame(frame: Frame): void {
-    const prev = this.state
-    if (frame.type === 'output' && frame.data !== undefined) {
-      this.setState({ output: prev.output + frame.data })
-    } else if (frame.type === 'status' && frame.status) {
-      this.setState({
-        snapshot: prev.snapshot ? { ...prev.snapshot, status: frame.status as EtermSessionSnapshot['status'] } : prev.snapshot,
-        error: frame.error,
-      })
+    es.onerror = () => {
+      const session = this.find(sessionId)
+      if (session && !session.error) this.patchSession(sessionId, { error: '实时输出流中断，正在重试…' })
     }
   }
 
-  private disposeStream(): void {
-    this.stream?.close()
-    this.stream = undefined
+  private applyFrame(sessionId: string, frame: Frame): void {
+    const session = this.find(sessionId)
+    if (!session) return
+    if (frame.type === 'output' && frame.data !== undefined) {
+      this.patchSession(sessionId, { output: session.output + frame.data })
+    } else if (frame.type === 'status' && frame.status) {
+      const status = frame.status as EtermStatus
+      const changed = status !== session.status
+      this.patchSession(sessionId, {
+        status,
+        error: frame.error ?? (status === 'connected' ? undefined : session.error),
+      })
+      if (changed && (status === 'reconnecting' || status === 'connected' || status === 'error' || status === 'closed')) {
+        const label: Record<string, string> = { reconnecting: '重连中', connected: '已连接', error: '连接错误', closed: '已断开' }
+        this.appendLog(status === 'error' ? 'error' : 'info', `${session.title} 状态：${label[status] ?? status}${frame.error ? `（${frame.error}）` : ''}`)
+      }
+    }
   }
 
-  private setState(patch: Partial<SkyTermSnapshot>): void {
-    this.state = { ...this.state, ...patch }
+  private closeStream(sessionId: string): void {
+    const es = this.streams.get(sessionId)
+    if (es) {
+      es.close()
+      this.streams.delete(sessionId)
+    }
+  }
+
+  private appendLog(level: LogEntry['level'], text: string): void {
+    const entry: LogEntry = { ts: Date.now(), level, text }
+    const logs = [...this.state.logs, entry].slice(-MAX_LOGS)
+    this.state = { ...this.state, logs, lastMessage: text }
+    this.notify()
+  }
+
+  private notify(): void {
     for (const listener of this.listeners) listener(this.state)
   }
 

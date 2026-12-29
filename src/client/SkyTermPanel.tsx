@@ -1,180 +1,906 @@
 /**
- * SkyTerm 主面板：终端优先的 Claude Code 风格布局。
+ * SkyTerm 主面板：eTerm 3 风格工作台（视觉仍使用 DSH design token）。
  *
- * 顶部：品牌 / 模式分段 / 服务器 / 皮肤 / 状态 / 清屏 / 连接
- * 中部：终端卡片（xterm.js，皮肤背景随主题）
- * 底部：快捷指令 chips → 指令 composer → 状态行（连接状态 + 快捷键提示）
+ * 版式：标题栏 → 菜单栏 → 工具栏 →（插件栏）→ 工作区（多会话标签 + 终端 + 可选信息栏）
+ *       →（消息栏）→ 指令 composer → 状态栏。
  *
- * 默认离线练习模式在首次挂载时自动连接，打开即可输入指令。
+ * 功能覆盖 eTerm 截图中的菜单与工具栏：文件 / 编辑 / 网络 / 查看 / 插件 / 设置 /
+ * 工具 / 窗口 / 帮助；多会话（新建 / 切换 / 层叠 / 平铺 / 排列图标）；打印、剪贴板、
+ * 记事本、计算器、日历、批量导入姓名、邮件、3in1 Printer、SOE / TAB STOP / XMIT /
+ * 系统参数导入导出 / 批处理、帮助主题、向导、技术参数标题、Log 窗口、关于。
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import {
+  useCallback, useEffect, useMemo, useRef, useState,
+  type CSSProperties, type ReactElement,
+} from 'react'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
-import type { SkinMode } from '../types.ts'
+import type { EtermStatus, SkinMode } from '../types.ts'
 import { resolveTheme } from './theme.ts'
-import { SkyTermClient, type SkyTermConfigState, type SkyTermSnapshot } from './service.ts'
-import { Toolbar } from './Toolbar.tsx'
-import { TerminalCanvas } from './TerminalCanvas.tsx'
-import { CommandBar } from './CommandBar.tsx'
+import { SkyTermClient, DEFAULT_CONFIG, type SkyTermClientState, type SkyTermConfigState, type SessionRecord } from './service.ts'
+import { MenuBar, type MenuDef } from './MenuBar.tsx'
+import { Toolbar, type ToolbarAction } from './Toolbar.tsx'
+import { TerminalCanvas, type TerminalApi } from './TerminalCanvas.tsx'
+import { CommandBar, type CommandBarHandle } from './CommandBar.tsx'
+import { Icon } from './icons.tsx'
+import {
+  AboutDialog, BatchDialog, CalculatorDialog, CalendarDialog, ConnectionDialog, DEFAULT_SYSPARAMS, Dialog,
+  HelpDialog, LogDialog, NotepadDialog, PluginDialog, PrintPreviewDialog,
+  SystemParamsDialog, WizardDialog,
+  type ConnectionRequest, type SystemParams, type LogTableEntry,
+} from './dialogs.tsx'
+import { SkyTermSettings } from './SkyTermSettings.tsx'
+import { downloadJson, printText, stripAnsi } from './utils.ts'
+
+const APP_VERSION = '0.3.0'
+const VIEW_KEY = 'skyterm.view.v1'
+const PARAMS_KEY = 'skyterm.params.v1'
+const SKINS: readonly SkinMode[] = ['follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
+const SKIN_LABELS: Readonly<Record<SkinMode, string>> = {
+  'follow-dsh': '跟随 DSH', 'follow-system': '跟随系统', 'classic-green': '经典绿', amber: '琥珀',
+  paper: '白底', 'high-contrast': '高对比', midnight: '深蓝',
+}
+
+interface ViewFlags { readonly toolbar: boolean; readonly plugins: boolean; readonly info: boolean; readonly messages: boolean }
+const DEFAULT_VIEW: ViewFlags = { toolbar: true, plugins: true, info: false, messages: false }
+
+type Layout = 'tabs' | 'tile' | 'cascade'
+type InfoTab = '酒店' | '租车' | '航空公司'
+type DialogState =
+  | { readonly kind: 'connection' }
+  | { readonly kind: 'printPreview'; readonly text: string }
+  | { readonly kind: 'notepad' }
+  | { readonly kind: 'calculator' }
+  | { readonly kind: 'calendar' }
+  | { readonly kind: 'batch' }
+  | { readonly kind: 'names' }
+  | { readonly kind: 'params' }
+  | { readonly kind: 'wizard' }
+  | { readonly kind: 'about' }
+  | { readonly kind: 'plugin' }
+  | { readonly kind: 'log' }
+  | { readonly kind: 'help' }
+  | { readonly kind: 'settings' }
+  | undefined
+
+type PlaceMode = { readonly kind: 'soe' | 'tabstop'; readonly sessionId: string }
+
+const AIRLINES: readonly [string, string][] = [
+  ['CA', '中国国际航空'], ['MU', '中国东方航空'], ['CZ', '中国南方航空'], ['HU', '海南航空'],
+  ['HO', '吉祥航空'], ['9C', '春秋航空'], ['ZH', '深圳航空'], ['3U', '四川航空'],
+  ['MF', '厦门航空'], ['SC', '山东航空'], ['GS', '天津航空'], ['JD', '首都航空'],
+  ['KN', '中国联合航空'], ['FM', '上海航空'],
+]
+
+function loadView(): ViewFlags {
+  try {
+    const raw = localStorage.getItem(VIEW_KEY)
+    if (!raw) return DEFAULT_VIEW
+    const parsed = JSON.parse(raw) as Partial<ViewFlags>
+    return {
+      toolbar: parsed.toolbar !== false,
+      plugins: parsed.plugins !== false,
+      info: parsed.info === true,
+      messages: parsed.messages === true,
+    }
+  } catch { return DEFAULT_VIEW }
+}
+
+function loadParams(): SystemParams {
+  try {
+    const raw = localStorage.getItem(PARAMS_KEY)
+    if (!raw) return DEFAULT_SYSPARAMS
+    const parsed = JSON.parse(raw) as Partial<SystemParams>
+    return {
+      workNo: typeof parsed.workNo === 'string' ? parsed.workNo : '',
+      terminalNo: typeof parsed.terminalNo === 'string' ? parsed.terminalNo : '',
+      department: typeof parsed.department === 'string' ? parsed.department : '',
+      city: typeof parsed.city === 'string' ? parsed.city : DEFAULT_SYSPARAMS.city,
+      printer: typeof parsed.printer === 'string' ? parsed.printer : '',
+    }
+  } catch { return DEFAULT_SYSPARAMS }
+}
+
+function statusLabel(status: EtermStatus): string {
+  const map: Record<EtermStatus, string> = {
+    idle: '未连接', connecting: '连接中', connected: '已连接', reconnecting: '重连中', closed: '已断开', error: '错误',
+  }
+  return map[status] ?? status
+}
 
 export interface SkyTermPanelProps {
   readonly client: SkyTermClient
   readonly t: (key: string) => string
   readonly useTheme: SnapshotSelectorHook<ThemeSnapshot>
+  readonly onExit?: () => void
 }
 
-const DEFAULT_CONFIG: SkyTermConfigState = {
-  servers: [], defaultMode: 'offline', cols: 80, rows: 24, skin: 'follow-dsh', fontSize: 15, auditEnabled: true,
-  policy: {
-    heartbeatIntervalMs: 30_000, heartbeatString: '\r', heartbeatTimeoutMs: 90_000,
-    keepAlive: true, keepAliveDelayMs: 30_000, reconnect: true, maxReconnect: 0,
-    backoffBaseMs: 1_000, backoffMaxMs: 30_000, maxBufferedBytes: 2 * 1024 * 1024,
-  },
-}
-
-const QUICK_COMMANDS: Readonly<Record<'offline' | 'online', readonly string[]>> = {
-  offline: ['AV:PEKSHA/27DEC', 'RT:H3K2LM', 'PAT:A*CNY', 'SY:CA123/27DEC', 'PD:ALL'],
-  online: ['AV:PEKSHA/27DEC', 'RT:H3K2LM', 'DETR:TN/999-1234567890', 'SY:CA123/27DEC', 'SE'],
-}
-
-export function SkyTermPanel({ client, t, useTheme }: SkyTermPanelProps): ReactElement {
-  const [mode, setMode] = useState<'offline' | 'online'>('offline')
-  const [serverId, setServerId] = useState<string | undefined>(undefined)
-  const [skin, setSkin] = useState<SkinMode>('follow-dsh')
+export function SkyTermPanel({ client, t, useTheme, onExit }: SkyTermPanelProps): ReactElement {
   const [cfg, setCfg] = useState<SkyTermConfigState>(DEFAULT_CONFIG)
-  const [state, setState] = useState<SkyTermSnapshot>(client.getState())
+  const [state, setState] = useState<SkyTermClientState>(client.getState())
+  const [skin, setSkin] = useState<SkinMode>('follow-dsh')
+  const [layout, setLayout] = useState<Layout>('tabs')
+  const [view, setView] = useState<ViewFlags>(loadView)
+  const [infoTab, setInfoTab] = useState<InfoTab>('航空公司')
+  const [dialog, setDialog] = useState<DialogState>(undefined)
   const [clearKey, setClearKey] = useState(0)
+  const [cursor, setCursor] = useState({ row: 1, col: 1 })
+  const [overwrite, setOverwrite] = useState(false)
+  const [sysParams, setSysParams] = useState<SystemParams>(loadParams)
+  const [showTech, setShowTech] = useState(false)
+  const [placeMode, setPlaceMode] = useState<PlaceMode | undefined>(undefined)
+  const [soe, setSoe] = useState<{ sessionId: string; row: number; col: number } | undefined>(undefined)
+  const [tabStops, setTabStops] = useState<number[]>([])
+  const [batchRunning, setBatchRunning] = useState(false)
+  const [hostAudit, setHostAudit] = useState<readonly LogTableEntry[]>([])
+  const [exitConfirm, setExitConfirm] = useState(false)
+
   const autoStarted = useRef(false)
+  const cmdRef = useRef<CommandBarHandle>(null)
+  const termApis = useRef(new Map<string, TerminalApi>())
+  const batchTimer = useRef<number | undefined>(undefined)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const actionsRef = useRef({ newSession: () => {}, printActive: () => {} })
 
   const scheme = useTheme((s) => s.active.colorScheme)
+  const theme = useMemo(() => resolveTheme(skin, scheme), [skin, scheme])
 
+  const session = state.sessions.find((s) => s.id === state.activeId)
+  const connected = session?.status === 'connected'
+  const busy = session !== undefined && (connected || session.status === 'connecting' || session.status === 'reconnecting')
+
+  // —— 初始化：订阅客户端状态、拉配置、默认离线模式自动开一个会话 ——
   useEffect(() => {
     const unsubscribe = client.subscribe(setState)
     let cancelled = false
     void client.refreshConfig().then((c) => {
       if (cancelled) return
       setCfg(c)
-      setMode(c.defaultMode)
       setSkin(c.skin)
-      if (c.defaultMode === 'offline' && !autoStarted.current && !client.getState().snapshot) {
+      if (c.defaultMode === 'offline' && !autoStarted.current && client.getState().sessions.length === 0) {
         autoStarted.current = true
         void client.connect({ mode: 'offline', cols: c.cols, rows: c.rows })
       }
     })
-    return () => {
-      cancelled = true
-      unsubscribe()
-    }
+    return () => { cancelled = true; unsubscribe() }
   }, [client])
 
-  const status = state.snapshot?.status ?? 'idle'
-  const connected = status === 'connected'
-  const busy = connected || status === 'connecting' || status === 'reconnecting'
+  // 卸载 / 切换面板时停止批处理定时器。
+  useEffect(() => () => {
+    if (batchTimer.current !== undefined) window.clearTimeout(batchTimer.current)
+  }, [])
 
-  const theme = useMemo(() => resolveTheme(skin, scheme), [skin, scheme])
+  // Esc 取消放置。
+  useEffect(() => {
+    if (!placeMode) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setPlaceMode(undefined)
+        client.log('已取消放置', 'info')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [placeMode, client])
 
-  const connect = useCallback(() => {
-    void client.connect({ mode, serverId, cols: cfg.cols, rows: cfg.rows })
-  }, [client, mode, serverId, cfg.cols, cfg.rows])
-
-  const disconnect = useCallback(() => {
-    void client.disconnect()
+  // —— 基础动作 ——
+  const log = useCallback((text: string, level: 'info' | 'warn' | 'error' = 'info') => {
+    client.log(text, level)
   }, [client])
 
-  const switchMode = useCallback(async (next: 'offline' | 'online') => {
-    if (next === mode) return
-    if (busy) await client.disconnect()
-    setMode(next)
-    if (next === 'offline') {
-      setServerId(undefined)
-      await client.connect({ mode: 'offline', cols: cfg.cols, rows: cfg.rows })
-    } else if (!serverId && cfg.servers.length > 0) {
-      setServerId(cfg.servers[0]!.id)
+  const sendLine = useCallback((line: string): void => {
+    const target = client.getActive()
+    if (!target || target.status !== 'connected') {
+      client.log('未连接：请先通过「网络 → 连接通信服务器」或工具栏连接。', 'warn')
+      return
     }
-  }, [mode, busy, client, cfg.cols, cfg.rows, cfg.servers, serverId])
+    void client.send(target.id, line)
+  }, [client])
 
-  const changeSkin = useCallback((next: SkinMode) => {
+  const connectRequest = useCallback(async (request: ConnectionRequest): Promise<boolean> => {
+    const c = client.getConfig()
+    const id = await client.connect({
+      mode: request.mode, serverId: request.serverId, account: request.account,
+      cols: c.cols, rows: c.rows,
+    })
+    return id !== undefined
+  }, [client])
+
+  const newSession = useCallback((): void => {
+    const c = client.getConfig()
+    const current = client.getActive()
+    const mode = current?.mode ?? c.defaultMode
+    if (mode === 'online') {
+      setDialog({ kind: 'connection' })
+      return
+    }
+    void client.connect({ mode: 'offline', cols: c.cols, rows: c.rows })
+  }, [client])
+
+  const disconnectActive = useCallback((): void => {
+    const target = client.getActive()
+    if (!target) { client.log('没有可断开的会话', 'warn'); return }
+    void client.disconnect(target.id)
+  }, [client])
+
+  const printActive = useCallback((): void => {
+    const target = client.getActive()
+    if (!target) { client.log('没有可打印的会话', 'warn'); return }
+    const plain = stripAnsi(target.output)
+    if (plain.trim().length === 0) { client.log('当前会话暂无可打印内容', 'warn'); return }
+    const ok = printText(plain)
+    client.log(ok ? `已调用系统打印对话框：${target.title}（${plain.length} 字符）` : '无法创建打印任务', ok ? 'info' : 'error')
+  }, [client])
+
+  const previewPrint = useCallback((): void => {
+    const target = client.getActive()
+    setDialog({ kind: 'printPreview', text: stripAnsi(target?.output ?? '') })
+  }, [client])
+
+  const copySelection = useCallback(async (): Promise<void> => {
+    const copiedInput = await (cmdRef.current?.copy() ?? Promise.resolve(false))
+    if (copiedInput) { client.log('已复制指令输入选区'); return }
+    const selection = termApis.current.get(state.activeId ?? '')?.getSelection() ?? ''
+    if (selection.length === 0) { client.log('没有可复制的内容：请先在终端或指令输入框中选择文本', 'warn'); return }
+    try {
+      await navigator.clipboard.writeText(selection)
+      client.log(`已复制终端选区（${selection.length} 字符）`)
+    } catch {
+      client.log('复制失败：剪贴板不可用', 'error')
+    }
+  }, [client, state.activeId])
+
+  const pasteClipboard = useCallback(async (): Promise<void> => {
+    const ok = await (cmdRef.current?.paste() ?? Promise.resolve(false))
+    if (!ok) client.log('粘贴失败：剪贴板不可读或权限不足（将焦点放到指令输入框后可用 Ctrl+V）', 'warn')
+  }, [client])
+
+  const undoEdit = useCallback(async (): Promise<void> => {
+    const ok = await (cmdRef.current?.undo() ?? Promise.resolve(false))
+    if (!ok) client.log('没有可撤消的编辑（请先在指令输入框中编辑）', 'warn')
+  }, [client])
+
+  const redoEdit = useCallback(async (): Promise<void> => {
+    const ok = await (cmdRef.current?.redo() ?? Promise.resolve(false))
+    if (!ok) client.log('没有可恢复的编辑（请先在指令输入框中编辑）', 'warn')
+  }, [client])
+
+  const sendMail = useCallback((): void => {
+    const target = client.getActive()
+    const body = stripAnsi(target?.output ?? '').slice(-6000)
+    const subject = `SkyTerm 屏幕 - ${target?.title ?? '无会话'}`
+    const href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    const a = document.createElement('a')
+    a.href = href
+    a.style.display = 'none'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    client.log('已调用本机邮件客户端', 'info')
+  }, [client])
+
+  const toggleView = useCallback((key: keyof ViewFlags): void => {
+    setView((prev) => {
+      const next = { ...prev, [key]: !prev[key] }
+      try { localStorage.setItem(VIEW_KEY, JSON.stringify(next)) } catch { /* ignore */ }
+      return next
+    })
+  }, [])
+
+  const insertText = useCallback((text: string): void => {
+    cmdRef.current?.insert(text)
+    client.log(`已插入：${text}`)
+  }, [client])
+
+  const updateSkin = useCallback((next: SkinMode): void => {
     setSkin(next)
     void client.saveConfig({ skin: next }).then(setCfg)
   }, [client])
 
-  const runQuick = useCallback((line: string) => {
-    void client.send(line)
+  // —— 设置菜单动作 ——
+  const startPlace = useCallback((kind: 'soe' | 'tabstop'): void => {
+    const target = client.getActive()
+    if (!target || target.status !== 'connected') { client.log('请先连接后再放置标记', 'warn'); return }
+    setPlaceMode({ kind, sessionId: target.id })
+    client.log(kind === 'soe' ? '放置 SOE：请在终端画面中点击目标位置（Esc 取消）' : '放置 TAB STOP：请在终端画面中点击目标列（Esc 取消）')
   }, [client])
 
-  const selectedServerName = cfg.servers.find((s) => s.id === serverId)?.name
+  const onGridClick = useCallback((sessionId: string, row: number, col: number): void => {
+    if (!placeMode || placeMode.sessionId !== sessionId) return
+    if (placeMode.kind === 'soe') {
+      setSoe({ sessionId, row, col })
+      client.log(`SOE 已放置：行 ${row} 列 ${col}（${sessionId.slice(0, 8)}）`)
+    } else {
+      setTabStops((prev) => [...new Set([...prev, col])].sort((a, b) => a - b))
+      client.log(`TAB STOP 已放置：行 ${row} 列 ${col}，指令输入 Tab 将停靠到第 ${col} 列`)
+    }
+    setPlaceMode(undefined)
+  }, [placeMode, client])
 
-  return (
-    <div className="skyterm-panel">
-      <Toolbar
-        mode={mode}
-        status={status}
-        servers={cfg.servers}
-        selectedServer={serverId}
-        skin={skin}
-        onModeChange={(m) => { void switchMode(m) }}
-        onServerChange={setServerId}
-        onSkinChange={changeSkin}
-        onConnect={connect}
-        onDisconnect={disconnect}
-        onClear={() => setClearKey((k) => k + 1)}
-        t={t}
-      />
+  const saveSysParams = useCallback((params: SystemParams): void => {
+    setSysParams(params)
+    try { localStorage.setItem(PARAMS_KEY, JSON.stringify(params)) } catch { /* ignore */ }
+    client.log('系统参数已保存到本机')
+  }, [client])
 
-      <div className="skyterm-terminal-shell">
-        <div className="skyterm-terminal-card" style={{ background: theme.background }}>
+  const exportParams = useCallback((): void => {
+    downloadJson('skyterm-params.json', { version: 1, exportedAt: new Date().toISOString(), params: sysParams })
+    client.log('已导出系统参数 skyterm-params.json')
+  }, [sysParams, client])
+
+  const importParamsFile = useCallback(async (file: File): Promise<void> => {
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text) as { params?: Partial<SystemParams> } | Partial<SystemParams>
+      const source = (parsed as { params?: Partial<SystemParams> }).params ?? parsed as Partial<SystemParams>
+      const merged: SystemParams = {
+        workNo: typeof source.workNo === 'string' ? source.workNo : '',
+        terminalNo: typeof source.terminalNo === 'string' ? source.terminalNo : '',
+        department: typeof source.department === 'string' ? source.department : '',
+        city: typeof source.city === 'string' ? source.city : '',
+        printer: typeof source.printer === 'string' ? source.printer : '',
+      }
+      saveSysParams(merged)
+      client.log(`已导入系统参数：${file.name}`)
+    } catch {
+      client.log('导入系统参数失败：文件不是有效的 JSON', 'error')
+    }
+  }, [saveSysParams, client])
+
+  const startBatch = useCallback((lines: readonly string[], intervalMs: number): void => {
+    const target = client.getActive()
+    if (!target || target.status !== 'connected') { client.log('批处理需要当前会话已连接', 'warn'); return }
+    if (lines.length === 0) return
+    if (batchTimer.current !== undefined) window.clearTimeout(batchTimer.current)
+    setBatchRunning(true)
+    client.log(`批处理开始：${lines.length} 条指令，间隔 ${intervalMs} ms`)
+    let index = 0
+    const step = (): void => {
+      if (index >= lines.length) {
+        setBatchRunning(false)
+        batchTimer.current = undefined
+        client.log('批处理完成')
+        return
+      }
+      const line = lines[index++]!
+      void client.send(target.id, line)
+      batchTimer.current = window.setTimeout(step, intervalMs)
+    }
+    step()
+  }, [client])
+
+  const stopBatch = useCallback((): void => {
+    if (batchTimer.current !== undefined) {
+      window.clearTimeout(batchTimer.current)
+      batchTimer.current = undefined
+    }
+    if (batchRunning) {
+      setBatchRunning(false)
+      client.log('批处理已停止', 'warn')
+    }
+  }, [client, batchRunning])
+
+  // —— 退出：关闭全部会话并返回 DSH 会话视图 ——
+  const exitAll = useCallback(async (): Promise<void> => {
+    for (const s of client.getState().sessions) await client.closeSession(s.id)
+    onExit?.()
+  }, [client, onExit])
+
+  // —— Log 窗口：合并宿主审计日志与客户端日志 ——
+  const refreshAudit = useCallback(async (): Promise<void> => {
+    const entries = await client.fetchAudit()
+    const mapped: LogTableEntry[] = entries.map((entry) => {
+      const ts = typeof entry.ts === 'number' ? entry.ts : Date.now()
+      const event = typeof entry.event === 'string' ? entry.event : 'event'
+      const detail = typeof entry.detail === 'string' ? entry.detail : ''
+      const account = typeof entry.account === 'string' && entry.account ? ` · ${entry.account}` : ''
+      const mode = typeof entry.mode === 'string' ? `[${entry.mode}] ` : ''
+      return { ts, source: 'host', level: event === 'deny' ? 'error' : 'info', text: `${mode}${event}: ${detail}${account}` }
+    })
+    setHostAudit(mapped)
+  }, [client])
+
+  const openLog = useCallback((): void => {
+    setDialog({ kind: 'log' })
+    void refreshAudit()
+  }, [refreshAudit])
+
+  const openDialog = useCallback((kind: DialogState): void => { setDialog(kind) }, [])
+
+  // —— 快捷键 Ctrl+N / Ctrl+P / Esc 退出确认 ——
+  actionsRef.current = { newSession, printActive }
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const key = event.key.toLowerCase()
+      if (key === 'n') { event.preventDefault(); actionsRef.current.newSession() }
+      else if (key === 'p') { event.preventDefault(); actionsRef.current.printActive() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // —— 工具栏动作分发 ——
+  const onToolbar = useCallback((action: ToolbarAction): void => {
+    switch (action) {
+      case 'new': newSession(); break
+      case 'print': printActive(); break
+      case 'connect': setDialog({ kind: 'connection' }); break
+      case 'disconnect': disconnectActive(); break
+      case 'copy': void copySelection(); break
+      case 'paste': void pasteClipboard(); break
+      case 'calculator': setDialog({ kind: 'calculator' }); break
+      case 'notepad': setDialog({ kind: 'notepad' }); break
+      case 'calendar': setDialog({ kind: 'calendar' }); break
+      case 'log': openLog(); break
+      case 'settings': setDialog({ kind: 'settings' }); break
+      case 'help': setDialog({ kind: 'help' }); break
+    }
+  }, [newSession, printActive, disconnectActive, copySelection, pasteClipboard, openLog])
+
+  // —— 菜单定义 ——
+  const menus: MenuDef[] = [
+    {
+      id: 'file', label: '文件(F)', items: [
+        { id: 'print', label: '打印(P)...', shortcut: 'Ctrl+P', onSelect: printActive },
+        { id: 'printPreview', label: 'WINDOWS 打印预览(V)', onSelect: previewPrint },
+        { id: 'printSetup', label: 'WINDOWS 打印设置(R)', onSelect: () => { client.log('打印设置请在系统打印对话框中调整'); printActive() } },
+        null,
+        { id: 'exit', label: '退出(X)', onSelect: () => { setExitConfirm(true) } },
+      ],
+    },
+    {
+      id: 'edit', label: '编辑(E)', items: [
+        { id: 'cut', label: '剪切(T)', shortcut: 'Ctrl+X', onSelect: () => { void (async () => { const ok = await (cmdRef.current?.cut() ?? Promise.resolve(false)); client.log(ok ? '已剪切' : '没有可剪切的指令输入选区', ok ? 'info' : 'warn') })() } },
+        { id: 'copy', label: '复制(C)', shortcut: 'Ctrl+C', onSelect: () => { void copySelection() } },
+        { id: 'paste', label: '粘贴(P)', shortcut: 'Ctrl+V', onSelect: () => { void pasteClipboard() } },
+        null,
+        { id: 'undo', label: '撤消(Z)', shortcut: 'Ctrl+Z', onSelect: () => { void undoEdit() } },
+        { id: 'redo', label: '恢复(Y)', shortcut: 'Ctrl+Y', onSelect: () => { void redoEdit() } },
+      ],
+    },
+    {
+      id: 'network', label: '网络(V)', items: [
+        { id: 'connect', label: '连接通信服务器(C)', onSelect: () => setDialog({ kind: 'connection' }) },
+        { id: 'disconnect', label: '断开连接(D)', disabled: !connected, onSelect: disconnectActive },
+        null,
+        { id: 'closeSession', label: '关闭当前会话窗口', disabled: session === undefined, onSelect: () => { if (session) void client.closeSession(session.id) } },
+      ],
+    },
+    {
+      id: 'view', label: '查看(V)', items: [
+        { id: 'toolbar', label: '工具栏(T)', checked: view.toolbar, onSelect: () => toggleView('toolbar') },
+        { id: 'plugins', label: '插件(P)', checked: view.plugins, onSelect: () => toggleView('plugins') },
+        { id: 'info', label: '信息栏(I)', checked: view.info, onSelect: () => toggleView('info') },
+        { id: 'messages', label: '消息栏(M)', checked: view.messages, onSelect: () => toggleView('messages') },
+      ],
+    },
+    {
+      id: 'plugins', label: '插件(P)', items: [
+        { id: '3in1', label: '3in1 Printer…', onSelect: () => { if (!view.plugins) toggleView('plugins'); setDialog({ kind: 'plugin' }) } },
+        { id: 'pluginbar', label: '显示插件工具栏', checked: view.plugins, onSelect: () => toggleView('plugins') },
+      ],
+    },
+    {
+      id: 'settings', label: '设置(T)', items: [
+        { id: 'soe', label: '放置SOE(S)', onSelect: () => startPlace('soe') },
+        { id: 'tabstop', label: '放置TAB STOP(T)', onSelect: () => startPlace('tabstop') },
+        { id: 'xmit', label: 'XMIT(X)', onSelect: () => cmdRef.current?.xmit() },
+        { id: 'sysparams', label: '放置系统参数(M)', onSelect: () => setDialog({ kind: 'params' }) },
+        { id: 'export', label: '导出系统参数', onSelect: exportParams },
+        { id: 'import', label: '导入系统参数', onSelect: () => fileInputRef.current?.click() },
+        null,
+        { id: 'batch', label: '运行批处理(R)...', onSelect: () => setDialog({ kind: 'batch' }) },
+        { id: 'stopbatch', label: '停止批处理(P)', disabled: !batchRunning, onSelect: stopBatch },
+      ],
+    },
+    {
+      id: 'tools', label: '工具(T)', items: [
+        { id: 'names', label: '批量导入姓名(B)', onSelect: () => setDialog({ kind: 'names' }) },
+        { id: 'mail', label: '发送电子邮件(S)', onSelect: sendMail },
+        { id: 'notepad', label: '记事本(N)', onSelect: () => setDialog({ kind: 'notepad' }) },
+        { id: 'calc', label: '计算器(C)', onSelect: () => setDialog({ kind: 'calculator' }) },
+        { id: 'calendar', label: '日历(D)', onSelect: () => setDialog({ kind: 'calendar' }) },
+      ],
+    },
+    {
+      id: 'window', label: '窗口(W)', items: [
+        { id: 'new', label: '新建窗口(N)', shortcut: 'Ctrl+N', onSelect: newSession },
+        { id: 'cascade', label: '层叠(C)', checked: layout === 'cascade', onSelect: () => setLayout('cascade') },
+        { id: 'tile', label: '平铺(T)', checked: layout === 'tile', onSelect: () => setLayout('tile') },
+        { id: 'icons', label: '排列图标(A)', checked: layout === 'tabs', onSelect: () => setLayout('tabs') },
+        ...(state.sessions.length > 0 ? [null] : []),
+        ...state.sessions.map((s, index) => ({
+          id: `session-${s.id}`,
+          label: `${index + 1} ${s.title} · ${s.mode === 'offline' ? '离线' : (s.serverName ?? '在线')}${s.status === 'connected' ? ' ●' : s.status === 'closed' ? ' ○' : ''}`,
+          checked: s.id === state.activeId,
+          onSelect: () => client.setActive(s.id),
+        })),
+      ],
+    },
+    {
+      id: 'help', label: '帮助(H)', items: [
+        { id: 'topics', label: '帮助主题(H)', onSelect: () => setDialog({ kind: 'help' }) },
+        { id: 'wizard', label: '显示 SkyTerm 向导(W)...', onSelect: () => setDialog({ kind: 'wizard' }) },
+        { id: 'tech', label: '标题显示技术参数', checked: showTech, onSelect: () => setShowTech((v) => !v) },
+        { id: 'log', label: '显示Log窗口', onSelect: openLog },
+        null,
+        { id: 'about', label: '关于 SkyTerm(A)...', onSelect: () => setDialog({ kind: 'about' }) },
+      ],
+    },
+  ]
+
+  // —— 标题栏文本 ——
+  const serverProfile = session?.serverId ? cfg.servers.find((s) => s.id === session.serverId) : undefined
+  const titleHost = !session ? '未连接' : session.mode === 'offline' ? '离线模拟器' : `${serverProfile?.host ?? session.serverName ?? '在线主机'}:${serverProfile?.port ?? ''}`
+  const titleText = `${titleHost}${session?.account ? ` (工作号: ${session.account})` : ''}${session ? ` — [${session.title}]` : ''}`
+  const techText = session
+    ? ` · ${cfg.cols}×${cfg.rows} · ${session.mode} · ${session.status} · ${session.id.slice(0, 8)}`
+    : ` · ${cfg.cols}×${cfg.rows}`
+  const lastLogs = state.logs.slice(-2)
+  const logEntries: LogTableEntry[] = [
+    ...state.logs.map((entry): LogTableEntry => ({ ts: entry.ts, source: 'client', level: entry.level, text: entry.text })),
+    ...hostAudit,
+  ].sort((a, b) => a.ts - b.ts)
+
+  // —— 渲染终端窗格 ——
+  const renderPane = (s: SessionRecord, index: number, standalone: boolean): ReactElement => {
+    const isActive = s.id === state.activeId
+    const paneStyle: CSSProperties | undefined = layout === 'cascade' && !standalone
+      ? ({ '--skyterm-i': index, zIndex: isActive ? 100 + index : index + 1 } as CSSProperties)
+      : undefined
+    return (
+      <div
+        key={s.id}
+        className={`skyterm-pane${isActive ? ' skyterm-pane-active' : ''}`}
+        style={paneStyle}
+        onMouseDown={() => { if (!isActive) client.setActive(s.id) }}
+      >
+        {!standalone ? (
+          <div className="skyterm-pane-head">
+            <span className="skyterm-pane-dot" data-status={s.status} />
+            <span className="skyterm-pane-title">{index + 1} {s.title}</span>
+            <span className="skyterm-pane-status">{statusLabel(s.status)}</span>
+            <button type="button" className="skyterm-pane-close" aria-label={`关闭 ${s.title}`} onClick={(e) => { e.stopPropagation(); void client.closeSession(s.id) }}>×</button>
+          </div>
+        ) : null}
+        <div className="skyterm-canvas-wrap" style={{ background: theme.background }}>
           <TerminalCanvas
-            output={state.output}
+            output={s.output}
             theme={theme}
             fontSize={cfg.fontSize}
             cols={cfg.cols}
             rows={cfg.rows}
-            sessionId={state.snapshot?.sessionId}
-            clearKey={clearKey}
+            sessionId={s.id}
+            clearKey={isActive ? clearKey : undefined}
+            onCursor={isActive ? (row, col) => setCursor({ row, col }) : undefined}
+            onApi={(api) => {
+              if (api) termApis.current.set(s.id, api)
+              else termApis.current.delete(s.id)
+            }}
+            onGridClick={placeMode?.sessionId === s.id ? (row, col) => onGridClick(s.id, row, col) : undefined}
           />
         </div>
       </div>
+    )
+  }
 
+  return (
+    <div className="skyterm-panel">
+      {/* 标题栏 */}
+      <div className="skyterm-titlebar">
+        <div className="skyterm-brand">
+          <span className="skyterm-brand-mark" aria-hidden="true">&gt;_</span>
+          <span className="skyterm-brand-name">SkyTerm</span>
+        </div>
+        <span className="skyterm-titletext">{titleText}{showTech ? techText : ''}</span>
+        <span className="skyterm-spacer" />
+        <select
+          className="skyterm-select skyterm-titlebar-select"
+          value={skin}
+          onChange={(e) => updateSkin(e.target.value as SkinMode)}
+          aria-label="终端皮肤"
+        >
+          {SKINS.map((s) => <option key={s} value={s}>{SKIN_LABELS[s]}</option>)}
+        </select>
+      </div>
+
+      {/* 菜单栏 */}
+      <MenuBar menus={menus} />
+
+      {/* 工具栏 */}
+      {view.toolbar ? <Toolbar connected={connected} hasSession={session !== undefined} onAction={onToolbar} /> : null}
+
+      {/* 插件栏 */}
+      {view.plugins ? (
+        <div className="skyterm-pluginbar">
+          <span className="skyterm-pluginbar-label">插件</span>
+          <button type="button" className="skyterm-pluginbtn" onClick={() => setDialog({ kind: 'plugin' })} title="3in1 Printer 插件（打印 / 邮件 / 传真）">
+            <Icon name="print" size={13} /> 3in1 Printer
+          </button>
+        </div>
+      ) : null}
+
+      {/* 会话标签 */}
+      {state.sessions.length > 0 ? (
+        <div className="skyterm-tabs" role="tablist" aria-label="会话窗口">
+          {state.sessions.map((s, index) => (
+            <div
+              key={s.id}
+              role="tab"
+              aria-selected={s.id === state.activeId}
+              className="skyterm-tab"
+              data-active={s.id === state.activeId}
+              onClick={() => client.setActive(s.id)}
+            >
+              <span className="skyterm-tab-dot" data-status={s.status} />
+              <span className="skyterm-tab-label">{index + 1} {s.title}</span>
+              <button
+                type="button"
+                className="skyterm-tab-close"
+                aria-label={`关闭 ${s.title}`}
+                onClick={(e) => { e.stopPropagation(); void client.closeSession(s.id) }}
+              >×</button>
+            </div>
+          ))}
+          <button type="button" className="skyterm-tab-add" title="新建窗口 (Ctrl+N)" aria-label="新建窗口" onClick={newSession}>＋</button>
+        </div>
+      ) : null}
+
+      {/* 工作区：终端 + 可选信息栏 */}
+      <div className="skyterm-workspace-row">
+        <div className={`skyterm-workspace${layout !== 'tabs' && state.sessions.length > 0 ? ' skyterm-workspace-multi' : ''}`} data-layout={layout}>
+          {state.sessions.length === 0 ? (
+            <div className="skyterm-emptystate">
+              <div className="skyterm-emptystate-mark" aria-hidden="true">&gt;_</div>
+              <h2 className="skyterm-emptystate-title">SkyTerm · ETERM 终端工作台</h2>
+              <p className="skyterm-emptystate-desc">离线练习即开即用，或连接已登记的远程主机办理在线业务。</p>
+              <div className="skyterm-emptystate-actions">
+                <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={() => { void client.connect({ mode: 'offline', cols: cfg.cols, rows: cfg.rows }) }}>开始离线练习</button>
+                <button type="button" className="skyterm-btn" onClick={() => setDialog({ kind: 'connection' })}>连接通信服务器…</button>
+                <button type="button" className="skyterm-btn" onClick={() => setDialog({ kind: 'wizard' })}>新手向导</button>
+              </div>
+            </div>
+          ) : layout === 'tabs' && session ? (
+            renderPane(session, state.sessions.findIndex((s) => s.id === session.id), true)
+          ) : (
+            state.sessions.map((s, index) => renderPane(s, index, false))
+          )}
+          {placeMode ? <div className="skyterm-place-banner">请在终端画面中点击放置 {placeMode.kind === 'soe' ? 'SOE' : 'TAB STOP'}（Esc 取消）</div> : null}
+        </div>
+
+        {view.info ? (
+          <aside className="skyterm-infobar" aria-label="信息栏">
+            <div className="skyterm-infobar-head">
+              <div className="skyterm-infobar-tabs" role="tablist">
+                {(['酒店', '租车', '航空公司'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={infoTab === tab}
+                    className="skyterm-infobar-tab"
+                    data-active={infoTab === tab}
+                    onClick={() => setInfoTab(tab)}
+                  >{tab}</button>
+                ))}
+              </div>
+              <button type="button" className="skyterm-iconbtn" aria-label="关闭信息栏" onClick={() => toggleView('info')}>×</button>
+            </div>
+            <div className="skyterm-infobar-body">
+              {infoTab === '航空公司' ? (
+                <>
+                  <div className="skyterm-infobar-hint">点击航司行插入 <code>CO:代码</code> 查询指令</div>
+                  {AIRLINES.map(([code, name]) => (
+                    <button key={code} type="button" className="skyterm-airline" onClick={() => insertText(`CO:${code}`)}>
+                      <span className="skyterm-airline-code">{code}</span><span>{name}</span>
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <div className="skyterm-empty skyterm-infobar-empty">
+                  {infoTab}信息源未接入。<br />eTerm 的{infoTab}内容由第三方订阅提供，SkyTerm 当前版本不包含该数据源。
+                </div>
+              )}
+            </div>
+          </aside>
+        ) : null}
+      </div>
+
+      {/* 消息栏 */}
+      {view.messages ? (
+        <div className="skyterm-messagebar" aria-label="消息栏">
+          {lastLogs.length === 0 ? <span className="skyterm-messagebar-empty">消息栏：暂无消息</span> : lastLogs.map((entry, idx) => (
+            <div key={`${entry.ts}-${idx}`} className="skyterm-messagebar-line" data-level={entry.level}>
+              <span className="skyterm-messagebar-time">{new Date(entry.ts).toLocaleTimeString('zh-CN', { hour12: false })}</span>
+              <span>{entry.text}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {/* 指令 composer */}
+      <CommandBar
+        ref={cmdRef}
+        onSubmit={sendLine}
+        placeholder={connected ? '输入 ETERM 指令，如 AV:PEKSHA/27DEC' : '未连接 — 请通过「网络 → 连接通信服务器」或工具栏连接'}
+        disabled={!connected}
+        onOverwriteChange={setOverwrite}
+        tabStops={tabStops}
+      />
+
+      {/* 快捷指令 chips */}
       <div className="skyterm-quick">
-        <span className="skyterm-quick-label">{t('quickCommands')}</span>
-        {QUICK_COMMANDS[mode].map((command) => (
+        <span className="skyterm-quick-label">{session?.mode === 'online' ? '常用' : '离线练习'}</span>
+        {(session?.mode === 'online'
+          ? ['AV:PEKSHA/27DEC', 'RT:H3K2LM', 'DETR:TN/999-1234567890', 'SY:CA123/27DEC', 'PD:ALL']
+          : ['AV:PEKSHA/27DEC', 'RT:H3K2LM', 'PAT:A*CNY', 'SY:CA123/27DEC', 'PD:ALL']
+        ).map((command) => (
           <button
             key={command}
             type="button"
             className="skyterm-chip"
             title={`执行 ${command}`}
             disabled={!connected}
-            onClick={() => runQuick(command)}
+            onClick={() => sendLine(command)}
           >{command}</button>
         ))}
+        <span className="skyterm-spacer" />
+        <button type="button" className="skyterm-chip skyterm-chip-ghost" title="清屏" onClick={() => setClearKey((k) => k + 1)}>清屏</button>
       </div>
 
-      <CommandBar
-        onSubmit={(line) => { void client.send(line) }}
-        placeholder={connected ? t('commandPlaceholder') : t('disconnectedHint')}
-        disabled={!connected}
+      {/* 状态栏（仿 eTerm 状态栏分段） */}
+      <div className="skyterm-statusbar" role="status">
+        <span className="skyterm-status-seg">系统打印机 {sysParams.printer || '未定义'}</span>
+        <span className="skyterm-status-seg">本地打印机状态:不可用</span>
+        <span className="skyterm-status-seg">{connected ? '键盘可用' : '键盘锁定'}</span>
+        <span className="skyterm-status-seg">行: {session ? cursor.row : 0}</span>
+        <span className="skyterm-status-seg">列: {session ? cursor.col : 0}</span>
+        <span className="skyterm-status-seg">{overwrite ? '改写' : '插入'}</span>
+        {soe && soe.sessionId === state.activeId ? <span className="skyterm-status-seg">SOE 行{soe.row} 列{soe.col}</span> : null}
+        {tabStops.length > 0 ? <span className="skyterm-status-seg">TAB {tabStops.join(',')}</span> : null}
+        <span className="skyterm-spacer" />
+        <span className="skyterm-status-seg skyterm-status-conn" data-connected={connected}>
+          {session ? (session.status === 'connected' ? (session.mode === 'online' ? '已连接服务器' : '已连接离线模拟器') : statusLabel(session.status)) : '未连接'}
+        </span>
+      </div>
+
+      {/* 隐藏的文件选择（导入系统参数） */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file) void importParamsFile(file)
+          e.target.value = ''
+        }}
       />
 
-      <div className="skyterm-statusline">
-        <span className="skyterm-status" data-status={status}>{t(`status${status[0]!.toUpperCase()}${status.slice(1)}`)}</span>
-        <span className="skyterm-statusline-sep">·</span>
-        <span className="skyterm-statusline-item">
-          {mode === 'offline' ? t('offlineLabel') : `${t('onlineLabel')}${selectedServerName ? ` · ${selectedServerName}` : ''}`}
-        </span>
-        <span className="skyterm-statusline-sep">·</span>
-        <span className="skyterm-statusline-item">{cfg.cols}×{cfg.rows}</span>
-        {state.error ? (
-          <>
-            <span className="skyterm-statusline-sep">·</span>
-            <span className="skyterm-statusline-item skyterm-statusline-error">{state.error}</span>
-          </>
-        ) : null}
-        <span className="skyterm-spacer" />
-        <span className="skyterm-statusline-item"><kbd className="skyterm-kbd">Tab</kbd> {t('hintTab')}</span>
-        <span className="skyterm-statusline-item"><kbd className="skyterm-kbd">↑↓</kbd> {t('hintHistory')}</span>
-        <span className="skyterm-statusline-item"><kbd className="skyterm-kbd">Enter</kbd> {t('hintEnter')}</span>
-      </div>
+      {/* 对话框 */}
+      {dialog?.kind === 'connection' ? (
+        <ConnectionDialog
+          initialMode={cfg.servers.length > 0 ? 'online' : cfg.defaultMode}
+          servers={cfg.servers}
+          onClose={() => setDialog(undefined)}
+          onConnect={connectRequest}
+        />
+      ) : null}
+      {dialog?.kind === 'printPreview' ? (
+        <PrintPreviewDialog
+          text={dialog.text}
+          onClose={() => setDialog(undefined)}
+          onPrint={() => { printText(dialog.text); setDialog(undefined) }}
+        />
+      ) : null}
+      {dialog?.kind === 'notepad' ? <NotepadDialog onClose={() => setDialog(undefined)} /> : null}
+      {dialog?.kind === 'calculator' ? <CalculatorDialog onClose={() => setDialog(undefined)} /> : null}
+      {dialog?.kind === 'calendar' ? <CalendarDialog onClose={() => setDialog(undefined)} /> : null}
+      {dialog?.kind === 'batch' ? (
+        <BatchDialog running={batchRunning} onClose={() => setDialog(undefined)} onStart={startBatch} onStop={stopBatch} />
+      ) : null}
+      {dialog?.kind === 'names' ? (
+        <NamesImportDialog onClose={() => setDialog(undefined)} onSend={(command) => { sendLine(command); setDialog(undefined) }} />
+      ) : null}
+      {dialog?.kind === 'params' ? (
+        <SystemParamsDialog
+          params={sysParams}
+          onClose={() => setDialog(undefined)}
+          onSave={saveSysParams}
+          onInsert={insertText}
+        />
+      ) : null}
+      {dialog?.kind === 'wizard' ? (
+        <WizardDialog
+          serverCount={cfg.servers.length}
+          onClose={() => setDialog(undefined)}
+          onOffline={() => { void client.connect({ mode: 'offline', cols: cfg.cols, rows: cfg.rows }) }}
+          onOpenConnection={() => setDialog({ kind: 'connection' })}
+        />
+      ) : null}
+      {dialog?.kind === 'about' ? <AboutDialog version={APP_VERSION} onClose={() => setDialog(undefined)} /> : null}
+      {dialog?.kind === 'plugin' ? (
+        <PluginDialog
+          onClose={() => setDialog(undefined)}
+          onPrint={printActive}
+          onEmail={sendMail}
+          onFax={() => client.log('传真未配置：需要外接传真网关 / 调制解调器', 'warn')}
+        />
+      ) : null}
+      {dialog?.kind === 'log' ? (
+        <LogDialog entries={logEntries} onClose={() => setDialog(undefined)} onRefresh={() => { void refreshAudit() }} />
+      ) : null}
+      {dialog?.kind === 'help' ? <HelpDialog onClose={() => setDialog(undefined)} /> : null}
+      {dialog?.kind === 'settings' ? (
+        <Dialog title="SkyTerm 设置" onClose={() => { setDialog(undefined); void client.refreshConfig().then((c) => { setCfg(c); setSkin(c.skin) }) }} width={900} className="skyterm-settings-modal">
+          <div className="skyterm-settings-dialog">
+            <SkyTermSettings client={client} t={t} />
+          </div>
+        </Dialog>
+      ) : null}
+
+      {exitConfirm ? (
+        <div className="skyterm-modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setExitConfirm(false) }}>
+          <div className="skyterm-modal" role="dialog" aria-modal="true" aria-label="退出 SkyTerm" style={{ maxWidth: 400 }}>
+            <div className="skyterm-modal-head"><h3 className="skyterm-modal-title">退出 SkyTerm</h3></div>
+            <div className="skyterm-modal-body">
+              <p className="skyterm-card-desc">将断开并关闭全部 {state.sessions.length} 个会话，并返回 DSH 会话视图。未封口的 PNR 修改不会保存。</p>
+            </div>
+            <div className="skyterm-modal-foot">
+              <button type="button" className="skyterm-btn" onClick={() => setExitConfirm(false)}>取消</button>
+              <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={() => { setExitConfirm(false); void exitAll() }}>退出</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
+  )
+}
+
+// ============================================================================
+// 批量导入姓名对话框（工具 → 批量导入姓名）
+// ============================================================================
+
+function NamesImportDialog({ onClose, onSend }: { readonly onClose: () => void; readonly onSend: (command: string) => void }): ReactElement {
+  const [text, setText] = useState('WANG/LI\nZHANG/SAN')
+  const [error, setError] = useState<string | undefined>(undefined)
+
+  const submit = (): void => {
+    const names = text.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+    if (names.length === 0) { setError('请输入至少一个姓名，每行一个，格式：姓/名（如 WANG/LI）'); return }
+    const invalid = names.find((name) => !/^[A-Za-z\u4e00-\u9fa5]+\/[A-Za-z\u4e00-\u9fa5]+$/.test(name))
+    if (invalid) { setError(`姓名格式无效：「${invalid}」，应为 姓/名，如 WANG/LI`); return }
+    const command = `NM:${names.map((name, index) => `${index + 1}${name.toUpperCase()}`).join(' ')}`
+    setError(undefined)
+    onSend(command)
+  }
+
+  const names = text.split('\n').map((l) => l.trim()).filter((l) => l.length > 0)
+  const preview = names.length > 0 && !names.some((n) => !/^[A-Za-z\u4e00-\u9fa5]+\/[A-Za-z\u4e00-\u9fa5]+$/.test(n))
+    ? `NM:${names.map((name, index) => `${index + 1}${name.toUpperCase()}`).join(' ')}`
+    : ''
+
+  return (
+    <Dialog
+      title="批量导入姓名"
+      onClose={onClose}
+      width={560}
+      footer={<>
+        <span className="skyterm-dialog-meta">将生成 NM 姓名组指令并发送到当前会话</span>
+        <button type="button" className="skyterm-btn" onClick={onClose}>取消</button>
+        <button type="button" className="skyterm-btn skyterm-btn-primary" onClick={submit}>导入并发送</button>
+      </>}
+    >
+      <div className="skyterm-form-stack">
+        <label className="skyterm-field">
+          <span className="skyterm-field-label">每行一个旅客姓名，格式：姓/名（如 WANG/LI）</span>
+          <textarea className="skyterm-textarea" rows={6} value={text} spellCheck={false} onChange={(e) => { setText(e.target.value); setError(undefined) }} />
+        </label>
+        {error ? <div className="skyterm-form-error">{error}</div> : null}
+        {preview ? <div className="skyterm-commandpreview"><span className="skyterm-quick-label">预览</span><code>{preview}</code></div> : null}
+      </div>
+    </Dialog>
   )
 }

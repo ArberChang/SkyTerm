@@ -283,6 +283,8 @@ var OfflineAdapter = class {
   }
   send(data) {
     const cmd = parseCommand(data);
+    this.emit(`\x1B[1m\u276F\x1B[0m ${data}\r
+`);
     const scenario = resolveScenario(cmd, this.scenarios);
     const reply = scenario ? scenario.reply(cmd) : "";
     if (reply) this.emit(reply + "\r\n");
@@ -958,6 +960,8 @@ var SkyTermHost = class {
       case "saveConfig":
         this.config = saveConfig(mergeConfig(this.config, body.config));
         return { config: this.config };
+      case "audit":
+        return { entries: this.audit.read().slice(-300) };
       default:
         throw new Error(`\u672A\u77E5\u64CD\u4F5C: ${String(body.action)}`);
     }

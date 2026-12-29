@@ -1,10 +1,9 @@
 /**
  * SkyTerm 全局样式（skyterm- 前缀）。
  *
- * 设计基线：
- * - 颜色全部取 DSH design token（--dsw-* / --dsh-*），浅色 / 深色 / 系统主题自动适配；
- * - 版式参考 Claude Code CLI：终端优先、克制的 chrome、等宽指令输入、底部状态行与快捷键提示；
- * - 圆角、字号、间距统一，焦点态与 hover 态明确，保证键盘与鼠标都可用。
+ * 版式模仿 eTerm 3（菜单栏 / 工具栏 / 插件栏 / 会话标签 / 信息栏 / 消息栏 /
+ * 状态栏），颜色、边框、圆角全部使用 DSH design token（--dsw-* / --dsh-*），
+ * 浅色 / 深色 / 系统主题自动适配。
  */
 
 export const SKYTERM_CSS = `
@@ -20,6 +19,7 @@ export const SKYTERM_CSS = `
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
@@ -27,98 +27,548 @@ export const SKYTERM_CSS = `
   line-height: 20px;
 }
 
-/* ============ 顶部标题栏 ============ */
-.skyterm-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
-  flex-wrap: wrap;
-}
-
-.skyterm-brand {
+/* ============ 标题栏 ============ */
+.skyterm-titlebar {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  padding: 5px 12px;
+  min-height: 34px;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
+
+.skyterm-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
 
 .skyterm-brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 7px;
   background: var(--dsw-alias-bg-module-platform);
   color: var(--dsw-alias-label-primary);
   font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: -0.5px;
   flex: none;
 }
 
-.skyterm-brand-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-  white-space: nowrap;
-}
+.skyterm-brand-name { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); white-space: nowrap; }
 
-.skyterm-brand-sub {
-  font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
+.skyterm-titletext {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .skyterm-spacer { flex: 1; }
 
-/* ============ 分段控件（模式切换） ============ */
-.skyterm-seg {
-  display: inline-flex;
+/* ============ 菜单栏 ============ */
+.skyterm-menubar {
+  position: relative;
+  z-index: 70;
+  display: flex;
   align-items: center;
-  padding: 2px;
-  gap: 2px;
-  border-radius: 9px;
-  background: var(--dsw-alias-bg-module-platform);
-  border: 1px solid var(--dsw-alias-border-l1);
+  flex-wrap: wrap;
+  padding: 1px 6px;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
 }
 
-.skyterm-seg-btn {
+.skyterm-menu { position: relative; }
+
+.skyterm-menubtn {
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  font: inherit;
-  font-size: 12px;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12.5px;
   line-height: 18px;
-  padding: 4px 10px;
-  border-radius: 7px;
+  padding: 5px 8px;
+  border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s ease, color 0.12s ease;
 }
-.skyterm-seg-btn:hover { color: var(--dsw-alias-label-primary); }
-.skyterm-seg-btn[data-active='true'] {
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
-  font-weight: 500;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
-}
-.skyterm-seg-btn:focus-visible {
-  outline: 2px solid var(--dsw-alias-border-selected);
-  outline-offset: 1px;
+.skyterm-menubtn:hover,
+.skyterm-menubtn[data-open='true'] { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-menubtn:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -1px; }
+
+.skyterm-dropdown {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  min-width: 236px;
+  padding: 5px;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.2);
+  z-index: 90;
 }
 
-/* ============ 表单控件 ============ */
+.skyterm-menuitem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 18px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+.skyterm-menuitem:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-menuitem:disabled { opacity: 0.4; cursor: default; }
+.skyterm-menuitem[data-separator='true'] { margin-top: 8px; position: relative; }
+.skyterm-menuitem[data-separator='true']::before {
+  content: '';
+  position: absolute;
+  left: 6px; right: 6px; top: -5px;
+  height: 1px;
+  background: var(--dsw-alias-border-l2);
+}
+.skyterm-menu-sep { height: 1px; margin: 4px 6px; background: var(--dsw-alias-border-l2); }
+.skyterm-menuitem-check { width: 14px; flex: none; font-size: 11px; color: var(--dsw-alias-label-primary); text-align: center; }
+.skyterm-menuitem-label { flex: 1; }
+.skyterm-menuitem-shortcut { margin-left: 20px; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+
+/* ============ 工具栏 ============ */
+.skyterm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  overflow-x: auto;
+}
+
+.skyterm-toolbar-cell { display: inline-flex; align-items: center; flex: none; }
+.skyterm-toolbar-sep { width: 1px; height: 18px; margin: 0 5px; background: var(--dsw-alias-border-l2); }
+
+.skyterm-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  flex: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.skyterm-iconbtn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.skyterm-iconbtn:disabled { opacity: 0.36; cursor: not-allowed; }
+.skyterm-iconbtn:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -1px; }
+.skyterm-icon { display: block; flex: none; }
+
+/* ============ 插件栏 ============ */
+.skyterm-pluginbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  min-height: 28px;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+.skyterm-pluginbar-label { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-pluginbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.skyterm-pluginbtn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+/* ============ 会话标签 ============ */
+.skyterm-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px 0;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  overflow-x: auto;
+}
+
+.skyterm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 10px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  position: relative;
+  top: 1px;
+}
+.skyterm-tab:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.skyterm-tab[data-active='true'] {
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-border-l2);
+  border-top: 2px solid var(--dsw-alias-state-business-primary);
+  font-weight: 500;
+}
+.skyterm-tab-dot, .skyterm-pane-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); flex: none; display: inline-block; }
+.skyterm-tab-dot[data-status='connected'], .skyterm-pane-dot[data-status='connected'] { background: var(--dsw-alias-state-success-primary); }
+.skyterm-tab-dot[data-status='error'], .skyterm-pane-dot[data-status='error'] { background: var(--dsw-alias-state-error-primary); }
+.skyterm-tab-dot[data-status='connecting'], .skyterm-tab-dot[data-status='reconnecting'], .skyterm-pane-dot[data-status='connecting'], .skyterm-pane-dot[data-status='reconnecting'] { background: var(--dsw-alias-state-warn-primary); }
+.skyterm-tab-close {
+  border: none; background: transparent; color: var(--dsw-alias-label-tertiary);
+  font-size: 14px; line-height: 14px; padding: 0 2px; border-radius: 4px; cursor: pointer;
+}
+.skyterm-tab-close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.skyterm-tab-add {
+  border: none; background: transparent; color: var(--dsw-alias-label-secondary);
+  font-size: 15px; line-height: 18px; padding: 3px 8px; border-radius: 6px; cursor: pointer; flex: none;
+}
+.skyterm-tab-add:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+
+/* ============ 工作区 ============ */
+.skyterm-workspace-row { flex: 1; min-height: 0; display: flex; background: var(--dsw-alias-bg-base); }
+
+.skyterm-workspace {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 6px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+}
+
+.skyterm-workspace[data-layout='tile'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+
+.skyterm-workspace[data-layout='cascade'] { display: block; }
+.skyterm-workspace[data-layout='cascade'] .skyterm-pane {
+  position: absolute;
+  width: 78%;
+  height: 80%;
+  left: calc(5% + var(--skyterm-i, 0) * 26px);
+  top: calc(4% + var(--skyterm-i, 0) * 22px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+}
+
+.skyterm-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+}
+.skyterm-workspace[data-layout='tile'] .skyterm-pane-active,
+.skyterm-workspace[data-layout='cascade'] .skyterm-pane-active {
+  border-color: var(--dsw-alias-state-business-primary);
+}
+
+.skyterm-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  flex: none;
+}
+.skyterm-pane-title { font-weight: 500; color: var(--dsw-alias-label-primary); }
+.skyterm-pane-status { flex: 1; text-align: right; color: var(--dsw-alias-label-tertiary); }
+.skyterm-pane-close {
+  border: none; background: transparent; color: var(--dsw-alias-label-tertiary);
+  font-size: 14px; line-height: 14px; padding: 0 3px; border-radius: 4px; cursor: pointer;
+}
+.skyterm-pane-close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+
+.skyterm-canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  padding: 8px 6px 6px 10px;
+  background: var(--skyterm-term-bg, #f6f8fa);
+}
+.skyterm-canvas { flex: 1; min-width: 0; min-height: 0; }
+.skyterm-canvas .xterm { height: 100%; }
+.skyterm-canvas .xterm-viewport { background: transparent !important; }
+
+.skyterm-place-banner {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-state-warn-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-state-warn-primary);
+  font-size: 12px;
+  line-height: 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* 空状态 */
+.skyterm-emptystate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 32px;
+}
+.skyterm-emptystate-mark {
+  width: 46px; height: 46px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 17px; font-weight: 700;
+}
+.skyterm-emptystate-title { margin: 4px 0 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-emptystate-desc { margin: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); max-width: 420px; }
+.skyterm-emptystate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+
+/* ============ 信息栏 ============ */
+.skyterm-infobar {
+  width: 256px;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+}
+.skyterm-infobar-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 0 6px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+.skyterm-infobar-tabs { display: flex; flex: 1; gap: 2px; }
+.skyterm-infobar-tab {
+  border: none; background: transparent;
+  padding: 6px 8px;
+  font: inherit; font-size: 12px; line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.skyterm-infobar-tab:hover { color: var(--dsw-alias-label-primary); }
+.skyterm-infobar-tab[data-active='true'] {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+  border-bottom-color: var(--dsw-alias-state-business-primary);
+}
+.skyterm-infobar-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 6px; }
+.skyterm-infobar-hint { padding: 2px 6px 8px; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-infobar-hint code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 10.5px; }
+.skyterm-airline {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 5px 8px; border: none; border-radius: 6px;
+  background: transparent; color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 12px; line-height: 18px; text-align: left; cursor: pointer;
+}
+.skyterm-airline:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-airline-code { width: 28px; flex: none; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-weight: 600; font-size: 11.5px; color: var(--dsw-alias-state-business-primary); }
+.skyterm-infobar-empty { margin: 4px; padding: 16px 12px; line-height: 19px; }
+
+/* ============ 消息栏 ============ */
+.skyterm-messagebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 14px;
+  max-height: 64px;
+  overflow-y: auto;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  font-size: 11.5px;
+  line-height: 17px;
+}
+.skyterm-messagebar-line { display: flex; gap: 8px; color: var(--dsw-alias-label-secondary); }
+.skyterm-messagebar-line[data-level='warn'] { color: var(--dsw-alias-state-warn-primary); }
+.skyterm-messagebar-line[data-level='error'] { color: var(--dsw-alias-state-error-primary); }
+.skyterm-messagebar-time { flex: none; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 10.5px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-messagebar-empty { color: var(--dsw-alias-label-tertiary); }
+
+/* ============ composer ============ */
+.skyterm-composer { position: relative; padding: 4px 12px 6px; background: var(--dsw-alias-bg-base); }
+
+.skyterm-suggest {
+  position: absolute;
+  left: 12px; right: 12px;
+  bottom: calc(100% - 2px);
+  z-index: 30;
+  padding: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.skyterm-suggest-item {
+  display: flex; align-items: baseline; gap: 10px; width: 100%;
+  text-align: left; border: none; background: transparent; font: inherit;
+  padding: 6px 9px; border-radius: 7px; cursor: pointer; color: var(--dsw-alias-label-primary);
+}
+.skyterm-suggest-item:hover,
+.skyterm-suggest-item[data-active='true'] { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-suggest-verb { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; font-weight: 600; min-width: 52px; }
+.skyterm-suggest-name { font-size: 12px; color: var(--dsw-alias-label-primary); white-space: nowrap; }
+.skyterm-suggest-syntax {
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 11px; color: var(--dsw-alias-label-tertiary);
+  margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.skyterm-inputrow {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 38px;
+  padding: 3px 6px 3px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.skyterm-inputrow:focus-within {
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-border-selected) 20%, transparent);
+}
+.skyterm-inputrow[data-disabled='true'] { opacity: 0.6; }
+
+.skyterm-prompt {
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 14px; font-weight: 700;
+  color: var(--dsw-alias-state-business-primary);
+  user-select: none; flex: none;
+}
+
+.skyterm-commandinput {
+  flex: 1; min-width: 0; height: 28px;
+  border: none; outline: none; background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 13px; line-height: 28px; padding: 0;
+}
+.skyterm-commandinput::placeholder { color: var(--dsw-alias-label-tertiary); }
+.skyterm-commandinput:disabled { cursor: not-allowed; }
+.skyterm-composer .skyterm-btn { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
+
+.skyterm-danger {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px 0;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px; line-height: 18px;
+}
+
+/* quick chips */
+.skyterm-quick {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 2px 12px 6px;
+  background: var(--dsw-alias-bg-base);
+}
+.skyterm-quick-label { font-size: 11px; color: var(--dsw-alias-label-tertiary); margin-right: 2px; white-space: nowrap; }
+.skyterm-chip {
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 11px; line-height: 16px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.skyterm-chip:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l3); }
+.skyterm-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.skyterm-chip-ghost { border-color: transparent; }
+
+/* ============ 状态栏 ============ */
+.skyterm-statusbar {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-height: 24px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.skyterm-status-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-right: 1px solid var(--dsw-alias-border-l2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.skyterm-status-conn { color: var(--dsw-alias-label-secondary); border-right: none; border-left: 1px solid var(--dsw-alias-border-l2); }
+.skyterm-status-conn[data-connected='true'] { color: var(--dsw-alias-state-success-primary); }
+
+/* ============ 通用按钮 / 表单（设置页与对话框共用） ============ */
 .skyterm-select,
 .skyterm-input,
 .skyterm-input-narrow {
   height: 32px;
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
@@ -141,288 +591,56 @@ export const SKYTERM_CSS = `
 .skyterm-select:disabled { opacity: 0.5; cursor: not-allowed; }
 .skyterm-input { flex: 1; min-width: 120px; }
 .skyterm-input-narrow { width: 92px; }
-.skyterm-select { cursor: pointer; height: 32px; }
-.skyterm-toolbar .skyterm-select { height: 28px; line-height: 26px; font-size: 12px; padding: 0 8px; border-radius: 7px; }
+.skyterm-select { cursor: pointer; }
+.skyterm-titlebar-select { height: 24px; line-height: 22px; font-size: 11.5px; padding: 0 6px; border-radius: 6px; flex: none; }
 
-/* ============ 按钮 ============ */
 .skyterm-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 14px;
   border-radius: 8px;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
+  font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 500;
   border: 1px solid var(--dsw-alias-border-l2);
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-  white-space: nowrap;
+  cursor: pointer; white-space: nowrap;
   transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
 }
-.skyterm-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
 .skyterm-btn:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 .skyterm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-.skyterm-btn-primary {
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-inverted);
-  border-color: transparent;
-}
+.skyterm-btn-primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-inverted); border-color: transparent; }
 .skyterm-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
-.skyterm-btn-primary:disabled { background: var(--dsw-alias-button-primary-fill); }
-
-.skyterm-btn-danger {
-  background: transparent;
-  color: var(--dsw-alias-state-error-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent);
-}
-.skyterm-btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
-}
-
+.skyterm-btn-danger { background: transparent; color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); }
+.skyterm-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
 .skyterm-btn-sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
 .skyterm-btn-ghost { background: transparent; border-color: transparent; color: var(--dsw-alias-label-secondary); }
-.skyterm-btn-ghost:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 
-.skyterm-toolbar .skyterm-btn { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 7px; }
-
-/* ============ 状态 ============ */
-.skyterm-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 18px;
+.skyterm-seg {
+  display: inline-flex; align-items: center; padding: 2px; gap: 2px;
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-module-platform);
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+.skyterm-seg-btn {
+  appearance: none; border: none; background: transparent;
   color: var(--dsw-alias-label-secondary);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  font: inherit; font-size: 12px; line-height: 18px;
+  padding: 4px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.skyterm-status::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--dsw-alias-state-idle-primary);
-  flex: none;
-}
-.skyterm-status[data-status='connected'] { color: var(--dsw-alias-state-success-primary); }
-.skyterm-status[data-status='connected']::before { background: var(--dsw-alias-state-success-primary); }
-.skyterm-status[data-status='error'] { color: var(--dsw-alias-state-error-primary); }
-.skyterm-status[data-status='error']::before { background: var(--dsw-alias-state-error-primary); }
-.skyterm-status[data-status='reconnecting'],
-.skyterm-status[data-status='connecting'] { color: var(--dsw-alias-state-warn-primary); }
-.skyterm-status[data-status='reconnecting']::before,
-.skyterm-status[data-status='connecting']::before {
-  background: var(--dsw-alias-state-warn-primary);
-  animation: skyterm-pulse 1.1s ease-in-out infinite;
-}
-
-@keyframes skyterm-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-
-/* ============ 终端区 ============ */
-.skyterm-terminal-shell {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  padding: 12px 16px 6px;
+.skyterm-seg-btn:hover { color: var(--dsw-alias-label-primary); }
+.skyterm-seg-btn[data-active='true'] {
   background: var(--dsw-alias-bg-base);
-}
-
-.skyterm-terminal-card {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-md, 12px);
-  overflow: hidden;
-  padding: 10px 8px 6px 12px;
-  transition: background 0.15s ease;
-}
-
-.skyterm-canvas {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-}
-.skyterm-canvas .xterm { height: 100%; }
-.skyterm-canvas .xterm-viewport { background: transparent !important; }
-
-/* ============ 指令输入区（Claude Code 风格 composer） ============ */
-.skyterm-composer {
-  position: relative;
-  padding: 6px 16px 8px;
-  background: var(--dsw-alias-bg-base);
-}
-
-.skyterm-suggest {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: calc(100% - 2px);
-  z-index: 30;
-  background: var(--dsw-alias-bg-layer-1);
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-  padding: 4px;
-  max-height: 260px;
-  overflow-y: auto;
-}
-
-.skyterm-suggest-item {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  border: none;
-  background: transparent;
-  font: inherit;
-  padding: 6px 9px;
-  border-radius: 7px;
-  cursor: pointer;
   color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
 }
-.skyterm-suggest-item:hover,
-.skyterm-suggest-item[data-active='true'] { background: var(--dsw-alias-interactive-bg-hover); }
-.skyterm-suggest-verb {
-  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
-  font-size: 12px;
-  font-weight: 600;
-  min-width: 52px;
-}
-.skyterm-suggest-name { font-size: 12px; color: var(--dsw-alias-label-primary); white-space: nowrap; }
-.skyterm-suggest-syntax {
-  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
-  font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
-  margin-left: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.skyterm-inputrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 4px 6px 4px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-1);
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
-}
-.skyterm-inputrow:focus-within {
-  border-color: var(--dsw-alias-border-selected);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-border-selected) 20%, transparent);
-}
-.skyterm-inputrow[data-disabled='true'] { opacity: 0.6; }
-
-.skyterm-prompt {
-  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--dsw-alias-state-business-primary);
-  user-select: none;
-  flex: none;
-}
-
-.skyterm-commandinput {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
-  font-size: 13px;
-  line-height: 30px;
-  padding: 0;
-}
-.skyterm-commandinput::placeholder { color: var(--dsw-alias-label-tertiary); }
-.skyterm-commandinput:disabled { cursor: not-allowed; }
-
-.skyterm-composer .skyterm-btn { height: 30px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
-
-.skyterm-danger {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px 0;
-  color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.skyterm-quick {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 4px 16px 8px;
-  background: var(--dsw-alias-bg-base);
-}
-.skyterm-quick-label {
-  font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
-  margin-right: 2px;
-  white-space: nowrap;
-}
-.skyterm-chip {
-  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
-  font-size: 11px;
-  line-height: 16px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-}
-.skyterm-chip:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
-  border-color: var(--dsw-alias-border-l3);
-}
-.skyterm-chip:disabled { opacity: 0.45; cursor: not-allowed; }
-
-/* ============ 底部状态行 ============ */
-.skyterm-statusline {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 16px;
-  border-top: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--dsw-alias-label-tertiary);
-  flex-wrap: wrap;
-}
-.skyterm-statusline .skyterm-status { font-size: 11px; }
-.skyterm-statusline-item { white-space: nowrap; }
-.skyterm-statusline-sep { opacity: 0.4; }
-.skyterm-statusline-error { color: var(--dsw-alias-state-error-primary); }
 
 .skyterm-kbd {
   display: inline-block;
-  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
-  font-size: 10px;
-  line-height: 14px;
-  padding: 1px 5px;
-  border-radius: 4px;
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 10px; line-height: 14px;
+  padding: 1px 5px; border-radius: 4px;
   border: 1px solid var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-secondary);
   background: var(--dsw-alias-bg-layer-1);
@@ -430,148 +648,233 @@ export const SKYTERM_CSS = `
 
 /* ============ 设置页 ============ */
 .skyterm-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: flex; flex-direction: column; gap: 16px;
   padding: 20px 24px 32px;
-  width: 100%;
-  max-width: 920px;
-  margin: 0 auto;
+  width: 100%; max-width: 920px; margin: 0 auto;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 13px; line-height: 20px;
 }
-
-.skyterm-page-title {
-  margin: 0;
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-}
-.skyterm-page-desc {
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-secondary);
-}
-
+.skyterm-page-title { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-page-desc { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
 .skyterm-card {
   background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1));
   border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2));
   border-radius: var(--dsw-radius-md, 12px);
   padding: 18px 20px;
 }
-
-.skyterm-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.skyterm-card-title {
-  margin: 0;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-}
-.skyterm-card-desc {
-  margin: 3px 0 0;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
-}
-
+.skyterm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.skyterm-card-title { margin: 0; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-card-desc { margin: 3px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .skyterm-serverrow {
   display: grid;
   grid-template-columns: minmax(110px, 1.1fr) minmax(150px, 1.6fr) 92px 120px auto;
-  gap: 8px;
-  align-items: center;
-  padding: 8px;
+  gap: 8px; align-items: center;
+  padding: 8px; margin-bottom: 8px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
   background: var(--dsw-alias-bg-base);
-  margin-bottom: 8px;
 }
-
 .skyterm-empty {
   border: 1px dashed var(--dsw-alias-border-l3);
   border-radius: 10px;
   padding: 18px 16px;
   text-align: center;
-  font-size: 12.5px;
-  line-height: 19px;
+  font-size: 12.5px; line-height: 19px;
   color: var(--dsw-alias-label-secondary);
 }
-
-.skyterm-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px 16px;
-}
-
-.skyterm-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary);
-}
-.skyterm-field-label {
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 500;
-  color: var(--dsw-alias-label-secondary);
-}
+.skyterm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; }
+.skyterm-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
+.skyterm-field-label { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
 .skyterm-field .skyterm-input,
 .skyterm-field .skyterm-input-narrow,
 .skyterm-field .skyterm-select { width: 100%; min-width: 0; }
-
-.skyterm-checkrow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 20px;
-  margin-top: 14px;
-}
-.skyterm-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-}
-.skyterm-check input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--dsw-alias-state-business-primary);
-  cursor: pointer;
-}
-
-.skyterm-settings-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}
-.skyterm-saved {
-  font-size: 12px;
-  color: var(--dsw-alias-state-success-primary);
-}
-
+.skyterm-checkrow { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 14px; }
+.skyterm-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dsw-alias-label-primary); cursor: pointer; }
+.skyterm-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--dsw-alias-state-business-primary); cursor: pointer; }
+.skyterm-settings-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.skyterm-saved { font-size: 12px; color: var(--dsw-alias-state-success-primary); }
 .skyterm-settings-seg { align-self: flex-start; }
+
+/* ============ 对话框 ============ */
+.skyterm-modal-backdrop {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(2px);
+}
+.skyterm-modal {
+  width: 100%; max-width: 520px; max-height: 86vh;
+  display: flex; flex-direction: column;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+.skyterm-modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  flex: none;
+}
+.skyterm-modal-title { margin: 0; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-modal-body { padding: 14px 16px; overflow-y: auto; font-size: 13px; line-height: 20px; }
+.skyterm-modal-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  flex: none; flex-wrap: wrap;
+}
+.skyterm-dialog-meta { margin-right: auto; font-size: 11.5px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+.skyterm-form-stack { display: flex; flex-direction: column; gap: 12px; }
+.skyterm-form-error { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
+.skyterm-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 12.5px; line-height: 19px;
+  resize: vertical;
+}
+.skyterm-textarea:focus {
+  outline: none;
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-border-selected) 20%, transparent);
+}
+.skyterm-printpreview {
+  margin: 0; padding: 12px;
+  max-height: 52vh; overflow: auto;
+  background: var(--dsw-alias-markdown-code-block);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 12px; line-height: 18px;
+  white-space: pre-wrap; word-break: break-all;
+  color: var(--dsw-alias-label-primary);
+}
+.skyterm-notepad { min-height: 280px; }
+
+.skyterm-calc-display {
+  padding: 8px 10px; margin-bottom: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.skyterm-calc-input {
+  width: 100%; border: none; outline: none; background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 18px; text-align: right;
+}
+.skyterm-calc-result {
+  min-height: 18px; text-align: right;
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 12px; color: var(--dsw-alias-label-secondary);
+}
+.skyterm-calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.skyterm-calc-key {
+  height: 38px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 14px; cursor: pointer;
+}
+.skyterm-calc-key:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.skyterm-calc-key:active { transform: scale(0.97); }
+.skyterm-calc-eq { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-inverted); border-color: transparent; }
+
+.skyterm-calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+.skyterm-calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.skyterm-calendar-weekday { font-size: 11px; color: var(--dsw-alias-label-tertiary); padding: 4px 0; }
+.skyterm-calendar-day { height: 32px; line-height: 32px; border-radius: 8px; font-size: 12px; color: var(--dsw-alias-label-primary); }
+.skyterm-calendar-today { background: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-label-on-color, #fff); font-weight: 600; }
+
+.skyterm-wizard-title { margin: 0; font-size: 14px; line-height: 22px; font-weight: 600; }
+.skyterm-wizard-list { margin: 0; padding-left: 18px; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 20px; display: flex; flex-direction: column; gap: 4px; }
+.skyterm-wizard-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.skyterm-wizard-card {
+  display: flex; flex-direction: column; gap: 2px;
+  text-align: left; padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit; cursor: pointer;
+}
+.skyterm-wizard-card:hover { border-color: var(--dsw-alias-border-selected); }
+.skyterm-wizard-card strong { font-size: 13px; font-weight: 600; }
+.skyterm-wizard-card span { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.skyterm-wizard-actions { display: flex; gap: 8px; }
+
+.skyterm-about { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.skyterm-about-mark {
+  width: 40px; height: 40px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-module-platform);
+  font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace);
+  font-size: 15px; font-weight: 700;
+}
+.skyterm-about-name { font-size: 15px; font-weight: 600; }
+.skyterm-about-ver { font-size: 12px; font-weight: 400; color: var(--dsw-alias-label-tertiary); margin-left: 4px; }
+
+.skyterm-loglist { max-height: 48vh; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; font-family: var(--ds-font-family-code, 'SF Mono', Menlo, Consolas, monospace); font-size: 11.5px; line-height: 17px; }
+.skyterm-logline { display: grid; grid-template-columns: 130px 48px 1fr; gap: 8px; padding: 2px 4px; border-bottom: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); }
+.skyterm-logline[data-level='error'] .skyterm-logtext { color: var(--dsw-alias-state-error-primary); }
+.skyterm-logline[data-level='warn'] .skyterm-logtext { color: var(--dsw-alias-state-warn-primary); }
+.skyterm-logtime { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.skyterm-logsrc { color: var(--dsw-alias-state-business-primary); font-size: 10px; }
+.skyterm-logtext { color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-all; }
+
+.skyterm-helptabs { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.skyterm-helpsearch { flex: 1; min-width: 180px; max-width: 300px; }
+.skyterm-help-list { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.skyterm-help-row {
+  display: grid;
+  grid-template-columns: 72px 40px minmax(0, 1fr) minmax(0, 200px);
+  gap: 8px; align-items: start;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.skyterm-help-verb { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.skyterm-help-badge { font-size: 10px; line-height: 16px; padding: 0 4px; border-radius: 4px; text-align: center; background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); width: fit-content; }
+.skyterm-help-main { min-width: 0; }
+.skyterm-help-name { font-size: 12.5px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.skyterm-help-desc { font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-secondary); word-break: break-word; }
+.skyterm-help-desc code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 10.5px; }
+.skyterm-help-syntax { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); font-size: 10.5px; line-height: 16px; color: var(--dsw-alias-label-tertiary); justify-self: end; text-align: right; word-break: break-all; }
+.skyterm-help-danger { margin-left: 6px; font-size: 10px; color: var(--dsw-alias-state-error-primary); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+.skyterm-shortcut-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; font-size: 12.5px; border-bottom: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-primary); }
+
+.skyterm-param-row { display: flex; align-items: flex-end; gap: 8px; }
+.skyterm-commandpreview {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 8px 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+.skyterm-commandpreview code { font-family: var(--ds-font-family-code, 'SF Mono', Menlo, monospace); word-break: break-all; color: var(--dsw-alias-label-primary); }
+
+.skyterm-settings-modal .skyterm-modal-body { padding: 0; }
+.skyterm-settings-dialog .skyterm-settings { padding: 16px 20px 22px; max-width: none; background: transparent; }
 
 @media (max-width: 720px) {
   .skyterm-serverrow { grid-template-columns: 1fr 1fr; }
-  .skyterm-brand-sub { display: none; }
+  .skyterm-titletext { display: none; }
   .skyterm-settings { padding: 16px; }
+  .skyterm-infobar { width: 220px; min-width: 200px; }
 }
 `
