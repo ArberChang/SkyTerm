@@ -11,6 +11,7 @@ import { Dialog } from './dialogs.tsx'
 import { Icon } from './icons.tsx'
 import { WORKFLOW_CHAPTERS } from './workflowHelp.ts'
 import { WORLD_CITY_ROWS } from './worldCities.ts'
+import { OCR_HELP } from './ocrHelp.ts'
 
 interface HelpRow {
   readonly label: string
@@ -256,7 +257,7 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
 
   return (
     <Dialog
-      title="eTerm 自助培训（SkyTerm 0.1.3 版）"
+      title="eTerm 自助培训（SkyTerm 0.1.4 版）"
       onClose={onClose}
       width={1060}
       className="skyterm-selfhelp-modal"
@@ -318,7 +319,12 @@ export function SelfHelpDialog({ onClose }: { readonly onClose: () => void }): R
             ) : (
               <>
                 <h3 className="skyterm-sh-title skyterm-sh-title-center">{topic.title}</h3>
-                {topic.id === 'world' ? <WorldCityTable /> : (
+                {topic.id === 'world' ? <WorldCityTable /> : OCR_HELP[topic.id] ? (
+                  <>
+                    {topic.paragraphs?.map((p, i) => <p key={i} className="skyterm-sh-para">{p}</p>)}
+                    <WorkflowBody body={OCR_HELP[topic.id]!} />
+                  </>
+                ) : (
                   <>
                     {topic.paragraphs?.map((p, i) => <p key={i} className="skyterm-sh-para">{p}</p>)}
                     {topic.rows ? (
