@@ -320,6 +320,7 @@ export class SkyTermHost {
     const adapter = this.createAdapter(effectiveOpts, serverProfile)
     const snapshot: EtermSessionSnapshot = {
       sessionId, status: 'connecting', mode: opts.mode, serverId: effectiveOpts.serverId, serverName,
+      system: effectiveOpts.loginServer?.system,
     }
     const session: ActiveSession = {
       sessionId, adapter, snapshot, opts: effectiveOpts,
@@ -335,7 +336,7 @@ export class SkyTermHost {
       this.push(session, { type: 'status', status, error: error?.message })
     })
 
-    this.audit.record({ event: 'connect', mode: opts.mode, serverId: effectiveOpts.serverId, account: opts.account, detail: sessionId })
+    this.audit.record({ event: 'connect', mode: opts.mode, serverId: effectiveOpts.serverId, account: opts.account, detail: `${sessionId}${effectiveOpts.loginServer?.system ? ` [${effectiveOpts.loginServer.system}]` : ''}` })
     await adapter.connect(effectiveOpts, serverProfile)
     return session.snapshot
   }

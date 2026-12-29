@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactElement, type ReactNode } from 'react'
 import { ETERM_COMMANDS } from '../eterm/commands.ts'
-import type { EtermMode, ServerProfile } from '../types.ts'
+import type { EtermMode, EtermSystem, ServerProfile } from '../types.ts'
 import { evaluateExpression, formatDateTime } from './utils.ts'
 
 // ============================================================================
@@ -60,11 +60,21 @@ export interface ConnectionRequest {
   readonly mode: EtermMode
   readonly serverId?: string
   readonly account?: string
-  readonly loginServer?: { readonly host: string; readonly port: number; readonly secureTransport: boolean }
+  readonly loginServer?: { readonly host: string; readonly port: number; readonly secureTransport: boolean; readonly system?: EtermSystem }
 }
 
 const LOGIN_PARAM_STORAGE_KEY = 'skyterm.params.settings.v1'
-const BUILTIN_LOGIN_SERVERS = ['pek3.eterm.com.cn', 'pek8.eterm.com.cn', 'pek1.eterm.com.cn', '10.6.168.100', '10.6.168.103', '10.6.168.104', '10.6.168.108', '10.6.168.118', '10.6.185.118']
+// 固定内置服务器列表（顺序与 eTerm 3 用户设定下拉一致）：只能选择，不可增加、删除或修改。
+const BUILTIN_LOGIN_SERVERS = [
+  '10.6.168.101', 'pek3.eterm.com.cn', 'pek8.eterm.com.cn', 'pek1.eterm.com.cn',
+  '10.6.168.100', '10.6.168.103', '10.6.168.104', '10.6.168.108', '10.6.168.118',
+  '10.6.185.118', '10.5.112.3', '10.5.112.4', '10.6.185.103', '10.6.185.131',
+  '122.119.129.71', '122.119.129.72', '122.119.23.194', '122.119.97.12', '122.119.97.15',
+  '122.119.96.11', '122.119.97.17', '122.119.129.98', '10.6.185.246', '10.6.168.126',
+] as const
+const DEFAULT_LOGIN_SERVER = 'pek3.eterm.com.cn'
+const SYSTEM_MODES: readonly EtermSystem[] = ['ICS', 'DCS', 'CRS']
+const SYSTEM_LABELS: Readonly<Record<EtermSystem, string>> = { ICS: '订座系统', DCS: '离港系统', CRS: '代理人系统' }
 
 interface UserLoginPrefs {
   readonly username: string
@@ -72,23 +82,27 @@ interface UserLoginPrefs {
   readonly port: number
   readonly servers: readonly string[]
   readonly secureTransport: boolean
+  readonly system: EtermSystem
   readonly authMode: string
 }
 
 function loadUserLoginPrefs(): UserLoginPrefs {
-  const fallback: UserLoginPrefs = { username: '', server: BUILTIN_LOGIN_SERVERS[0]!, port: 443, servers: BUILTIN_LOGIN_SERVERS, secureTransport: true, authMode: '密码认证' }
+  const fallback: UserLoginPrefs = { username: '', server: DEFAULT_LOGIN_SERVER, port: 443, servers: BUILTIN_LOGIN_SERVERS, secureTransport: true, system: 'ICS', authMode: '密码认证' }
   try {
     const raw = localStorage.getItem(LOGIN_PARAM_STORAGE_KEY)
     if (!raw) return fallback
     const user = (JSON.parse(raw) as { user?: Partial<UserLoginPrefs> }).user
     if (!user) return fallback
-    const servers = Array.isArray(user.servers) && user.servers.length > 0 ? user.servers.filter((x): x is string => typeof x === 'string') : fallback.servers
+    const servers = BUILTIN_LOGIN_SERVERS
+    const server = typeof user.server === 'string' && (servers as readonly string[]).includes(user.server) ? user.server : DEFAULT_LOGIN_SERVER
+    const system = user.system === 'DCS' || user.system === 'CRS' || user.system === 'ICS' ? user.system : 'ICS'
     return {
       username: typeof user.username === 'string' ? user.username : '',
-      server: typeof user.server === 'string' && user.server ? user.server : (servers[0] ?? fallback.server),
+      server,
       port: typeof user.port === 'number' && user.port > 0 ? user.port : 443,
       servers,
       secureTransport: user.secureTransport !== false,
+      system,
       authMode: typeof user.authMode === 'string' ? user.authMode : '密码认证',
     }
   } catch { return fallback }
@@ -146,6 +160,7 @@ export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: C
   const [password, setPassword] = useState(remembered.password)
   void servers
   const [remember, setRemember] = useState(remembered.remember)
+  const [system, setSystem] = useState<EtermSystem>(prefs.system)
   const [error, setError] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
 
@@ -160,7 +175,7 @@ export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: C
     const ok = await onConnect({
       mode,
       account: mode === 'online' ? account.trim() : undefined,
-      loginServer: mode === 'online' ? { host: serverAddress, port: prefs.port, secureTransport: prefs.secureTransport } : undefined,
+      loginServer: mode === 'online' ? { host: serverAddress, port: prefs.port, secureTransport: prefs.secureTransport, system } : undefined,
     })
     setBusy(false)
     if (!ok) { setError('登录失败，请查看底部消息栏与 Log 窗口。'); return }
@@ -219,7 +234,16 @@ export function ConnectionDialog({ initialMode, servers, onClose, onConnect }: C
                   <input type="checkbox" checked={remember} onChange={(e: ChangeEvent<HTMLInputElement>) => setRemember(e.target.checked)} />
                   <span>记住密码</span>
                 </label>
-                <p className="skyterm-card-desc">服务器地址为默认提供列表（可在「参数设置 → 用户设定」中选择默认服务器），此处不可自定义；认证模式：{prefs.authMode} · {prefs.secureTransport ? '安全传输' : '普通传输'}。账号与密码在勾选「记住密码」时保存到本机浏览器。</p>
+                <div className="skyterm-radio-group skyterm-login-system" role="radiogroup" aria-label="系统类型">
+                  <span className="skyterm-login-system-label">系统类型：</span>
+                  {SYSTEM_MODES.map((mode) => (
+                    <label key={mode} className="skyterm-radio" title={SYSTEM_LABELS[mode]}>
+                      <input type="radio" name="skyterm-login-system" checked={system === mode} onChange={() => setSystem(mode)} />
+                      <span>{mode}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="skyterm-card-desc">服务器地址为内置固定的 {serverOptions.length} 个地址，只能在 用户设定 中下拉选择默认服务器，不可增加、删除或修改；认证模式：{prefs.authMode} · {prefs.secureTransport ? '安全传输' : '普通传输'} · {system}（{SYSTEM_LABELS[system]}）。账号与密码在勾选「记住密码」时保存到本机浏览器。</p>
               </>
             ) : (
               <div className="skyterm-login-offline">

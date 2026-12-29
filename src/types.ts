@@ -60,11 +60,15 @@ export interface ProxyConfig {
   readonly password?: string
 }
 
+/** eTerm 业务系统类型：ICS 订座 / DCS 离港 / CRS 代理人。 */
+export type EtermSystem = 'ICS' | 'DCS' | 'CRS'
+
 /** 登录时使用的默认服务器（来自参数设置 → 用户设定，不可在登录框自定义）。 */
 export interface LoginServer {
   readonly host: string
   readonly port: number
   readonly secureTransport: boolean
+  readonly system?: EtermSystem
 }
 
 export interface ConnectOptions {
@@ -94,6 +98,7 @@ export interface EtermSessionSnapshot {
   readonly mode: EtermMode
   readonly serverId?: string
   readonly serverName?: string
+  readonly system?: EtermSystem
 }
 
 /**

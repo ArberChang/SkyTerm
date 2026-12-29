@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react'
 import { Dialog } from './dialogs.tsx'
-import type { ConnectionPolicy, SkinMode } from '../types.ts'
+import type { ConnectionPolicy, EtermSystem, SkinMode } from '../types.ts'
 import type { SkyTermClient } from './service.ts'
 
 // ============================================================================
@@ -26,7 +26,7 @@ export interface UserSettings {
   secureTransport: boolean
   server: string
   port: number
-  servers: string[]
+  system: EtermSystem
 }
 
 export interface ProxySettings {
@@ -66,10 +66,17 @@ export interface ParamSettings {
   appearance: AppearanceSettings
 }
 
+// 固定内置服务器地址（顺序与 eTerm 3 用户设定下拉完全一致）：只可选择，不可增加、删除或修改。
 export const DEFAULT_SERVERS: readonly string[] = [
-  'pek3.eterm.com.cn', 'pek8.eterm.com.cn', 'pek1.eterm.com.cn',
-  '10.6.168.100', '10.6.168.103', '10.6.168.104', '10.6.168.108', '10.6.168.118', '10.6.185.118',
+  '10.6.168.101', 'pek3.eterm.com.cn', 'pek8.eterm.com.cn', 'pek1.eterm.com.cn',
+  '10.6.168.100', '10.6.168.103', '10.6.168.104', '10.6.168.108', '10.6.168.118',
+  '10.6.185.118', '10.5.112.3', '10.5.112.4', '10.6.185.103', '10.6.185.131',
+  '122.119.129.71', '122.119.129.72', '122.119.23.194', '122.119.97.12', '122.119.97.15',
+  '122.119.96.11', '122.119.97.17', '122.119.129.98', '10.6.185.246', '10.6.168.126',
 ]
+export const DEFAULT_SERVER = 'pek3.eterm.com.cn'
+export const SERVER_SYSTEMS: readonly EtermSystem[] = ['ICS', 'DCS', 'CRS']
+export const SYSTEM_LABELS: Readonly<Record<EtermSystem, string>> = { ICS: '订座系统', DCS: '离港系统', CRS: '代理人系统' }
 
 /** 键盘设定里可绑定的动作。TerminalCanvas 按 func 执行对应操作。 */
 export const KEY_ACTIONS: readonly { readonly func: string; readonly desc: string; readonly key: string }[] = [
@@ -95,7 +102,7 @@ const DEFAULT_APPEARANCE: AppearanceSettings = { fontFamily: '', fontSize: 15, f
 
 const DEFAULT_SETTINGS: ParamSettings = {
   general: { sealCallback: true, monitorPrinter: true, maxHistoryScreens: 20 },
-  user: { username: '', secureTransport: true, server: DEFAULT_SERVERS[0]!, port: 443, servers: [...DEFAULT_SERVERS] },
+  user: { username: '', secureTransport: true, server: DEFAULT_SERVER, port: 443, system: 'ICS' },
   proxy: { enabled: false, noAuth: true, username: '', type: 'Socks5', host: '', port: 1080 },
   keys: KEY_ACTIONS,
   batch: { bindings: DEFAULT_BATCH },
@@ -171,7 +178,7 @@ export function saveProxyPassword(password: string): void {
 }
 
 export function loadParamSettings(): ParamSettings {
-  const fallback = (): ParamSettings => ({ ...DEFAULT_SETTINGS, user: { ...DEFAULT_SETTINGS.user, servers: [...DEFAULT_SERVERS] }, batch: { bindings: [...DEFAULT_BATCH] } })
+  const fallback = (): ParamSettings => ({ ...DEFAULT_SETTINGS, user: { ...DEFAULT_SETTINGS.user }, batch: { bindings: [...DEFAULT_BATCH] } })
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback()
@@ -180,17 +187,16 @@ export function loadParamSettings(): ParamSettings {
       keys?: unknown; batch?: { bindings?: unknown }; appearance?: Partial<AppearanceSettings>
     }
     const userMerged = { ...DEFAULT_SETTINGS.user, ...(parsed.user ?? {}) }
-    const servers = Array.isArray(userMerged.servers) && userMerged.servers.filter((s) => typeof s === 'string' && s.trim()).length > 0
-      ? userMerged.servers.filter((s) => typeof s === 'string' && s.trim())
-      : [...DEFAULT_SERVERS]
+    const storedServer = typeof userMerged.server === 'string' ? userMerged.server.trim() : ''
+    const system = userMerged.system === 'DCS' || userMerged.system === 'CRS' || userMerged.system === 'ICS' ? userMerged.system : 'ICS'
     return {
       general: { ...DEFAULT_SETTINGS.general, ...(parsed.general ?? {}) },
       user: {
         username: typeof userMerged.username === 'string' ? userMerged.username : '',
         secureTransport: userMerged.secureTransport !== false,
-        server: typeof userMerged.server === 'string' && userMerged.server ? userMerged.server : servers[0]!,
+        server: DEFAULT_SERVERS.includes(storedServer) ? storedServer : DEFAULT_SERVER,
         port: Number.isFinite(userMerged.port) ? userMerged.port : 443,
-        servers,
+        system,
       },
       proxy: { ...DEFAULT_SETTINGS.proxy, ...(parsed.proxy ?? {}) },
       keys: normalizeKeys(parsed.keys),
@@ -206,7 +212,7 @@ export function loadParamSettings(): ParamSettings {
 export function saveParamSettings(settings: ParamSettings): void {
   const cleaned: ParamSettings = {
     general: { ...settings.general },
-    user: { ...settings.user, servers: settings.user.servers.map((s) => s.trim()).filter(Boolean) },
+    user: { username: settings.user.username, secureTransport: settings.user.secureTransport, server: DEFAULT_SERVERS.includes(settings.user.server) ? settings.user.server : DEFAULT_SERVER, port: settings.user.port, system: settings.user.system },
     proxy: { ...settings.proxy, host: settings.proxy.host.trim(), username: settings.proxy.username.trim() },
     keys: settings.keys.map((k) => ({ func: k.func, desc: k.desc, key: normalizeHotkey(k.key) })),
     batch: { bindings: settings.batch.bindings.map((b) => ({ key: normalizeHotkey(b.key), name: b.name.trim(), content: b.content })) },
@@ -318,19 +324,11 @@ export function validateParamSettings(draft: ParamSettings, password: string, cf
 
   // —— 连接与登录 ——
   const { user, proxy } = draft
-  if (user.servers.length === 0) add('connection', '服务器地址列表至少保留一个默认服务器')
-  const seenServers = new Set<string>()
-  for (const raw of user.servers) {
-    const server = raw.trim()
-    if (!server) { add('connection', '服务器地址列表中存在空地址'); continue }
-    if (!HOST_RE.test(server)) add('connection', `服务器地址「${server}」格式无效：只填写主机名或 IP，不要带协议、端口或路径`)
-    if (seenServers.has(server)) add('connection', `服务器地址「${server}」重复`)
-    seenServers.add(server)
-  }
   if (!user.server.trim()) add('connection', '请选择默认服务器地址')
-  else if (!user.servers.includes(user.server.trim())) add('connection', '默认服务器必须位于服务器地址列表中')
+  else if (!DEFAULT_SERVERS.includes(user.server)) add('connection', '默认服务器必须从内置服务器地址列表中选择（列表固定，不可自定义）')
   if (!isIntInRange(user.port, 1, 65535)) add('connection', '用户设定端口需为 1–65535 的整数')
   if (/[\r\n\t]/.test(user.username)) add('connection', '用户名不能包含控制字符')
+  if (!SERVER_SYSTEMS.includes(user.system)) add('connection', '系统类型只能是 ICS、DCS 或 CRS')
   if (proxy.enabled) {
     if (!proxy.host.trim()) add('connection', '已启用代理服务器：请填写代理服务器地址')
     else if (!HOST_RE.test(proxy.host.trim()) && !/^[A-Za-z0-9.-]+$/.test(proxy.host.trim())) add('connection', '代理服务器地址格式无效')
@@ -445,7 +443,6 @@ export function ParamSettingsDialog({ client, onClose, onLog, initialPage, embed
 function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Required<Omit<ParamSettingsDialogProps, 'onClose' | 'onLog' | 'initialPage'>> & { readonly onClose?: () => void; readonly onLog?: (text: string, level?: 'info' | 'warn' | 'error') => void; readonly initialPage?: PageId }): ReactElement {
   const [draft, setDraft] = useState<ParamSettings>(() => loadParamSettings())
   const [proxyPassword, setProxyPassword] = useState<string>(() => loadProxyPassword())
-  const [serverInput, setServerInput] = useState('')
   const [appearanceTouched, setAppearanceTouched] = useState(false)
   const [page, setPage] = useState<PageId>(() => pendingPage ?? normalizeSettingsPage(initialPage))
   const [cfg, setCfg] = useState<EditableConfig>(() => {
@@ -594,26 +591,6 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
     setAppearanceTouched(true)
   }
 
-  const addServer = (): void => {
-    const raw = serverInput.trim()
-    if (!raw) return
-    const server = raw.replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '').trim()
-    if (!server) return
-    if (draft.user.servers.includes(server)) { log(`服务器地址「${server}」已在列表中`, 'warn'); return }
-    setUser({ servers: [...draft.user.servers, server], server: draft.user.server || server })
-    setServerInput('')
-  }
-
-  const removeServer = (server: string): void => {
-    const servers = draft.user.servers.filter((s) => s !== server)
-    setUser({ servers, server: draft.user.server === server ? (servers[0] ?? '') : draft.user.server })
-  }
-
-  const resetServerList = (): void => {
-    setUser({ servers: [...DEFAULT_SERVERS], server: DEFAULT_SERVERS[0]! })
-    setSaved(false)
-  }
-
   const restoreKeys = (): void => {
     setDraft((prev) => ({
       ...prev,
@@ -649,18 +626,17 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
 
   const connectionPage = (
     <>
-      <Card title="用户设定" desc="这里保存的用户名与默认服务器会直接带入在线登录框；登录框里的服务器地址只读下拉，不允许临时自定义。">
+      <Card title="用户设定" desc="用户名、默认服务器与系统类型会带入在线登录框。服务器地址为内置固定列表，只能下拉选择，不可增加、删除或修改。">
         <div className="skyterm-set-grid">
           <label className="skyterm-set-field">
             <span className="skyterm-field-label">用户名</span>
             <input className="skyterm-input" value={draft.user.username} spellCheck={false} autoComplete="off"
               onChange={(e: ChangeEvent<HTMLInputElement>) => setUser({ username: e.target.value })} />
           </label>
-          <label className="skyterm-set-field">
-            <span className="skyterm-field-label">默认服务器地址</span>
+          <label className="skyterm-set-field skyterm-set-field-wide">
+            <span className="skyterm-field-label">服务器/域名地址（固定 {DEFAULT_SERVERS.length} 个，仅下拉选择）</span>
             <select className="skyterm-select" value={draft.user.server} onChange={(e: ChangeEvent<HTMLSelectElement>) => setUser({ server: e.target.value })}>
-              {draft.user.servers.length === 0 ? <option value="">（列表为空，请先添加服务器）</option> : null}
-              {draft.user.servers.map((s) => <option key={s} value={s}>{s}</option>)}
+              {DEFAULT_SERVERS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
           <label className="skyterm-set-field skyterm-set-field-sm">
@@ -673,23 +649,17 @@ function SettingsBody({ client, onClose, onLog, initialPage, embedded }: Require
             <Check checked={draft.user.secureTransport} onChange={(v) => setUser({ secureTransport: v })} label="安全传输（TLS）" hint="关闭后按普通 TCP 连接" />
           </div>
         </div>
-        <div className="skyterm-set-subhead">可选服务器地址列表</div>
-        <div className="skyterm-set-chips">
-          {draft.user.servers.map((s) => (
-            <span key={s} className="skyterm-set-chip" data-current={s === draft.user.server}>
-              <span>{s}</span>
-              <button type="button" aria-label={`移除 ${s}`} onClick={() => removeServer(s)}>×</button>
-            </span>
+        <div className="skyterm-set-radio-row" role="radiogroup" aria-label="系统类型">
+          <span className="skyterm-field-label">系统类型</span>
+          {SERVER_SYSTEMS.map((mode) => (
+            <label key={mode} className="skyterm-radio" title={SYSTEM_LABELS[mode]}>
+              <input type="radio" name="skyterm-user-system" checked={draft.user.system === mode} onChange={() => setUser({ system: mode })} />
+              <span>{mode}</span>
+              <span className="skyterm-set-hint">{SYSTEM_LABELS[mode]}</span>
+            </label>
           ))}
         </div>
-        <div className="skyterm-set-inline">
-          <input className="skyterm-input" value={serverInput} placeholder="添加服务器地址，如 pek9.eterm.com.cn" spellCheck={false}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setServerInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addServer() } }} />
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={addServer} disabled={!serverInput.trim()}>添加</button>
-          <button type="button" className="skyterm-btn skyterm-btn-sm" onClick={resetServerList}>恢复默认列表</button>
-        </div>
-        <p className="skyterm-set-hint">默认服务器：{draft.user.server || '未选择'} · 端口 {draft.user.port} · {draft.user.secureTransport ? 'TLS 安全传输' : '普通 TCP'}</p>
+        <p className="skyterm-set-hint">默认服务器：{draft.user.server} · 端口 {draft.user.port} · {draft.user.secureTransport ? 'TLS 安全传输' : '普通 TCP'} · {draft.user.system}（{SYSTEM_LABELS[draft.user.system]}）。内置地址共 {DEFAULT_SERVERS.length} 个，与 eTerm 用户设定下拉一致；认证模式固定为密码认证。</p>
       </Card>
 
       <Card title="代理服务器设定" desc="启用后，在线连接会真实经由代理转发：SOCKS5（含用户名/密码认证）或 HTTP CONNECT 隧道；TLS 在隧道内完成握手，断线重连同样走代理。">

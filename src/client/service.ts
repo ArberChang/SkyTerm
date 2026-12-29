@@ -5,7 +5,7 @@
  * client bundle 只需 `require('react')` 与 `react/jsx-runtime`。
  */
 
-import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode, ConnectionPolicy } from '../types.ts'
+import type { ConnectOptions, EtermSessionSnapshot, EtermStatus, ServerProfile, SkinMode, ConnectionPolicy, EtermSystem } from '../types.ts'
 import type { AppearanceSettings } from './ParamSettings.ts'
 
 const API = '/skyterm/api'
@@ -18,6 +18,7 @@ export interface SessionRecord {
   readonly mode: 'offline' | 'online'
   readonly serverId?: string
   readonly serverName?: string
+  readonly system?: EtermSystem
   readonly account?: string
   readonly status: EtermStatus
   readonly output: string
@@ -129,6 +130,7 @@ export class SkyTermClient {
       mode: snapshot.mode,
       serverId: snapshot.serverId,
       serverName: snapshot.serverName,
+      system: snapshot.system,
       account: opts.account,
       status: snapshot.status,
       output: '',
@@ -138,7 +140,7 @@ export class SkyTermClient {
       sessions: [...existing, record],
       activeId: record.id,
     }
-    this.appendLog('info', `已连接 ${record.mode === 'online' ? `在线主机 ${record.serverName ?? record.serverId ?? ''}` : '离线模拟器'} · ${record.title}`)
+    this.appendLog('info', `已连接 ${record.mode === 'online' ? `在线主机 ${record.serverName ?? record.serverId ?? ''}${record.system ? ` [${record.system}]` : ''}` : '离线模拟器'} · ${record.title}`)
     this.openStream(record.id)
     this.notify()
     return record.id

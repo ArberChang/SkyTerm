@@ -1265,7 +1265,8 @@ var SkyTermHost = class {
       status: "connecting",
       mode: opts.mode,
       serverId: effectiveOpts.serverId,
-      serverName
+      serverName,
+      system: effectiveOpts.loginServer?.system
     };
     const session = {
       sessionId,
@@ -1284,7 +1285,7 @@ var SkyTermHost = class {
       session.snapshot = { ...session.snapshot, status };
       this.push(session, { type: "status", status, error: error?.message });
     });
-    this.audit.record({ event: "connect", mode: opts.mode, serverId: effectiveOpts.serverId, account: opts.account, detail: sessionId });
+    this.audit.record({ event: "connect", mode: opts.mode, serverId: effectiveOpts.serverId, account: opts.account, detail: `${sessionId}${effectiveOpts.loginServer?.system ? ` [${effectiveOpts.loginServer.system}]` : ""}` });
     await adapter.connect(effectiveOpts, serverProfile);
     return session.snapshot;
   }

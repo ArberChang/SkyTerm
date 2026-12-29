@@ -1493,4 +1493,14 @@ export const SKYTERM_CSS = `
   .skyterm-set-cardhead { flex-wrap: wrap; }
   .skyterm-set-status { flex-basis: 100%; margin-right: 0; }
 }
+
+/* 系统类型单选（ICS / DCS / CRS） */
+.skyterm-radio-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.skyterm-radio { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, #1f2328); }
+.skyterm-radio input[type='radio'] { width: 15px; height: 15px; margin: 0; accent-color: #1f6feb; cursor: pointer; }
+.skyterm-set-radio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 2px 0; }
+.skyterm-set-radio-row > .skyterm-field-label { flex: none; }
+.skyterm-set-radio-row .skyterm-radio .skyterm-set-hint { font-size: 11.5px; }
+.skyterm-login-system { margin-top: 2px; }
+.skyterm-login-system-label { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary, #1f2328); }
 `

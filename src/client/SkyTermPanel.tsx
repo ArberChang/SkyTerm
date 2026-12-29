@@ -35,7 +35,7 @@ import { SelfHelpDialog } from './SelfHelp.tsx'
 import { SkyTermSettings } from './SkyTermSettings.tsx'
 import { downloadJson, printText, stripAnsi } from './utils.ts'
 
-const APP_VERSION = '0.1.10'
+const APP_VERSION = '0.1.11'
 const VIEW_KEY = 'skyterm.view.v1'
 const PARAMS_KEY = 'skyterm.params.v1'
 const SKINS: readonly SkinMode[] = ['eterm-light', 'claude-dark', 'follow-dsh', 'follow-system', 'classic-green', 'amber', 'paper', 'high-contrast', 'midnight']
@@ -724,7 +724,7 @@ export function SkyTermPanel({ client, t, useTheme, onExit, onOpenSettings }: Sk
   // —— 标题栏文本 ——
   const serverProfile = session?.serverId ? cfg.servers.find((s) => s.id === session.serverId) : undefined
   const titleHost = !session ? '未连接' : session.mode === 'offline' ? '离线模拟器' : `${serverProfile?.host ?? session.serverName ?? '在线主机'}:${serverProfile?.port ?? ''}`
-  const titleText = `(口令版) - ${titleHost}${session?.account ? ` (用户名: ${session.account})` : ''}${session ? ` - [${session.title}]` : ''}`
+  const titleText = `(口令版) - ${session?.system ? `[${session.system}] ` : ''}${titleHost}${session?.account ? ` (用户名: ${session.account})` : ''}${session ? ` - [${session.title}]` : ''}`
   const techText = session
     ? ` · ${cfg.cols}×${cfg.rows} · ${session.mode} · ${session.status} · ${session.id.slice(0, 8)}`
     : ` · ${cfg.cols}×${cfg.rows}`
